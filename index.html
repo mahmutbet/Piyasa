@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GlobalPiyasa" />
+  <meta name="theme-color" content="#0b101b" />
+  <title>GlobalPiyasa Terminal</title>
+
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+
+  <style>
+    :root {
+      --bg: #0b101b;
+      --bg-card: #121929;
+      --bg-elev: #192235;
+      --border: #233049;
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 28px);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .logo-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #162238, #0d1424);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .brand-text { min-width: 0; }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
+    }
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .status-live {
+      background: var(--green-soft);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .status-wait {
+      background: var(--amber-soft);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.95); background: var(--bg-elev); }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Search */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 36px 10px 36px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--bg-elev);
+      color: var(--muted);
+      border: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* Scrollable Market Tabs */
+    .tabs-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+    .market-tab {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 11px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .market-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .tab-cnt {
+      font-size: 10.5px;
+      background: rgba(255,255,255,0.08);
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: inherit;
+    }
+
+    /* Segmented Controls */
+    .seg-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 8px;
+    }
+    .seg-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 8px;
+    }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 4px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #04131c;
+      font-weight: 700;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .filter-pill.active {
+      background: var(--bg-elev);
+      border-color: #475569;
+      color: #fff;
+    }
+    .filter-pill.f-gain.active { border-color: var(--green); color: #34d399; background: var(--green-soft); }
+    .filter-pill.f-mid.active { border-color: var(--accent); color: #38bdf8; background: var(--accent-soft); }
+    .filter-pill.f-loss.active { border-color: var(--red); color: #f87171; background: var(--red-soft); }
+
+    /* Band Info & Sort Bar */
+    .band-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .band-bar strong { color: #38bdf8; }
+
+    .sort-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .sort-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+    .sort-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .sort-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sort-btn.active {
+      border-color: var(--green);
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    /* Asset Card */
+    .list { display: flex; flex-direction: column; gap: 9px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .star-btn {
+      background: none;
+      border: none;
+      padding: 2px;
+      font-size: 18px;
+      color: #475569;
+      cursor: pointer;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .star-btn.fav { color: #fbbf24; }
+    .sym-wrap { min-width: 0; }
+    .sym-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sym {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .mkt-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--bg-elev);
+      color: #94a3b8;
+    }
+    .name-line {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 155px;
+      margin-top: 2px;
+    }
+    .card-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .price-box { text-align: right; }
+    .price {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .chg-main {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tv-btn {
+      text-decoration: none;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 9px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .tv-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tag-gain { background: var(--green-soft); color: #34d399; }
+    .tag-mid { background: var(--accent-soft); color: #38bdf8; }
+    .tag-loss { background: var(--red-soft); color: #f87171; }
+
+    .perf-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      flex: 1;
+    }
+    .p-cell {
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 4px 3px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .p-cell.active-p { border-color: var(--accent); background: rgba(14,165,233,0.08); }
+    .p-lbl { font-size: 9px; color: var(--muted); display: block; }
+    .p-val { font-size: 10.5px; font-weight: 700; }
+
+    .pos { color: #34d399; }
+    .neg { color: #f87171; }
+    .neu { color: #cbd5e1; }
+
+    /* Group View */
+    .group-section { margin-bottom: 14px; }
+    .group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 11px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .gh-gain { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.28); }
+    .gh-mid { background: var(--accent-soft); color: #38bdf8; border: 1px solid rgba(14,165,233,0.28); }
+    .gh-loss { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.28); }
+
+    /* Notice / Empty Box */
+    .notice-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 15px;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    .notice-box h3 { margin: 0 0 8px; color: var(--text); font-size: 15px; }
+    .notice-btn {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--accent);
+      color: #04131c;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-box" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="11" width="3.5" height="7" rx="1" fill="#f59e0b"/>
+            <line x1="4.75" y1="8.5" x2="4.75" y2="20" stroke="#f59e0b" stroke-width="1.4"/>
+            <rect x="9.5" y="8" width="3.5" height="7" rx="1" fill="#10b981"/>
+            <line x1="11.25" y1="6" x2="11.25" y2="17" stroke="#10b981" stroke-width="1.4"/>
+            <rect x="16" y="5" width="3.5" height="8" rx="1" fill="#38bdf8"/>
+            <line x1="17.75" y1="3" x2="17.75" y2="15" stroke="#38bdf8" stroke-width="1.4"/>
+            <path d="M3 16L10 11.5L14.5 13L20.5 5.5" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-row">
+            <span class="brand-title">GlobalPiyasa</span>
+            <span id="statusBadge" class="status-pill status-wait">
+              <span class="dot"></span><span id="statusText">YUKLENIYOR</span>
+            </span>
+          </div>
+          <div id="subInfo" class="brand-sub">Yahoo Finance + Binance Canli</div>
+        </div>
+      </div>
+
+      <button id="refreshBtn" class="icon-btn" title="Verileri Yenile" aria-label="Verileri Yenile">
+        <svg id="refreshIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+          <path d="M21 3v5h-5"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, sirket, parite ara (orn. THYAO, EUR/USD, NVDA)" autocomplete="off" />
+      <button id="clearSearch" class="search-clear" aria-label="Temizle">✕</button>
+    </div>
+
+    <div id="marketTabs" class="tabs-scroll"></div>
+
+    <div class="seg-grid-4" id="periodBar">
+      <button class="seg-btn active" data-p="c24">24 Saat</button>
+      <button class="seg-btn" data-p="c1w">1 Hafta</button>
+      <button class="seg-btn" data-p="c1m">1 Ay</button>
+      <button class="seg-btn" data-p="c3m">3 Ay</button>
+    </div>
+
+    <div class="seg-grid-2" id="viewBar">
+      <button class="seg-btn active" data-v="list">Liste</button>
+      <button class="seg-btn" data-v="group">3'lu Grup</button>
+    </div>
+
+    <div class="filter-row" id="catBar">
+      <button class="filter-pill active" data-c="all">Tumu <span id="cntAll" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-gain" data-c="gain">🚀 Kazananlar <span id="cntGain" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-mid" data-c="mid">⚖️ Orta Dengeli <span id="cntMid" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-loss" data-c="loss">🔻 Dusenler <span id="cntLoss" class="tab-cnt">0</span></button>
+    </div>
+
+    <div class="band-bar">
+      <span id="bandText">Orta Dengeli (24 Saat): <strong>-1.25% / +1.25%</strong></span>
+      <span id="visibleCount">0 varlik</span>
+    </div>
+
+    <div class="sort-bar">
+      <div class="sort-meta">
+        <span>Tek Tikla Sirala: ↓ Yukselen → ↑ Dusen → ⚖️ En Dengeli</span>
+        <span id="sortModeLbl">Yukselen</span>
+      </div>
+      <div class="sort-btns" id="sortBar">
+        <button class="sort-btn active" data-s="c24">24S % ↓</button>
+        <button class="sort-btn" data-s="c1w">1H %</button>
+        <button class="sort-btn" data-s="c1m">1A %</button>
+        <button class="sort-btn" data-s="c3m">3A %</button>
+      </div>
+    </div>
+
+    <main id="contentArea"></main>
+  </div>
+
+  <script>
+    // ==================== PWA IKON & MANIFEST ====================
+    (function setupPwaIcon() {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, "#151f33");
+        grad.addColorStop(1, "#090e18");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const bars = [
+          { x: 105, y: 245, h: 110, wy1: 195, wy2: 395, color: "#f59e0b" },
+          { x: 195, y: 200, h: 115, wy1: 150, wy2: 360, color: "#10b981" },
+          { x: 285, y: 175, h: 105, wy1: 125, wy2: 330, color: "#38bdf8" },
+          { x: 375, y: 120, h: 135, wy1: 85,  wy2: 295, color: "#10b981" }
+        ];
+        bars.forEach(b => {
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(b.x + 22, b.wy1);
+          ctx.lineTo(b.x + 22, b.wy2);
+          ctx.stroke();
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.roundRect(b.x, b.y, 44, b.h, 12);
+          ctx.fill();
+        });
+
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 16;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(95, 360);
+        ctx.lineTo(215, 265);
+        ctx.lineTo(305, 290);
+        ctx.lineTo(418, 108);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(368, 114);
+        ctx.lineTo(418, 108);
+        ctx.lineTo(416, 158);
+        ctx.stroke();
+
+        const dataUrl = c.toDataURL("image/png");
+        document.getElementById("apple-touch-icon-link").href = dataUrl;
+        document.getElementById("favicon-link").href = dataUrl;
+      } catch (e) {}
+    })();
+
+    // ==================== SABITLER & DURUM ====================
+    const MARKETS = [
+      { id: "FAV", label: "★ Favori" },
+      { id: "US", label: "🇺🇸 ABD" },
+      { id: "BIST", label: "🇹🇷 BIST 100" },
+      { id: "FX", label: "💱 Parite" },
+      { id: "CMD", label: "🪙 Emtia" },
+      { id: "EU", label: "🇪🇺 Avrupa" },
+      { id: "ASIA", label: "🌏 Asya" },
+      { id: "CRYPTO", label: "₿ Kripto" }
+    ];
+
+    const CRYPTO_LIST = [
+      { b: "BTCUSDT", s: "BTC", n: "Bitcoin", sec: "Layer 1" },
+      { b: "ETHUSDT", s: "ETH", n: "Ethereum", sec: "Layer 1" },
+      { b: "SOLUSDT", s: "SOL", n: "Solana", sec: "Layer 1" },
+      { b: "BNBUSDT", s: "BNB", n: "BNB", sec: "Borsa" },
+      { b: "XRPUSDT", s: "XRP", n: "Ripple", sec: "Odeme" },
+      { b: "ADAUSDT", s: "ADA", n: "Cardano", sec: "Layer 1" },
+      { b: "AVAXUSDT", s: "AVAX", n: "Avalanche", sec: "Layer 1" },
+      { b: "DOGEUSDT", s: "DOGE", n: "Dogecoin", sec: "Meme" },
+      { b: "LINKUSDT", s: "LINK", n: "Chainlink", sec: "Oracle" },
+      { b: "SUIUSDT", s: "SUI", n: "Sui", sec: "Layer 1" },
+      { b: "TRXUSDT", s: "TRX", n: "TRON", sec: "Layer 1" },
+      { b: "TONUSDT", s: "TON", n: "Toncoin", sec: "Layer 1" },
+      { b: "DOTUSDT", s: "DOT", n: "Polkadot", sec: "Layer 0" },
+      { b: "NEARUSDT", s: "NEAR", n: "NEAR Protocol", sec: "Yapay Zeka" },
+      { b: "RENDERUSDT", s: "RENDER", n: "Render", sec: "Yapay Zeka" },
+      { b: "FETUSDT", s: "FET", n: "ASI / Fetch.ai", sec: "Yapay Zeka" },
+      { b: "AAVEUSDT", s: "AAVE", n: "Aave", sec: "DeFi" },
+      { b: "UNIUSDT", s: "UNI", n: "Uniswap", sec: "DeFi" },
+      { b: "LTCUSDT", s: "LTC", n: "Litecoin", sec: "Odeme" },
+      { b: "SHIBUSDT", s: "SHIB", n: "Shiba Inu", sec: "Meme" }
+    ];
+
+    const BANDS = {
+      default: { c24: 1.25, c1w: 3.0, c1m: 6.0, c3m: 12.0 },
+      FX:      { c24: 0.35, c1w: 0.9, c1m: 1.8, c3m: 3.5 },
+      CRYPTO:  { c24: 2.50, c1w: 6.0, c1m: 12.0, c3m: 25.0 }
+    };
+
+    const PERIOD_LABELS = { c24: "24 Saat", c1w: "1 Hafta", c1m: "1 Ay", c3m: "3 Ay" };
+
+    const state = {
+      market: "US",
+      period: "c24",
+      view: "list",
+      cat: "all",
+      sortField: "c24",
+      sortMode: "desc",
+      query: "",
+      favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["THYAO","ASELS","NVDA","EUR/USD","XAU/USD","BTC"]'),
+      yahooAssets: [],
+      cryptoAssets: [],
+      yahooLoaded: false,
+      yahooUpdatedHM: "",
+      yahooUpdatedFull: "",
+      cryptoUpdatedHM: ""
+    };
+
+    function getBand(market, period) {
+      if (market === "FX") return BANDS.FX[period];
+      if (market === "CRYPTO") return BANDS.CRYPTO[period];
+      return BANDS.default[period];
+    }
+
+    function classify(val, market, period) {
+      const b = getBand(market, period);
+      if (val > b) return "gain";
+      if (val < -b) return "loss";
+      return "mid";
+    }
+
+    function fmtPrice(p, cur, market) {
+      if (p === null || p === undefined || isNaN(p)) return "-";
+      let digits = 2;
+      if (market === "FX") digits = p < 10 ? 4 : 3;
+      else if (market === "CRYPTO") digits = p < 0.01 ? 6 : (p < 1 ? 4 : 2);
+      const formatted = Number(p).toLocaleString("tr-TR", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+      return cur ? `${cur}${formatted}` : formatted;
+    }
+
+    function fmtPct(v) {
+      if (v === null || v === undefined || isNaN(v)) return "0.00%";
+      const sign = v > 0 ? "+" : "";
+      return `${sign}${Number(v).toFixed(2)}%`;
+    }
+
+    function pctClass(v) {
+      if (v > 0.001) return "pos";
+      if (v < -0.001) return "neg";
+      return "neu";
+    }
+
+    // ==================== VERI CEKME ====================
+    async function fetchYahooJson() {
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("data.json bulunamadi");
+        const data = await res.json();
+        if (data && Array.isArray(data.assets) && data.assets.length > 0) {
+          state.yahooAssets = data.assets;
+          state.yahooLoaded = true;
+          state.yahooUpdatedHM = data.updated_hm || "";
+          state.yahooUpdatedFull = data.updated_tr || "";
+          return true;
+        }
+      } catch (e) {
+        state.yahooLoaded = false;
+      }
+      return false;
+    }
+
+    async function fetchBinanceLive() {
+      try {
+        const syms = encodeURIComponent(JSON.stringify(CRYPTO_LIST.map(c => c.b)));
+        const r24 = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`);
+        if (!r24.ok) return;
+        const arr24 = await r24.json();
+        const map24 = {};
+        arr24.forEach(item => { map24[item.symbol] = item; });
+
+        const existingMap = {};
+        state.cryptoAssets.forEach(a => { existingMap[a.s] = a; });
+
+        state.cryptoAssets = CRYPTO_LIST.map(c => {
+          const d = map24[c.b];
+          const prev = existingMap[c.s];
+          const price = d ? parseFloat(d.lastPrice) : (prev ? prev.p : 0);
+          const c24 = d ? parseFloat(d.priceChangePercent) : (prev ? prev.c24 : 0);
+          return {
+            s: c.s,
+            n: c.n,
+            sec: c.sec,
+            m: "CRYPTO",
+            cur: "$",
+            tv: `BINANCE:${c.b}`,
+            p: price,
+            c24: Number(c24.toFixed(2)),
+            c1w: prev ? prev.c1w : 0,
+            c1m: prev ? prev.c1m : 0,
+            c3m: prev ? prev.c3m : 0
+          };
+        });
+
+        const now = new Date();
+        state.cryptoUpdatedHM = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+        updateHeaderStatus();
+        render();
+
+        await Promise.all(
+          CRYPTO_LIST.map(async (c, idx) => {
+            try {
+              const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=92`);
+              if (!rk.ok) return;
+              const kl = await rk.json();
+              if (!Array.isArray(kl) || kl.length < 8) return;
+              const last = parseFloat(kl[kl.length - 1][4]);
+              const calc = (ago) => {
+                const i = Math.max(0, kl.length - 1 - ago);
+                const old = parseFloat(kl[i][4]);
+                return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
+              };
+              if (state.cryptoAssets[idx]) {
+                state.cryptoAssets[idx].c1w = calc(7);
+                state.cryptoAssets[idx].c1m = calc(30);
+                state.cryptoAssets[idx].c3m = calc(90);
+              }
+            } catch (e) {}
+          })
+        );
+        render();
+      } catch (e) {}
+    }
+
+    function updateHeaderStatus() {
+      const badge = document.getElementById("statusBadge");
+      const txt = document.getElementById("statusText");
+      const sub = document.getElementById("subInfo");
+
+      if (state.yahooLoaded) {
+        badge.className = "status-pill status-live";
+        txt.textContent = `CANLI ${state.yahooUpdatedHM}`;
+        sub.textContent = `Yahoo: ${state.yahooUpdatedFull} • Kripto: Binance`;
+      } else if (state.cryptoAssets.length > 0) {
+        badge.className = "status-pill status-wait";
+        txt.textContent = "KRIPTO CANLI";
+        sub.textContent = "Hisse/Parite icin GitHub Actions verisi bekleniyor";
+      } else {
+        badge.className = "status-pill status-wait";
+        txt.textContent = "BEKLENIYOR";
+        sub.textContent = "Veriler yukleniyor...";
+      }
+    }
+
+    function getAllAssets() {
+      return [...state.yahooAssets, ...state.cryptoAssets];
+    }
+
+    function getMarketAssets(mkt) {
+      const all = getAllAssets();
+      if (mkt === "FAV") return all.filter(a => state.favs.includes(a.s));
+      return all.filter(a => a.m === mkt);
+    }
+
+    function renderTabs() {
+      const wrap = document.getElementById("marketTabs");
+      wrap.innerHTML = MARKETS.map(m => {
+        const cnt = getMarketAssets(m.id).length;
+        return `<button class="market-tab ${state.market === m.id ? "active" : ""}" data-m="${m.id}">
+          ${m.label} <span class="tab-cnt">${cnt}</span>
+        </button>`;
+      }).join("");
+
+      wrap.querySelectorAll(".market-tab").forEach(btn => {
+        btn.onclick = () => {
+          state.market = btn.dataset.m;
+          render();
+        };
+      });
+    }
+
+    function sortAssets(list) {
+      const f = state.sortField;
+      return [...list].sort((a, b) => {
+        const va = Number(a[f] || 0);
+        const vb = Number(b[f] || 0);
+        if (state.sortMode === "desc") return vb - va;
+        if (state.sortMode === "asc") return va - vb;
+        return Math.abs(va) - Math.abs(vb);
+      });
+    }
+
+    function cardHtml(a) {
+      const isFav = state.favs.includes(a.s);
+      const val = Number(a[state.period] || 0);
+      const cls = classify(val, a.m, state.period);
+      const tagMap = {
+        gain: '<span class="tag tag-gain">🚀 Kazanan</span>',
+        mid:  '<span class="tag tag-mid">⚖️ Orta Dengeli</span>',
+        loss: '<span class="tag tag-loss">🔻 Dusen</span>'
+      };
+      const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tv || a.s)}`;
+
+      return `
+        <article class="card">
+          <div class="card-top">
+            <div class="card-left">
+              <button class="star-btn ${isFav ? "fav" : ""}" data-fav="${a.s}" aria-label="Favori">
+                ${isFav ? "★" : "☆"}
+              </button>
+              <div class="sym-wrap">
+                <div class="sym-line">
+                  <span class="sym">${a.s}</span>
+                  <span class="mkt-badge">${a.m}</span>
+                </div>
+                <div class="name-line">${a.n} • ${a.sec}</div>
+              </div>
+            </div>
+            <div class="card-right">
+              <div class="price-box">
+                <div class="price">${fmtPrice(a.p, a.cur, a.m)}</div>
+                <div class="chg-main ${pctClass(val)}">${fmtPct(val)}</div>
+              </div>
+              <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
+            </div>
+          </div>
+          <div class="card-bottom">
+            ${tagMap[cls]}
+            <div class="perf-strip">
+              <div class="p-cell ${state.period === "c24" ? "active-p" : ""}">
+                <span class="p-lbl">24S</span>
+                <span class="p-val ${pctClass(a.c24)}">${fmtPct(a.c24)}</span>
+              </div>
+              <div class="p-cell ${state.period === "c1w" ? "active-p" : ""}">
+                <span class="p-lbl">1H</span>
+                <span class="p-val ${pctClass(a.c1w)}">${fmtPct(a.c1w)}</span>
+              </div>
+              <div class="p-cell ${state.period === "c1m" ? "active-p" : ""}">
+                <span class="p-lbl">1A</span>
+                <span class="p-val ${pctClass(a.c1m)}">${fmtPct(a.c1m)}</span>
+              </div>
+              <div class="p-cell ${state.period === "c3m" ? "active-p" : ""}">
+                <span class="p-lbl">3A</span>
+                <span class="p-val ${pctClass(a.c3m)}">${fmtPct(a.c3m)}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function render() {
+      renderTabs();
+
+      const q = state.query.trim().toLowerCase();
+      let base = q ? getAllAssets().filter(a =>
+        a.s.toLowerCase().includes(q) ||
+        a.n.toLowerCase().includes(q) ||
+        a.sec.toLowerCase().includes(q)
+      ) : getMarketAssets(state.market);
+
+      const gains = base.filter(a => classify(a[state.period], a.m, state.period) === "gain");
+      const mids  = base.filter(a => classify(a[state.period], a.m, state.period) === "mid");
+      const losses = base.filter(a => classify(a[state.period], a.m, state.period) === "loss");
+
+      document.getElementById("cntAll").textContent = base.length;
+      document.getElementById("cntGain").textContent = gains.length;
+      document.getElementById("cntMid").textContent = mids.length;
+      document.getElementById("cntLoss").textContent = losses.length;
+
+      const b = getBand(state.market === "FAV" ? "US" : state.market, state.period);
+      document.getElementById("bandText").innerHTML =
+        `Orta Dengeli (${PERIOD_LABELS[state.period]}): <strong>-${b}% / +${b}%</strong>`;
+
+      let filtered = base;
+      if (state.cat === "gain") filtered = gains;
+      else if (state.cat === "mid") filtered = mids;
+      else if (state.cat === "loss") filtered = losses;
+
+      const sorted = sortAssets(filtered);
+      document.getElementById("visibleCount").textContent = `${sorted.length} varlik`;
+
+      const area = document.getElementById("contentArea");
+
+      if (!state.yahooLoaded && state.market !== "CRYPTO" && !q && base.length === 0) {
+        area.innerHTML = `
+          <div class="notice-box">
+            <h3>Yahoo Finance Verisi Bekleniyor</h3>
+            <div>
+              GitHub Actions otomasyonu ilk kez calistirildiginda <strong>ABD, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada gercek fiyatlarla otomatik gorunecek.<br/><br/>
+              Bu sirada <strong>₿ Kripto</strong> sekmesinden Binance canli verilerini hemen izleyebilirsin.
+            </div>
+            <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canliya Git</button>
+          </div>
+        `;
+        document.getElementById("goCryptoBtn").onclick = () => {
+          state.market = "CRYPTO";
+          render();
+        };
+        return;
+      }
+
+      if (sorted.length === 0) {
+        area.innerHTML = `
+          <div class="notice-box">
+            <h3>Sonuc Bulunamadi</h3>
+            <div>Bu filtreye uyan varlik yok. Farkli bir periyot veya kategori secebilirsin.</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.view === "group") {
+        const g1 = sortAssets(gains);
+        const g2 = [...mids].sort((a, b) => Math.abs(a[state.period]) - Math.abs(b[state.period]));
+        const g3 = [...losses].sort((a, b) => a[state.period] - b[state.period]);
+
+        area.innerHTML = `
+          <section class="group-section">
+            <div class="group-head gh-gain"><span>🚀 En Cok Kazananlar</span><span>${g1.length}</span></div>
+            <div class="list">${g1.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
+          </section>
+          <section class="group-section">
+            <div class="group-head gh-mid"><span>⚖️ Orta Dengeli (Yatay / Stabil)</span><span>${g2.length}</span></div>
+            <div class="list">${g2.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
+          </section>
+          <section class="group-section">
+            <div class="group-head gh-loss"><span>🔻 En Cok Dusenler</span><span>${g3.length}</span></div>
+            <div class="list">${g3.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
+          </section>
+        `;
+      } else {
+        area.innerHTML = `<div class="list">${sorted.map(cardHtml).join("")}</div>`;
+      }
+
+      area.querySelectorAll("[data-fav]").forEach(btn => {
+        btn.onclick = () => {
+          const sym = btn.dataset.fav;
+          if (state.favs.includes(sym)) state.favs = state.favs.filter(x => x !== sym);
+          else state.favs.push(sym);
+          localStorage.setItem("gp_favs_v2", JSON.stringify(state.favs));
+          render();
+        };
+      });
+    }
+
+    // ==================== OLAY DINLEYICILERI ====================
+    document.querySelectorAll("#periodBar .seg-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#periodBar .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.period = btn.dataset.p;
+        state.sortField = btn.dataset.p;
+        updateSortButtons();
+        render();
+      };
+    });
+
+    document.querySelectorAll("#viewBar .seg-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#viewBar .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.view = btn.dataset.v;
+        render();
+      };
+    });
+
+    document.querySelectorAll("#catBar .filter-pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#catBar .filter-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.cat = btn.dataset.c;
+        render();
+      };
+    });
+
+    function updateSortButtons() {
+      const arrow = state.sortMode === "desc" ? "↓" : (state.sortMode === "asc" ? "↑" : "⚖️");
+      const modeNames = { desc: "Yukselen", asc: "Dusen", mid: "En Dengeli" };
+      document.getElementById("sortModeLbl").textContent = modeNames[state.sortMode];
+      const labels = { c24: "24S %", c1w: "1H %", c1m: "1A %", c3m: "3A %" };
+      document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
+        const s = btn.dataset.s;
+        if (s === state.sortField) {
+          btn.classList.add("active");
+          btn.textContent = `${labels[s]} ${arrow}`;
+        } else {
+          btn.classList.remove("active");
+          btn.textContent = labels[s];
+        }
+      });
+    }
+
+    document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
+      btn.onclick = () => {
+        const s = btn.dataset.s;
+        if (state.sortField === s) {
+          state.sortMode = state.sortMode === "desc" ? "asc" : (state.sortMode === "asc" ? "mid" : "desc");
+        } else {
+          state.sortField = s;
+          state.sortMode = "desc";
+        }
+        updateSortButtons();
+        render();
+      };
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearch = document.getElementById("clearSearch");
+    searchInput.oninput = () => {
+      state.query = searchInput.value;
+      clearSearch.style.display = state.query ? "block" : "none";
+      render();
+    };
+    clearSearch.onclick = () => {
+      searchInput.value = "";
+      state.query = "";
+      clearSearch.style.display = "none";
+      render();
+    };
+
+    async function refreshAll() {
+      const icon = document.getElementById("refreshIcon");
+      icon.classList.add("spin");
+      await Promise.all([fetchYahooJson(), fetchBinanceLive()]);
+      updateHeaderStatus();
+      render();
+      setTimeout(() => icon.classList.remove("spin"), 450);
+    }
+
+    document.getElementById("refreshBtn").onclick = refreshAll;
+
+    refreshAll();
+    setInterval(fetchBinanceLive, 30000);
+    setInterval(async () => {
+      await fetchYahooJson();
+      updateHeaderStatus();
+      render();
+    }, 300000);
+  </script>
+</body>
+</html>
