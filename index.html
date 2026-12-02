@@ -902,7 +902,7 @@
         mid:  '<span class="tag tag-mid">⚖️ Orta Dengeli</span>',
         loss: '<span class="tag tag-loss">🔻 Dusen</span>'
       };
-      const tvSym = a.tv || a.s; const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(tvSym)}`; navigator.clipboard && navigator.clipboard.writeText(tvSym);
+      const tvSym = a.tv || a.s; const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(tvSym)}`; window.addEventListener('click', function(e){ const el = e.target.closest('a[href^="tradingview://"]'); if(!el) return; e.preventDefault(); if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(tvSym).catch(()=>{}); } const ta = document.createElement('textarea'); ta.value = tvSym; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} document.body.removeChild(ta); setTimeout(()=>{ window.location.href = el.href; }, 150); }, { capture: true });
 
       return `
         <article class="card">
