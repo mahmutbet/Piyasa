@@ -704,7 +704,7 @@
       view: "list",
       cat: "all",
       sortField: "c24",
-      sortMode: "desc",
+      sortMode: "desc", // desc -> asc -> mid
       query: "",
       favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["THYAO","ASELS","NVDA","EUR/USD","XAU/USD","BTC"]'),
       yahooAssets: [],
@@ -780,6 +780,7 @@
         const map24 = {};
         arr24.forEach(item => { map24[item.symbol] = item; });
 
+        // Once 24s canli fiyatlari hemen yerlestir
         const existingMap = {};
         state.cryptoAssets.forEach(a => { existingMap[a.s] = a; });
 
@@ -808,6 +809,7 @@
         updateHeaderStatus();
         render();
 
+        // 1H, 1A, 3A degisimlerini Binance gunluk mumlardan cek
         await Promise.all(
           CRYPTO_LIST.map(async (c, idx) => {
             try {
@@ -1131,8 +1133,11 @@
 
     document.getElementById("refreshBtn").onclick = refreshAll;
 
+    // Baslangic
     refreshAll();
+    // Kripto canli guncelleme (30 saniyede bir)
     setInterval(fetchBinanceLive, 30000);
+    // Yahoo data.json kontrolu (5 dakikada bir)
     setInterval(async () => {
       await fetchYahooJson();
       updateHeaderStatus();
