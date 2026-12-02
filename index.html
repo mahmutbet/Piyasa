@@ -902,7 +902,7 @@
         mid:  '<span class="tag tag-mid">⚖️ Orta Dengeli</span>',
         loss: '<span class="tag tag-loss">🔻 Dusen</span>'
       };
-      const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tv || a.s)}`;
+      const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
 
       return `
         <article class="card">
