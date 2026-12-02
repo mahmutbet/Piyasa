@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <!-- iPhone 12 & iOS Safari Standalone PWA Meta Etiketleri -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GlobalPiyasa">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#0b0f19">
+    <title>GlobalPiyasa Terminal</title>
+
+    <!-- Dinamik olarak üretilecek iOS Ana Ekran ikonu ve Manifest yer tutucuları -->
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="favicon-link" rel="icon" type="image/png" href="">
+    <link id="pwa-manifest-link" rel="manifest" href="">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        base: '#0b0f19',
+                        card: '#131a29',
+                        cardHover: '#192236',
+                        line: '#1e293b',
+                        gain: '#10b981',
+                        loss: '#f43f5e',
+                        midSky: '#38bdf8',
+                        midAmber: '#f59e0b',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+        html, body {
+            background-color: #0b0f19;
+            color: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            overscroll-behavior-y: none;
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+        .font-num {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        /* iOS Notch & Home Indicator Güvenli Alan Kuralları */
+        .safe-header {
+            padding-top: max(12px, env(safe-area-inset-top));
+        }
+        .safe-bottom-main {
+            padding-bottom: calc(28px + env(safe-area-inset-bottom));
+        }
+        .safe-bottom-banner {
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        /* Dokunmatik Akıcı Yatay Kaydırma */
+        .touch-scroll-x {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .touch-scroll-x::-webkit-scrollbar {
+            display: none;
+        }
+        .touch-scroll-y {
+            -webkit-overflow-scrolling: touch;
+        }
+        /* Masaüstü İnce Kaydırma Çubuğu */
+        @media (min-width: 640px) {
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            ::-webkit-scrollbar-track {
+                background: #0b0f19;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: #1e293b;
+                border-radius: 4px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: #334155;
+            }
+        }
+        /* Canlı Fiyat Güncelleme Parlama Efekti */
+        @keyframes flashUp {
+            0% { background-color: rgba(16, 185, 129, 0.25); }
+            100% { background-color: transparent; }
+        }
+        @keyframes flashDown {
+            0% { background-color: rgba(244, 63, 94, 0.25); }
+            100% { background-color: transparent; }
+        }
+        .flash-up { animation: flashUp 0.9s ease-out; }
+        .flash-down { animation: flashDown 0.9s ease-out; }
+    </style>
+
+    <!-- iPhone 12 Ana Ekran İkonu (Canvas PNG) ve Dinamik PWA Manifest Üretici -->
+    <script>
+        (function setupIosPwaAssets() {
+            try {
+                function drawIcon(size) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // Koyu lacivert zemin + hafif radyal parıltı
+                    const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+                    bgGrad.addColorStop(0, '#0f172a');
+                    bgGrad.addColorStop(0.55, '#0b0f19');
+                    bgGrad.addColorStop(1, '#070b14');
+                    ctx.fillStyle = bgGrad;
+                    ctx.fillRect(0, 0, size, size);
+
+                    const glow = ctx.createRadialGradient(size * 0.62, size * 0.32, size * 0.04, size * 0.5, size * 0.5, size * 0.55);
+                    glow.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
+                    glow.addColorStop(0.6, 'rgba(245, 158, 11, 0.08)');
+                    glow.addColorStop(1, 'rgba(11, 15, 25, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.fillRect(0, 0, size, size);
+
+                    // İnce arka plan ızgarası
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
+                    ctx.lineWidth = Math.max(1, size * 0.006);
+                    for (let i = 1; i <= 3; i++) {
+                        const y = (size / 4) * i;
+                        ctx.beginPath();
+                        ctx.moveTo(size * 0.14, y);
+                        ctx.lineTo(size * 0.86, y);
+                        ctx.stroke();
+                    }
+
+                    // Mum grafik (Candlestick) çizimi
+                    const candles = [
+                        { x: 0.24, wickTop: 0.48, wickBot: 0.78, bodyTop: 0.56, bodyBot: 0.71, color: '#f59e0b' },
+                        { x: 0.41, wickTop: 0.40, wickBot: 0.70, bodyTop: 0.48, bodyBot: 0.62, color: '#10b981' },
+                        { x: 0.58, wickTop: 0.34, wickBot: 0.64, bodyTop: 0.42, bodyBot: 0.56, color: '#38bdf8' },
+                        { x: 0.75, wickTop: 0.20, wickBot: 0.54, bodyTop: 0.27, bodyBot: 0.45, color: '#10b981' }
+                    ];
+
+                    const bodyW = size * 0.105;
+                    candles.forEach(c => {
+                        const cx = size * c.x;
+                        // Fitil
+                        ctx.strokeStyle = c.color;
+                        ctx.lineWidth = Math.max(2, size * 0.018);
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(cx, size * c.wickTop);
+                        ctx.lineTo(cx, size * c.wickBot);
+                        ctx.stroke();
+
+                        // Gövde
+                        ctx.shadowColor = c.color;
+                        ctx.shadowBlur = size * 0.045;
+                        ctx.fillStyle = c.color;
+                        const bx = cx - bodyW / 2;
+                        const by = size * c.bodyTop;
+                        const bh = size * (c.bodyBot - c.bodyTop);
+                        const r = size * 0.02;
+                        ctx.beginPath();
+                        ctx.moveTo(bx + r, by);
+                        ctx.lineTo(bx + bodyW - r, by);
+                        ctx.quadraticCurveTo(bx + bodyW, by, bx + bodyW, by + r);
+                        ctx.lineTo(bx + bodyW, by + bh - r);
+                        ctx.quadraticCurveTo(bx + bodyW, by + bh, bx + bodyW - r, by + bh);
+                        ctx.lineTo(bx + r, by + bh);
+                        ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - r);
+                        ctx.lineTo(bx, by + r);
+                        ctx.quadraticCurveTo(bx, by, bx + r, by);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    });
+
+                    // Altın yükselen trend çizgisi
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = Math.max(2.5, size * 0.022);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.shadowColor = 'rgba(245, 158, 11, 0.75)';
+                    ctx.shadowBlur = size * 0.04;
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.18, size * 0.74);
+                    ctx.lineTo(size * 0.40, size * 0.58);
+                    ctx.lineTo(size * 0.56, size * 0.62);
+                    ctx.lineTo(size * 0.82, size * 0.24);
+                    ctx.stroke();
+
+                    // Trend ok ucu
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.73, size * 0.25);
+                    ctx.lineTo(size * 0.82, size * 0.24);
+                    ctx.lineTo(size * 0.81, size * 0.34);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    return canvas.toDataURL('image/png');
+                }
+
+                const icon180 = drawIcon(180);
+                const icon512 = drawIcon(512);
+
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                const favLink = document.getElementById('favicon-link');
+                if (appleLink) appleLink.href = icon180;
+                if (favLink) favLink.href = icon180;
+
+                const manifest = {
+                    name: 'GlobalPiyasa Terminal',
+                    short_name: 'GlobalPiyasa',
+                    description: 'Küresel Hisse, Emtia ve Kripto Tarama Terminali',
+                    start_url: '.',
+                    display: 'standalone',
+                    orientation: 'portrait-primary',
+                    background_color: '#0b0f19',
+                    theme_color: '#0b0f19',
+                    icons: [
+                        { src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+            } catch (_) {
+                // Tarayıcı kısıtlamasında sessizce devam et
+            }
+        })();
+    </script>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Bildirim (Toast) Konteyneri -->
+    <div id="toast-container" class="fixed top-20 right-3 left-3 sm:left-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+
+    <!-- 1. SABİT ÜST BAŞLIK (iPhone 12 Çentik Güvenli Alanlı) -->
+    <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur-md border-b border-[#1e293b] safe-header">
+        <div class="max-w-[1680px] mx-auto px-3 sm:px-5 pb-2">
+            <!-- Üst Satır: Logo, Durum Rozeti ve Kompakt Aksiyonlar -->
+            <div class="flex items-center justify-between gap-2">
+                <!-- Marka -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#131a29] to-[#0b0f19] border border-[#1e293b] flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/10">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                            <rect x="4" y="13" width="3" height="6" rx="1" fill="#f59e0b"/>
+                            <rect x="10.5" y="9" width="3" height="8" rx="1" fill="#38bdf8"/>
+                            <rect x="17" y="4" width="3" height="10" rx="1" fill="#10b981"/>
+                            <path d="M4 17L10.5 12L14 13.5L20 5" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-[15px] sm:text-base font-extrabold tracking-tight text-white truncate">GlobalPiyasa</h1>
+                            <span id="feed-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold font-num bg-amber-500/15 text-[#f59e0b] border border-amber-500/30 shrink-0">
+                                <span id="feed-dot" class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>
+                                <span id="feed-label">SİM</span>
+                            </span>
+                        </div>
+                        <p id="feed-subtext" class="text-[10px] text-slate-400 truncate">Kripto: Binance bağlanıyor • Hisse: Referans</p>
+                    </div>
+                </div>
+
+                <!-- Sağ Yardımcı Butonlar (44px Dokunma Alanı) -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="manualRefresh()" title="Verileri Yenile"
+                            class="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#131a29] hover:bg-[#192236] active:scale-95 border border-[#1e293b] text-slate-300 hover:text-white flex items-center justify-center transition">
+                        <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+
+                    <button onclick="openModal('add-modal')" title="Yeni Sembol Ekle"
+                            class="min-h-[44px] px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/35 text-[#10b981] text-xs font-bold flex items-center gap-1 transition">
+                        <span>+ Sembol</span>
+                    </button>
+
+                    <button onclick="openApiModal()" title="Twelve Data Canlı API"
+                            class="min-h-[44px] px-3 rounded-xl bg-[#131a29] hover:bg-[#192236] active:scale-95 border border-[#1e293b] text-[#38bdf8] text-xs font-bold flex items-center gap-1 transition">
+                        <span>API</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Arama Çubuğu -->
+            <div class="mt-2 relative">
+                <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input id="search-input" type="search" autocomplete="off" autocorrect="off" spellcheck="false"
+                       placeholder="Sembol, şirket veya sektör ara (ör. THYAO, NVDA, Altın, BTC)..."
+                       class="w-full min-h-[42px] bg-[#131a29] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl pl-9 pr-10 py-2 text-[13px] text-white placeholder-slate-500 outline-none transition">
+                <button id="search-clear-btn" onclick="clearSearch()" class="hidden absolute right-1 top-1/2 -translate-y-1/2 min-w-[38px] min-h-[38px] items-center justify-center text-slate-400 hover:text-white text-sm">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. SIRALI PİYASA SEKMELERİ (Yatay Kaydırılabilir, 44px Dokunmatik) -->
+        <div class="border-t border-[#1e293b] bg-[#0e1422]">
+            <div class="max-w-[1680px] mx-auto px-2 sm:px-5">
+                <nav id="market-tabs" class="flex items-center gap-1.5 overflow-x-auto touch-scroll-x py-1.5">
+                    <!-- JS ile doldurulacak -->
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. ZAMAN DİLİMİ + KATEGORİ FİLTRELERİ + GÖRÜNÜM MODU -->
+    <section class="bg-[#101726] border-b border-[#1e293b]">
+        <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 space-y-2.5">
+            <!-- Satır 1: 4 Periyot + Liste / 3'lü Grup Geçişi -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="timeframe-tabs" class="grid grid-cols-4 flex-1 sm:flex-none sm:inline-flex bg-[#0b0f19] border border-[#1e293b] rounded-xl p-1 gap-1">
+                    <!-- JS ile doldurulacak -->
+                </div>
+
+                <div class="inline-flex items-center bg-[#0b0f19] border border-[#1e293b] rounded-xl p-1 gap-1 w-full sm:w-auto">
+                    <button id="view-list-btn" onclick="setViewMode('list')"
+                            class="flex-1 sm:flex-none min-h-[38px] px-3.5 rounded-lg text-xs font-bold transition">
+                        Liste
+                    </button>
+                    <button id="view-group-btn" onclick="setViewMode('group')"
+                            class="flex-1 sm:flex-none min-h-[38px] px-3.5 rounded-lg text-xs font-bold transition">
+                        3'lü Grup
+                    </button>
+                </div>
+            </div>
+
+            <!-- Satır 2: Kategori Hapları (Tümü, Kazananlar, Orta Dengeli, Kaybedenler, Favoriler) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div id="category-pills" class="flex items-center gap-1.5 overflow-x-auto touch-scroll-x pb-0.5">
+                    <!-- JS ile doldurulacak -->
+                </div>
+                <div id="band-info-text" class="text-[11px] font-num text-slate-400 bg-[#0b0f19] border border-[#1e293b] rounded-lg px-2.5 py-1.5 self-start sm:self-auto whitespace-nowrap">
+                    Orta Dengeli Bandı: -1.2% / +1.2%
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. ANA TARAMA ALANI -->
+    <main id="main-content" class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 pt-3 safe-bottom-main">
+
+        <!-- A) LİSTE GÖRÜNÜMÜ -->
+        <div id="list-view-wrapper">
+
+            <!-- Mobil Hızlı Sıralama Çubuğu (Fiyatların hemen üstünde, <= 640px) -->
+            <div class="sm:hidden mb-2.5 bg-[#131a29] border border-[#1e293b] rounded-xl p-1.5">
+                <div class="flex items-center justify-between px-1 pb-1 text-[10px] font-semibold text-slate-400">
+                    <span>Tek Tıkla Sırala: ↓ Yükselen → ↑ Düşen → ⚖️ Dengeli</span>
+                    <span id="mobile-count-label" class="font-num text-slate-300">0</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                    <button id="m-sort-24h" onclick="cycleTimeframeSort('24h')" class="min-h-[40px] rounded-lg text-xs font-bold font-num border transition flex items-center justify-center gap-1">
+                        24S % <span id="m-ind-24h"></span>
+                    </button>
+                    <button id="m-sort-7d" onclick="cycleTimeframeSort('7d')" class="min-h-[40px] rounded-lg text-xs font-bold font-num border transition flex items-center justify-center gap-1">
+                        1H % <span id="m-ind-7d"></span>
+                    </button>
+                    <button id="m-sort-1m" onclick="cycleTimeframeSort('1m')" class="min-h-[40px] rounded-lg text-xs font-bold font-num border transition flex items-center justify-center gap-1">
+                        1A % <span id="m-ind-1m"></span>
+                    </button>
+                    <button id="m-sort-3m" onclick="cycleTimeframeSort('3m')" class="min-h-[40px] rounded-lg text-xs font-bold font-num border transition flex items-center justify-center gap-1">
+                        3A % <span id="m-ind-3m"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobil Kart Listesi (iPhone 12 390px için sıfır yatay taşma) -->
+            <div id="mobile-card-list" class="sm:hidden space-y-2">
+                <!-- JS ile doldurulacak -->
+            </div>
+
+            <!-- Masaüstü Tam Terminal Tablosu (>= 640px) -->
+            <div class="hidden sm:block bg-[#131a29] border border-[#1e293b] rounded-2xl overflow-hidden shadow-2xl">
+                <div class="overflow-x-auto max-h-[calc(100vh-265px)] overflow-y-auto touch-scroll-y">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 z-10 bg-[#172033] border-b border-[#1e293b] text-[11px] font-bold text-slate-400 uppercase tracking-wider select-none">
+                            <tr>
+                                <th class="py-3 pl-4 pr-1.5 w-10 text-center">★</th>
+                                <th onclick="sortByColumn('symbol')" class="py-3 px-3 cursor-pointer hover:text-white transition">
+                                    Sembol / Varlık <span id="sort-ind-symbol" class="ml-1 text-[#38bdf8]"></span>
+                                </th>
+                                <th onclick="sortByColumn('price')" class="py-3 px-3 text-right cursor-pointer hover:text-white transition">
+                                    Fiyat <span id="sort-ind-price" class="ml-1 text-[#38bdf8]"></span>
+                                </th>
+                                <th id="th-24h" onclick="cycleTimeframeSort('24h')" title="Tek tıkla: Yükselenler ↓ → Düşenler ↑ → Orta Dengeli ⚖️"
+                                    class="py-3 px-3 text-right cursor-pointer hover:text-white transition whitespace-nowrap">
+                                    24S % <span id="sort-ind-24h" class="ml-0.5"></span>
+                                </th>
+                                <th id="th-7d" onclick="cycleTimeframeSort('7d')" title="Tek tıkla: Yükselenler ↓ → Düşenler ↑ → Orta Dengeli ⚖️"
+                                    class="py-3 px-3 text-right cursor-pointer hover:text-white transition whitespace-nowrap">
+                                    1H % <span id="sort-ind-7d" class="ml-0.5"></span>
+                                </th>
+                                <th id="th-1m" onclick="cycleTimeframeSort('1m')" title="Tek tıkla: Yükselenler ↓ → Düşenler ↑ → Orta Dengeli ⚖️"
+                                    class="py-3 px-3 text-right cursor-pointer hover:text-white transition whitespace-nowrap">
+                                    1A % <span id="sort-ind-1m" class="ml-0.5"></span>
+                                </th>
+                                <th id="th-3m" onclick="cycleTimeframeSort('3m')" title="Tek tıkla: Yükselenler ↓ → Düşenler ↑ → Orta Dengeli ⚖️"
+                                    class="py-3 px-3 text-right cursor-pointer hover:text-white transition whitespace-nowrap">
+                                    3A % <span id="sort-ind-3m" class="ml-0.5"></span>
+                                </th>
+                                <th class="py-3 px-3 text-center whitespace-nowrap">Durum</th>
+                                <th class="py-3 pl-2 pr-4 text-right whitespace-nowrap">TradingView</th>
+                            </tr>
+                        </thead>
+                        <tbody id="desktop-tbody" class="divide-y divide-[#1e293b]/80 text-xs">
+                            <!-- JS ile doldurulacak -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- B) 3'LÜ GRUP GÖRÜNÜMÜ (KAZANANLAR | ORTA DENGELİ | KAYBEDENLER) -->
+        <div id="group-view-wrapper" class="hidden grid-cols-1 lg:grid-cols-3 gap-3.5">
+            <!-- JS ile doldurulacak -->
+        </div>
+
+    </main>
+
+    <!-- iOS SAFARI KURULUM BİLGİ ÇUBUĞU (Sadece iOS Safari tarayıcı modunda görünür) -->
+    <div id="ios-install-banner" class="hidden fixed bottom-0 left-0 right-0 z-40 px-3 pt-2.5 bg-[#131a29]/95 backdrop-blur-md border-t border-sky-500/35 shadow-2xl safe-bottom-banner">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0 text-[#38bdf8]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+                    </svg>
+                </div>
+                <p class="text-[12px] leading-snug text-slate-200">
+                    Tam ekran uygulama için: <strong class="text-white">Paylaş (□↑) → Ana Ekrana Ekle</strong>
+                </p>
+            </div>
+            <button onclick="dismissIosBanner()" aria-label="Kapat"
+                    class="min-w-[40px] min-h-[40px] rounded-lg bg-[#0b0f19] border border-[#1e293b] text-slate-400 hover:text-white flex items-center justify-center shrink-0">
+                ✕
+            </button>
+        </div>
+    </div>
+
+    <!-- + SEMBOL EKLE MODALI -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-[#131a29] border-t sm:border border-[#1e293b] rounded-t-2xl sm:rounded-2xl max-w-md w-full shadow-2xl overflow-hidden safe-bottom-banner">
+            <div class="px-4 py-3.5 border-b border-[#1e293b] flex items-center justify-between bg-[#172033]">
+                <h3 class="text-sm font-bold text-white">+ Yeni Sembol Ekle</h3>
+                <button onclick="closeModal('add-modal')" class="min-w-[38px] min-h-[38px] rounded-lg text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+            <form id="add-form" onsubmit="handleAddSymbol(event)" class="p-4 space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Sembol *</label>
+                        <input id="add-symbol" type="text" required placeholder="Örn: ZOREN, RIVN"
+                               class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white uppercase font-num outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Piyasa *</label>
+                        <select id="add-market" class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white outline-none">
+                            <option value="US">🇺🇸 ABD</option>
+                            <option value="EU">🇪🇺 Avrupa</option>
+                            <option value="TR">🇹🇷 BIST 100</option>
+                            <option value="ASIA">🌏 Asya</option>
+                            <option value="COMMODITIES">🥇 Emtialar</option>
+                            <option value="CRYPTO">₿ Kripto</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Şirket / Varlık Adı *</label>
+                    <input id="add-name" type="text" required placeholder="Örn: Zorlu Enerji"
+                           class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">TradingView Kodu *</label>
+                        <input id="add-tv" type="text" required placeholder="Örn: BIST:ZOREN"
+                               class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white uppercase font-num outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Fiyat *</label>
+                        <input id="add-price" type="number" step="any" required placeholder="100.00"
+                               class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white font-num outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Sektör</label>
+                    <input id="add-sector" type="text" placeholder="Teknoloji, Enerji, Bankacılık..."
+                           class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('add-modal')" class="min-h-[44px] px-4 rounded-xl text-slate-400 hover:text-white font-semibold">İptal</button>
+                    <button type="submit" class="min-h-[44px] px-5 rounded-xl bg-[#10b981] text-slate-950 font-extrabold hover:opacity-90 active:scale-95 transition">Listeye Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- API AYARLARI MODALI -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-[#131a29] border-t sm:border border-[#1e293b] rounded-t-2xl sm:rounded-2xl max-w-md w-full shadow-2xl overflow-hidden safe-bottom-banner">
+            <div class="px-4 py-3.5 border-b border-[#1e293b] flex items-center justify-between bg-[#172033]">
+                <h3 class="text-sm font-bold text-white">Twelve Data Canlı API</h3>
+                <button onclick="closeModal('api-modal')" class="min-w-[38px] min-h-[38px] rounded-lg text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 space-y-3.5 text-xs">
+                <p class="text-slate-300 leading-relaxed">
+                    Kripto verileri <strong>Binance API</strong> üzerinden ücretsiz ve otomatik canlı güncellenir. Görünür hisseleri canlı çekmek için ücretsiz bir <strong>Twelve Data API</strong> anahtarı ekleyebilirsiniz.
+                </p>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Twelve Data API Anahtarı</label>
+                    <input id="api-key-input" type="password" placeholder="API anahtarınızı yapıştırın..."
+                           class="w-full min-h-[44px] bg-[#0b0f19] border border-[#1e293b] focus:border-[#38bdf8] rounded-xl px-3 text-white font-num outline-none">
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button onclick="clearApiKey()" class="min-h-[44px] px-3 rounded-xl text-[#f43f5e] hover:bg-rose-500/10 font-semibold">Anahtarı Sil</button>
+                    <div class="flex gap-2">
+                        <button onclick="fetchTwelveDataQuotes()" class="min-h-[44px] px-3.5 rounded-xl bg-[#1e293b] hover:bg-slate-700 text-white font-bold">Şimdi Çek</button>
+                        <button onclick="saveApiKeyAndFetch()" class="min-h-[44px] px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold">Kaydet & Çek</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. GÜVENLİ DEPOLAMA YARDIMCILARI
+           ========================================================================== */
+        function safeGetStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw !== null ? JSON.parse(raw) : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+        function safeSetStorage(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (_) {
+                // Gizli sekme veya depolama kısıtlamasında sessizce geç
+            }
+        }
+
+        /* ==========================================================================
+           2. PİYASA SEKMELERİ VE PERİYOT BANTLARI
+           ========================================================================== */
+        const MARKETS = [
+            { id: 'US',          label: '🇺🇸 ABD' },
+            { id: 'EU',          label: '🇪🇺 Avrupa' },
+            { id: 'TR',          label: '🇹🇷 BIST 100' },
+            { id: 'ASIA',        label: '🌏 Asya' },
+            { id: 'COMMODITIES', label: '🥇 Emtialar' },
+            { id: 'CRYPTO',      label: '₿ Kripto' },
+            { id: 'ALL',         label: '🌐 Tümü' }
+        ];
+
+        const TIMEFRAMES = [
+            { id: '24h', label: '24 Saat', short: '24S', key: 'c24h', band: 1.25 },
+            { id: '7d',  label: '1 Hafta', short: '1H',  key: 'c7d',  band: 2.80 },
+            { id: '1m',  label: '1 Ay',    short: '1A',  key: 'c1m',  band: 5.50 },
+            { id: '3m',  label: '3 Ay',    short: '3A',  key: 'c3m',  band: 10.00 }
+        ];
+
+        /* ==========================================================================
+           3. KÜRESEL ENSTRÜMAN KATALOĞU
+              ABD (65) • Avrupa (35) • BIST 100 (100) • Asya (35) • Emtia (28) • Kripto (14)
+              Format: [Sembol, İsim, Sektör, Fiyat, ParaBirimi, tvSymbol, (ops) binancePair]
+           ========================================================================== */
+        const RAW_CATALOG = {
+            US: [
+                ['AAPL','Apple Inc.','Teknoloji',234.80,'$','NASDAQ:AAPL'],
+                ['MSFT','Microsoft Corp.','Teknoloji',438.50,'$','NASDAQ:MSFT'],
+                ['NVDA','NVIDIA Corp.','Yarı İletken',144.20,'$','NASDAQ:NVDA'],
+                ['AMZN','Amazon.com Inc.','E-Ticaret',216.40,'$','NASDAQ:AMZN'],
+                ['GOOGL','Alphabet Inc.','Teknoloji',182.90,'$','NASDAQ:GOOGL'],
+                ['META','Meta Platforms','Teknoloji',602.30,'$','NASDAQ:META'],
+                ['TSLA','Tesla Inc.','Otomotiv',352.60,'$','NASDAQ:TSLA'],
+                ['AVGO','Broadcom Inc.','Yarı İletken',176.80,'$','NASDAQ:AVGO'],
+                ['AMD','AMD Inc.','Yarı İletken',148.90,'$','NASDAQ:AMD'],
+                ['NFLX','Netflix Inc.','Medya',888.40,'$','NASDAQ:NFLX'],
+                ['JPM','JPMorgan Chase','Bankacılık',245.60,'$','NYSE:JPM'],
+                ['V','Visa Inc.','Finans',312.80,'$','NYSE:V'],
+                ['MA','Mastercard Inc.','Finans',528.90,'$','NYSE:MA'],
+                ['UNH','UnitedHealth Group','Sağlık',586.40,'$','NYSE:UNH'],
+                ['XOM','Exxon Mobil','Enerji',119.80,'$','NYSE:XOM'],
+                ['WMT','Walmart Inc.','Perakende',92.40,'$','NYSE:WMT'],
+                ['COST','Costco Wholesale','Perakende',962.10,'$','NASDAQ:COST'],
+                ['LLY','Eli Lilly & Co.','Sağlık',794.20,'$','NYSE:LLY'],
+                ['ORCL','Oracle Corp.','Yazılım',186.20,'$','NYSE:ORCL'],
+                ['CRM','Salesforce Inc.','Yazılım',334.10,'$','NYSE:CRM'],
+                ['PLTR','Palantir Technologies','Yazılım',69.40,'$','NASDAQ:PLTR'],
+                ['QCOM','Qualcomm Inc.','Yarı İletken',168.50,'$','NASDAQ:QCOM'],
+                ['INTC','Intel Corp.','Yarı İletken',23.80,'$','NASDAQ:INTC'],
+                ['MU','Micron Technology','Yarı İletken',104.60,'$','NASDAQ:MU'],
+                ['ARM','Arm Holdings','Yarı İletken',142.30,'$','NASDAQ:ARM'],
+                ['SMCI','Super Micro Computer','Donanım',34.20,'$','NASDAQ:SMCI'],
+                ['CRWD','CrowdStrike Holdings','Siber Güvenlik',358.40,'$','NASDAQ:CRWD'],
+                ['PANW','Palo Alto Networks','Siber Güvenlik',392.10,'$','NASDAQ:PANW'],
+                ['NOW','ServiceNow Inc.','Yazılım',1045.00,'$','NYSE:NOW'],
+                ['ADBE','Adobe Inc.','Yazılım',518.60,'$','NASDAQ:ADBE'],
+                ['CSCO','Cisco Systems','Ağ Teknolojisi',58.90,'$','NASDAQ:CSCO'],
+                ['TXN','Texas Instruments','Yarı İletken',202.40,'$','NASDAQ:TXN'],
+                ['AMAT','Applied Materials','Yarı İletken',178.90,'$','NASDAQ:AMAT'],
+                ['LRCX','Lam Research','Yarı İletken',76.40,'$','NASDAQ:LRCX'],
+                ['KLAC','KLA Corp.','Yarı İletken',664.20,'$','NASDAQ:KLAC'],
+                ['BAC','Bank of America','Bankacılık',46.80,'$','NYSE:BAC'],
+                ['GS','Goldman Sachs','Bankacılık',596.40,'$','NYSE:GS'],
+                ['MS','Morgan Stanley','Bankacılık',132.10,'$','NYSE:MS'],
+                ['PYPL','PayPal Holdings','Finans',85.70,'$','NASDAQ:PYPL'],
+                ['COIN','Coinbase Global','Kripto Finans',298.40,'$','NASDAQ:COIN'],
+                ['MSTR','MicroStrategy Inc.','Yazılım / BTC',384.20,'$','NASDAQ:MSTR'],
+                ['JNJ','Johnson & Johnson','Sağlık',158.40,'$','NYSE:JNJ'],
+                ['PFE','Pfizer Inc.','Sağlık',25.90,'$','NYSE:PFE'],
+                ['ABBV','AbbVie Inc.','Sağlık',176.80,'$','NYSE:ABBV'],
+                ['MRK','Merck & Co.','Sağlık',101.20,'$','NYSE:MRK'],
+                ['CVX','Chevron Corp.','Enerji',159.40,'$','NYSE:CVX'],
+                ['COP','ConocoPhillips','Enerji',106.50,'$','NYSE:COP'],
+                ['HD','Home Depot','Perakende',415.20,'$','NYSE:HD'],
+                ['LOW','Lowe\'s Companies','Perakende',268.40,'$','NYSE:LOW'],
+                ['MCD','McDonald\'s Corp.','Tüketim',294.10,'$','NYSE:MCD'],
+                ['SBUX','Starbucks Corp.','Tüketim',97.80,'$','NASDAQ:SBUX'],
+                ['KO','Coca-Cola Co.','Tüketim',66.40,'$','NYSE:KO'],
+                ['PEP','PepsiCo Inc.','Tüketim',162.80,'$','NASDAQ:PEP'],
+                ['NKE','Nike Inc.','Perakende',77.20,'$','NYSE:NKE'],
+                ['DIS','Walt Disney Co.','Medya',114.90,'$','NYSE:DIS'],
+                ['UBER','Uber Technologies','Ulaşım',72.80,'$','NYSE:UBER'],
+                ['ABNB','Airbnb Inc.','Turizm',136.40,'$','NASDAQ:ABNB'],
+                ['BA','Boeing Co.','Havacılık',151.20,'$','NYSE:BA'],
+                ['CAT','Caterpillar Inc.','Sanayi',394.80,'$','NYSE:CAT'],
+                ['GE','GE Aerospace','Havacılık',183.40,'$','NYSE:GE'],
+                ['LMT','Lockheed Martin','Savunma',528.60,'$','NYSE:LMT'],
+                ['RTX','RTX Corp.','Savunma',119.40,'$','NYSE:RTX'],
+                ['HON','Honeywell Intl.','Sanayi',227.80,'$','NASDAQ:HON'],
+                ['UPS','United Parcel Service','Lojistik',134.20,'$','NYSE:UPS'],
+                ['F','Ford Motor Co.','Otomotiv',10.85,'$','NYSE:F']
+            ],
+            EU: [
+                ['ASML','ASML Holding NV','Yarı İletken',695.80,'€','EURONEXT:ASML'],
+                ['MC','LVMH Moët Hennessy','Lüks Tüketim',612.40,'€','EURONEXT:MC'],
+                ['SAP','SAP SE','Yazılım',231.40,'€','XETR:SAP'],
+                ['NOVO-B','Novo Nordisk A/S','Sağlık',774.20,'kr','OMXCOP:NOVO_B'],
+                ['SIE','Siemens AG','Sanayi',190.40,'€','XETR:SIE'],
+                ['AIR','Airbus SE','Havacılık',150.90,'€','EURONEXT:AIR'],
+                ['NESN','Nestlé S.A.','Tüketim',82.40,'CHF','SIX:NESN'],
+                ['ROG','Roche Holding AG','Sağlık',265.80,'CHF','SIX:ROG'],
+                ['AZN','AstraZeneca PLC','Sağlık',112.80,'£','LSE:AZN'],
+                ['SHEL','Shell PLC','Enerji',26.95,'£','LSE:SHEL'],
+                ['TTE','TotalEnergies SE','Enerji',58.40,'€','EURONEXT:TTE'],
+                ['OR','L\'Oréal S.A.','Tüketim',346.80,'€','EURONEXT:OR'],
+                ['RACE','Ferrari N.V.','Otomotiv',420.60,'€','MIL:RACE'],
+                ['ALV','Allianz SE','Sigorta',295.80,'€','XETR:ALV'],
+                ['SAN','Banco Santander','Bankacılık',4.68,'€','BME:SAN'],
+                ['BNP','BNP Paribas','Bankacılık',61.20,'€','EURONEXT:BNP'],
+                ['RMS','Hermès Intl.','Lüks Tüketim',2158.00,'€','EURONEXT:RMS'],
+                ['SU','Schneider Electric','Sanayi',244.20,'€','EURONEXT:SU'],
+                ['NOVN','Novartis AG','Sağlık',96.40,'CHF','SIX:NOVN'],
+                ['UBSG','UBS Group AG','Bankacılık',28.60,'CHF','SIX:UBSG'],
+                ['DTE','Deutsche Telekom','Telekom',29.75,'€','XETR:DTE'],
+                ['MBG','Mercedes-Benz Group','Otomotiv',53.60,'€','XETR:MBG'],
+                ['BMW','BMW AG','Otomotiv',71.80,'€','XETR:BMW'],
+                ['VOW3','Volkswagen AG','Otomotiv',84.90,'€','XETR:VOW3'],
+                ['ADS','Adidas AG','Perakende',225.80,'€','XETR:ADS'],
+                ['IFX','Infineon Technologies','Yarı İletken',31.40,'€','XETR:IFX'],
+                ['RHM','Rheinmetall AG','Savunma',614.50,'€','XETR:RHM'],
+                ['HSBA','HSBC Holdings','Bankacılık',7.48,'£','LSE:HSBA'],
+                ['ULVR','Unilever PLC','Tüketim',46.90,'£','LSE:ULVR'],
+                ['BP','BP p.l.c.','Enerji',4.05,'£','LSE:BP'],
+                ['RIO','Rio Tinto PLC','Madencilik',50.40,'£','LSE:RIO'],
+                ['GSK','GSK plc','Sağlık',14.18,'£','LSE:GSK'],
+                ['ENEL','Enel S.p.A.','Enerji',6.92,'€','MIL:ENEL'],
+                ['ISP','Intesa Sanpaolo','Bankacılık',3.88,'€','MIL:ISP'],
+                ['ITX','Inditex S.A.','Perakende',52.40,'€','BME:ITX']
+            ],
+            TR: [
+                ['THYAO','Türk Hava Yolları','Havacılık',315.50,'₺','BIST:THYAO'],
+                ['ASELS','Aselsan Elektronik','Savunma',74.10,'₺','BIST:ASELS'],
+                ['GARAN','Garanti BBVA','Bankacılık',130.80,'₺','BIST:GARAN'],
+                ['AKBNK','Akbank T.A.Ş.','Bankacılık',64.90,'₺','BIST:AKBNK'],
+                ['ISCTR','İş Bankası (C)','Bankacılık',14.38,'₺','BIST:ISCTR'],
+                ['YKBNK','Yapı Kredi Bankası','Bankacılık',31.95,'₺','BIST:YKBNK'],
+                ['KCHOL','Koç Holding','Holding',205.80,'₺','BIST:KCHOL'],
+                ['SAHOL','Sabancı Holding','Holding',97.80,'₺','BIST:SAHOL'],
+                ['TUPRS','Tüpraş','Enerji',158.90,'₺','BIST:TUPRS'],
+                ['EREGL','Ereğli Demir Çelik','Demir Çelik',48.40,'₺','BIST:EREGL'],
+                ['BIMAS','BİM Mağazalar','Perakende',522.00,'₺','BIST:BIMAS'],
+                ['FROTO','Ford Otosan','Otomotiv',1028.00,'₺','BIST:FROTO'],
+                ['TOASO','Tofaş Oto Fabrika','Otomotiv',211.40,'₺','BIST:TOASO'],
+                ['SISE','Şişecam','Sanayi',41.70,'₺','BIST:SISE'],
+                ['PETKM','Petkim Petrokimya','Kimya',19.45,'₺','BIST:PETKM'],
+                ['TCELL','Turkcell İletişim','Telekom',101.10,'₺','BIST:TCELL'],
+                ['TTKOM','Türk Telekom','Telekom',49.05,'₺','BIST:TTKOM'],
+                ['MGROS','Migros Ticaret','Perakende',490.50,'₺','BIST:MGROS'],
+                ['PGSUS','Pegasus Hava Taş.','Havacılık',243.60,'₺','BIST:PGSUS'],
+                ['TAVHL','TAV Havalimanları','Havacılık',270.50,'₺','BIST:TAVHL'],
+                ['SASA','SASA Polyester','Kimya',4.05,'₺','BIST:SASA'],
+                ['HEKTS','Hektaş Ticaret','Kimya',3.74,'₺','BIST:HEKTS'],
+                ['ENKAI','Enka İnşaat','İnşaat',52.90,'₺','BIST:ENKAI'],
+                ['ARCLK','Arçelik A.Ş.','Dayanıklı Tük.',140.80,'₺','BIST:ARCLK'],
+                ['VESTL','Vestel Elektronik','Dayanıklı Tük.',67.40,'₺','BIST:VESTL'],
+                ['EKGYO','Emlak Konut GYO','GYO',13.55,'₺','BIST:EKGYO'],
+                ['KONTR','Kontrolmatik Tek.','Teknoloji',45.10,'₺','BIST:KONTR'],
+                ['ASTOR','Astor Enerji','Enerji',100.80,'₺','BIST:ASTOR'],
+                ['GESAN','Girişim Elektrik','Enerji',47.90,'₺','BIST:GESAN'],
+                ['AEFES','Anadolu Efes','Gıda',209.80,'₺','BIST:AEFES'],
+                ['CCOLA','Coca-Cola İçecek','Gıda',57.20,'₺','BIST:CCOLA'],
+                ['KOZAL','Koza Altın','Madencilik',22.65,'₺','BIST:KOZAL'],
+                ['KOZAA','Koza Anadolu Metal','Madencilik',68.40,'₺','BIST:KOZAA'],
+                ['KRDMD','Kardemir (D)','Demir Çelik',25.95,'₺','BIST:KRDMD'],
+                ['GUBRF','Gübre Fabrikaları','Kimya',214.20,'₺','BIST:GUBRF'],
+                ['ALARK','Alarko Holding','Holding',93.20,'₺','BIST:ALARK'],
+                ['EUPWR','Europower Enerji','Enerji',33.90,'₺','BIST:EUPWR'],
+                ['MIATK','Mia Teknoloji','Teknoloji',40.60,'₺','BIST:MIATK'],
+                ['DOAS','Doğuş Otomotiv','Otomotiv',215.90,'₺','BIST:DOAS'],
+                ['TTRAK','Türk Traktör','Otomotiv',745.00,'₺','BIST:TTRAK'],
+                ['OTKAR','Otokar Otomotiv','Savunma',470.50,'₺','BIST:OTKAR'],
+                ['BRYAT','Borusan Yatırım','Holding',1985.00,'₺','BIST:BRYAT'],
+                ['DOHOL','Doğan Holding','Holding',14.85,'₺','BIST:DOHOL'],
+                ['OYAKC','Oyak Çimento','Çimento',19.10,'₺','BIST:OYAKC'],
+                ['CIMSA','Çimsa Çimento','Çimento',42.20,'₺','BIST:CIMSA'],
+                ['AKCNS','Akçansa Çimento','Çimento',162.40,'₺','BIST:AKCNS'],
+                ['AKSEN','Aksa Enerji','Enerji',38.45,'₺','BIST:AKSEN'],
+                ['ENJSA','Enerjisa Enerji','Enerji',61.90,'₺','BIST:ENJSA'],
+                ['ODAS','Odaş Elektrik','Enerji',6.70,'₺','BIST:ODAS'],
+                ['ZOREN','Zorlu Enerji','Enerji',4.34,'₺','BIST:ZOREN'],
+                ['SOKM','Şok Marketler','Perakende',43.60,'₺','BIST:SOKM'],
+                ['ULKER','Ülker Bisküvi','Gıda',125.80,'₺','BIST:ULKER'],
+                ['VESBE','Vestel Beyaz Eşya','Dayanıklı Tük.',18.65,'₺','BIST:VESBE'],
+                ['BERA','Bera Holding','Holding',15.30,'₺','BIST:BERA'],
+                ['BRSAN','Borusan Birleşik Boru','Sanayi',418.50,'₺','BIST:BRSAN'],
+                ['AGHOL','AG Anadolu Grubu','Holding',334.00,'₺','BIST:AGHOL'],
+                ['ALFAS','Alfa Solar Enerji','Enerji',62.80,'₺','BIST:ALFAS'],
+                ['ALGYO','Alarko GYO','GYO',41.20,'₺','BIST:ALGYO'],
+                ['ANHYT','Anadolu Hayat Emek.','Sigorta',104.50,'₺','BIST:ANHYT'],
+                ['ANSGR','Anadolu Sigorta','Sigorta',96.80,'₺','BIST:ANSGR'],
+                ['BIOEN','Biotrend Enerji','Enerji',17.90,'₺','BIST:BIOEN'],
+                ['BOBET','Boğaziçi Beton','Çimento',24.30,'₺','BIST:BOBET'],
+                ['BTCIM','Batıçim Çimento','Çimento',166.20,'₺','BIST:BTCIM'],
+                ['CANTE','Çan2 Termik','Enerji',1.72,'₺','BIST:CANTE'],
+                ['CWENE','CW Enerji','Enerji',214.50,'₺','BIST:CWENE'],
+                ['EGEEN','Ege Endüstri','Otomotiv',10890.00,'₺','BIST:EGEEN'],
+                ['EUREN','Europen Endüstri','Sanayi',12.40,'₺','BIST:EUREN'],
+                ['GENIL','Gen İlaç','Sağlık',98.50,'₺','BIST:GENIL'],
+                ['GLYHO','Global Yatırım Hold.','Holding',13.90,'₺','BIST:GLYHO'],
+                ['HALKB','Halkbank','Bankacılık',17.55,'₺','BIST:HALKB'],
+                ['IPEKE','İpek Doğal Enerji','Enerji',42.60,'₺','BIST:IPEKE'],
+                ['ISGYO','İş GYO','GYO',17.25,'₺','BIST:ISGYO'],
+                ['ISMEN','İş Yatırım Menkul','Finans',43.25,'₺','BIST:ISMEN'],
+                ['KAYSE','Kayseri Şeker','Gıda',22.30,'₺','BIST:KAYSE'],
+                ['KCAER','Kocaer Çelik','Demir Çelik',44.20,'₺','BIST:KCAER'],
+                ['KLSER','Kaleseramik','Sanayi',36.80,'₺','BIST:KLSER'],
+                ['KMPUR','Kimteks Poliüretan','Kimya',29.40,'₺','BIST:KMPUR'],
+                ['KONYA','Konya Çimento','Çimento',7420.00,'₺','BIST:KONYA'],
+                ['MAVI','Mavi Giyim','Perakende',87.40,'₺','BIST:MAVI'],
+                ['MPARK','MLP Sağlık','Sağlık',341.50,'₺','BIST:MPARK'],
+                ['NTHOL','Net Holding','Holding',38.90,'₺','BIST:NTHOL'],
+                ['PENTA','Penta Teknoloji','Teknoloji',15.60,'₺','BIST:PENTA'],
+                ['QUAGR','QUA Granite','Sanayi',3.28,'₺','BIST:QUAGR'],
+                ['REEDR','Reeder Teknoloji','Teknoloji',21.40,'₺','BIST:REEDR'],
+                ['SARKY','Sarkuysan Elektrolitik','Sanayi',26.80,'₺','BIST:SARKY'],
+                ['SDTTR','SDT Uzay ve Savunma','Savunma',228.50,'₺','BIST:SDTTR'],
+                ['SKBNK','Şekerbank','Bankacılık',4.62,'₺','BIST:SKBNK'],
+                ['SMRTG','Smart Güneş Enerji','Enerji',40.20,'₺','BIST:SMRTG'],
+                ['TABGD','TAB Gıda','Gıda',148.50,'₺','BIST:TABGD'],
+                ['TKFEN','Tekfen Holding','Holding',66.40,'₺','BIST:TKFEN'],
+                ['TSKB','TSKB','Bankacılık',13.05,'₺','BIST:TSKB'],
+                ['TUKAS','Tukaş Gıda','Gıda',7.85,'₺','BIST:TUKAS'],
+                ['TURSG','Türkiye Sigorta','Sigorta',15.40,'₺','BIST:TURSG'],
+                ['VAKBN','VakıfBank','Bankacılık',23.80,'₺','BIST:VAKBN'],
+                ['YEOTK','YEO Teknoloji','Enerji',184.60,'₺','BIST:YEOTK'],
+                ['GOLTS','Göltaş Çimento','Çimento',412.00,'₺','BIST:GOLTS'],
+                ['BFREN','Bosch Fren','Otomotiv',740.00,'₺','BIST:BFREN'],
+                ['CLEBI','Çelebi Hava Servisi','Havacılık',2145.00,'₺','BIST:CLEBI'],
+                ['LOGO','Logo Yazılım','Teknoloji',108.20,'₺','BIST:LOGO'],
+                ['AKSA','Aksa Akrilik','Kimya',11.80,'₺','BIST:AKSA']
+            ],
+            ASIA: [
+                ['TSM','TSMC (Taiwan Semi)','Yarı İletken',196.40,'$','NYSE:TSM'],
+                ['7203.T','Toyota Motor Corp.','Otomotiv',2760,'¥','TSE:7203'],
+                ['6758.T','Sony Group Corp.','Teknoloji',3148,'¥','TSE:6758'],
+                ['9984.T','SoftBank Group','Finans',9320,'¥','TSE:9984'],
+                ['005930.KS','Samsung Electronics','Teknoloji',55600,'₩','KRX:005930'],
+                ['000660.KS','SK Hynix Inc.','Yarı İletken',186800,'₩','KRX:000660'],
+                ['9988.HK','Alibaba Group','E-Ticaret',85.20,'HK$','HKEX:9988'],
+                ['0700.HK','Tencent Holdings','Teknoloji',415.60,'HK$','HKEX:700'],
+                ['1211.HK','BYD Company Ltd.','Otomotiv',281.40,'HK$','HKEX:1211'],
+                ['9618.HK','JD.com Inc.','E-Ticaret',142.20,'HK$','HKEX:9618'],
+                ['8035.T','Tokyo Electron','Yarı İletken',24580,'¥','TSE:8035'],
+                ['6857.T','Advantest Corp.','Yarı İletken',8940,'¥','TSE:6857'],
+                ['7974.T','Nintendo Co.','Eğlence',8420,'¥','TSE:7974'],
+                ['9983.T','Fast Retailing','Perakende',51200,'¥','TSE:9983'],
+                ['8306.T','Mitsubishi UFJ Fin.','Bankacılık',1840,'¥','TSE:8306'],
+                ['6501.T','Hitachi Ltd.','Sanayi',3965,'¥','TSE:6501'],
+                ['6098.T','Recruit Holdings','Teknoloji',9860,'¥','TSE:6098'],
+                ['4063.T','Shin-Etsu Chemical','Kimya',5480,'¥','TSE:4063'],
+                ['005380.KS','Hyundai Motor','Otomotiv',219200,'₩','KRX:005380'],
+                ['373220.KS','LG Energy Solution','Batarya',384000,'₩','KRX:373220'],
+                ['035420.KS','Naver Corp.','Teknoloji',191500,'₩','KRX:035420'],
+                ['3690.HK','Meituan','E-Ticaret',169.80,'HK$','HKEX:3690'],
+                ['1810.HK','Xiaomi Corp.','Teknoloji',29.40,'HK$','HKEX:1810'],
+                ['9888.HK','Baidu Inc.','Teknoloji',83.10,'HK$','HKEX:9888'],
+                ['PDD','PDD Holdings','E-Ticaret',110.80,'$','NASDAQ:PDD'],
+                ['NIO','NIO Inc.','Otomotiv',4.62,'$','NYSE:NIO'],
+                ['LI','Li Auto Inc.','Otomotiv',23.40,'$','NASDAQ:LI'],
+                ['XPEV','XPeng Inc.','Otomotiv',12.85,'$','NYSE:XPEV'],
+                ['2317.TW','Hon Hai (Foxconn)','Teknoloji',214.00,'NT$','TWSE:2317'],
+                ['2454.TW','MediaTek Inc.','Yarı İletken',1295.00,'NT$','TWSE:2454'],
+                ['RELIANCE.NS','Reliance Industries','Enerji',1285.00,'₹','NSE:RELIANCE'],
+                ['TCS.NS','Tata Consultancy','Teknoloji',4160.00,'₹','NSE:TCS'],
+                ['INFY','Infosys Ltd.','Teknoloji',22.50,'$','NYSE:INFY'],
+                ['HDFCBANK.NS','HDFC Bank Ltd.','Bankacılık',1742.00,'₹','NSE:HDFCBANK'],
+                ['BHP.AX','BHP Group Ltd.','Madencilik',40.80,'A$','ASX:BHP']
+            ],
+            COMMODITIES: [
+                ['XAUUSD','Ons Altın','Değerli Metaller',2748.50,'$','OANDA:XAUUSD'],
+                ['XAUTRYG','Gram Altın','Değerli Metaller',3218.40,'₺','FX_IDC:XAUTRYG'],
+                ['XAGUSD','Ons Gümüş','Değerli Metaller',32.95,'$','OANDA:XAGUSD'],
+                ['XPTUSD','Platin','Değerli Metaller',994.20,'$','OANDA:XPTUSD'],
+                ['XPDUSD','Paladyum','Değerli Metaller',1032.80,'$','OANDA:XPDUSD'],
+                ['UKOIL','Brent Ham Petrol','Enerji',74.65,'$','TVC:UKOIL'],
+                ['USOIL','WTI Ham Petrol','Enerji',70.90,'$','TVC:USOIL'],
+                ['NATGAS','Doğalgaz (Henry Hub)','Enerji',3.22,'$','OANDA:NATGASUSD'],
+                ['RBOB','Benzin (RBOB)','Enerji',2.04,'$','NYMEX:RB1!'],
+                ['HO','Kalorifer Yakıtı','Enerji',2.28,'$','NYMEX:HO1!'],
+                ['COAL','Kömür (Newcastle)','Enerji',141.40,'$','ICE:NCF1!'],
+                ['URA','Uranyum (Spot)','Enerji',78.20,'$','AMEX:URA'],
+                ['HG','Bakır (Copper)','Endüstriyel Metaller',4.26,'$','OANDA:XCUUSD'],
+                ['ALI','Alüminyum','Endüstriyel Metaller',2652.00,'$','COMEX:ALI1!'],
+                ['NI','Nikel','Endüstriyel Metaller',16010.00,'$','LME:NI1!'],
+                ['ZN','Çinko','Endüstriyel Metaller',3055.00,'$','LME:ZN1!'],
+                ['PB','Kurşun (Lead)','Endüstriyel Metaller',2045.00,'$','LME:PB1!'],
+                ['LITH','Lityum Karbonat','Endüstriyel Metaller',10720.00,'$','COMEX:LTH1!'],
+                ['IRON','Demir Cevheri (%62)','Endüstriyel Metaller',103.40,'$','SGX:FEF1!'],
+                ['ZW','Buğday (CBOT)','Tarım',564.50,'$','CBOT:ZW1!'],
+                ['ZC','Mısır (CBOT)','Tarım',434.20,'$','CBOT:ZC1!'],
+                ['ZS','Soya Fasulyesi','Tarım',993.50,'$','CBOT:ZS1!'],
+                ['KC','Kahve (Arabica)','Tarım',285.80,'$','ICEUS:KC1!'],
+                ['CC','Kakao (ICE)','Tarım',8460.00,'$','ICEUS:CC1!'],
+                ['SB','Şeker (No.11)','Tarım',21.65,'$','ICEUS:SB1!'],
+                ['CT','Pamuk (No.2)','Tarım',70.95,'$','ICEUS:CT1!'],
+                ['OJ','Portakal Suyu','Tarım',491.40,'$','ICEUS:OJ1!'],
+                ['LBR','Kereste (Lumber)','Tarım',572.00,'$','CME:LBR1!']
+            ],
+            CRYPTO: [
+                ['BTC','Bitcoin','Katman-1',96400.00,'$','BINANCE:BTCUSDT','BTCUSDT'],
+                ['ETH','Ethereum','Katman-1',3420.00,'$','BINANCE:ETHUSDT','ETHUSDT'],
+                ['SOL','Solana','Katman-1',238.50,'$','BINANCE:SOLUSDT','SOLUSDT'],
+                ['BNB','BNB','Borsa / L1',648.00,'$','BINANCE:BNBUSDT','BNBUSDT'],
+                ['XRP','Ripple (XRP)','Ödeme',1.48,'$','BINANCE:XRPUSDT','XRPUSDT'],
+                ['ADA','Cardano','Katman-1',0.96,'$','BINANCE:ADAUSDT','ADAUSDT'],
+                ['AVAX','Avalanche','Katman-1',42.80,'$','BINANCE:AVAXUSDT','AVAXUSDT'],
+                ['DOGE','Dogecoin','Meme',0.41,'$','BINANCE:DOGEUSDT','DOGEUSDT'],
+                ['LINK','Chainlink','Oracle',18.40,'$','BINANCE:LINKUSDT','LINKUSDT'],
+                ['DOT','Polkadot','Katman-0',8.25,'$','BINANCE:DOTUSDT','DOTUSDT'],
+                ['TON','Toncoin','Katman-1',6.15,'$','BINANCE:TONUSDT','TONUSDT'],
+                ['SUI','Sui','Katman-1',3.45,'$','BINANCE:SUIUSDT','SUIUSDT'],
+                ['LTC','Litecoin','Ödeme',96.50,'$','BINANCE:LTCUSDT','LTCUSDT'],
+                ['TRX','TRON','Katman-1',0.21,'$','BINANCE:TRXUSDT','TRXUSDT']
+            ]
+        };
+
+        /* ==========================================================================
+           4. VERİ HİDRASYONU (DENGELİ KAZANAN / ORTA DENGELİ / KAYBEDEN DAĞILIMI)
+           ========================================================================== */
+        function generateSimulatedChanges(symbol, idx) {
+            const seed = symbol.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) + idx * 17;
+            const bucket = idx % 3; // 0: Kazanan, 1: Orta Dengeli, 2: Kaybeden
+
+            if (bucket === 0) {
+                return {
+                    c24h: Number((1.40 + (seed % 370) / 100).toFixed(2)),
+                    c7d:  Number((3.10 + (seed % 710) / 100).toFixed(2)),
+                    c1m:  Number((6.20 + (seed % 1420) / 100).toFixed(2)),
+                    c3m:  Number((11.40 + (seed % 2550) / 100).toFixed(2))
+                };
+            }
+            if (bucket === 1) {
+                const sign = (seed % 2 === 0) ? 1 : -1;
+                return {
+                    c24h: Number((sign * (0.06 + (seed % 110) / 100)).toFixed(2)),
+                    c7d:  Number((sign * (0.18 + (seed % 245) / 100)).toFixed(2)),
+                    c1m:  Number((sign * (0.40 + (seed % 470) / 100)).toFixed(2)),
+                    c3m:  Number((sign * (0.85 + (seed % 840) / 100)).toFixed(2))
+                };
+            }
+            return {
+                c24h: Number(-(1.40 + (seed % 350) / 100).toFixed(2)),
+                c7d:  Number(-(3.05 + (seed % 670) / 100).toFixed(2)),
+                c1m:  Number(-(6.05 + (seed % 1300) / 100).toFixed(2)),
+                c3m:  Number(-(11.10 + (seed % 2250) / 100).toFixed(2))
+            };
+        }
+
+        function buildAssets() {
+            const list = [];
+            Object.keys(RAW_CATALOG).forEach(marketId => {
+                RAW_CATALOG[marketId].forEach((row, idx) => {
+                    const [symbol, name, sector, price, currency, tvSymbol, binancePair] = row;
+                    const ch = generateSimulatedChanges(symbol, idx);
+                    list.push({
+                        id: `${marketId}_${symbol}`,
+                        marketId,
+                        symbol,
+                        name,
+                        sector,
+                        price,
+                        currency,
+                        tvSymbol,
+                        binancePair: binancePair || null,
+                        c24h: ch.c24h,
+                        c7d: ch.c7d,
+                        c1m: ch.c1m,
+                        c3m: ch.c3m,
+                        isLive: false,
+                        flash: ''
+                    });
+                });
+            });
+
+            const custom = safeGetStorage('gp_ios_custom', []);
+            if (Array.isArray(custom)) {
+                custom.forEach(item => {
+                    if (item && item.id && !list.some(x => x.id === item.id)) {
+                        list.unshift(item);
+                    }
+                });
+            }
+            return list;
+        }
+
+        /* ==========================================================================
+           5. UYGULAMA DURUMU (STATE)
+           ========================================================================== */
+        let assets = buildAssets();
+        let activeMarket = 'US';       // Varsayılan: ABD
+        let activeTimeframe = '24h';   // '24h' | '7d' | '1m' | '3m'
+        let activeCategory = 'all';    // 'all' | 'gainers' | 'mid' | 'losers' | 'favs'
+        let viewMode = 'list';         // 'list' | 'group'
+        let searchQuery = '';
+
+        // Sıralama: sortCol = 'symbol' | 'price' | '24h' | '7d' | '1m' | '3m', sortMode = 'desc' | 'asc' | 'mid'
+        let sortCol = '24h';
+        let sortMode = 'desc';
+
+        let favorites = safeGetStorage('gp_ios_favs', ['AAPL', 'NVDA', 'THYAO', 'ASELS', 'XAUUSD', 'BTC', 'ETH', 'SOL']);
+        let apiKey = safeGetStorage('gp_ios_apikey', '');
+        let cryptoLiveOk = false;
+        let stockLiveOk = false;
+
+        /* ==========================================================================
+           6. YARDIMCI & BİÇİMLENDİRME FONKSİYONLARI
+           ========================================================================== */
+        function getTfObj(tfId = activeTimeframe) {
+            return TIMEFRAMES.find(t => t.id === tfId) || TIMEFRAMES[0];
+        }
+
+        function classifyAsset(asset, tfId = activeTimeframe) {
+            const tf = getTfObj(tfId);
+            const val = asset[tf.key];
+            if (val > tf.band) return 'gainers';
+            if (val < -tf.band) return 'losers';
+            return 'mid';
+        }
+
+        function fmtPrice(val, curr) {
+            if (val === null || val === undefined || isNaN(val)) return '-';
+            let dec = 2;
+            if (val >= 10000) dec = 0;
+            else if (val < 1.5) dec = 4;
+            else if (val < 10) dec = 3;
+            return `${curr}${Number(val).toLocaleString('tr-TR', { minimumFractionDigits: dec, maximumFractionDigits: dec })}`;
+        }
+
+        function fmtPct(val) {
+            const sign = val > 0 ? '+' : '';
+            return `${sign}${Number(val).toFixed(2)}%`;
+        }
+
+        function pctColorClass(val, tfId) {
+            const tf = getTfObj(tfId);
+            if (val > tf.band) return 'text-[#10b981]';
+            if (val < -tf.band) return 'text-[#f43f5e]';
+            return 'text-[#38bdf8]';
+        }
+
+        function statusBadge(cat, compact = false) {
+            const pad = compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[10px]';
+            if (cat === 'gainers') {
+                return `<span class="inline-flex items-center gap-1 ${pad} rounded-md font-bold bg-emerald-500/15 text-[#10b981] border border-emerald-500/30 whitespace-nowrap">🚀 Kazanan</span>`;
+            }
+            if (cat === 'losers') {
+                return `<span class="inline-flex items-center gap-1 ${pad} rounded-md font-bold bg-rose-500/15 text-[#f43f5e] border border-rose-500/30 whitespace-nowrap">🔻 Kaybeden</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 ${pad} rounded-md font-bold bg-sky-500/15 text-[#38bdf8] border border-sky-500/30 whitespace-nowrap">⚖️ Orta Dengeli</span>`;
+        }
+
+        function updateFeedStatusUI() {
+            const pill = document.getElementById('feed-pill');
+            const dot = document.getElementById('feed-dot');
+            const label = document.getElementById('feed-label');
+            const sub = document.getElementById('feed-subtext');
+
+            const isLiveActive = (activeMarket === 'CRYPTO' && cryptoLiveOk) ||
+                                 (activeMarket !== 'CRYPTO' && stockLiveOk) ||
+                                 (activeMarket === 'ALL' && (cryptoLiveOk || stockLiveOk));
+
+            if (isLiveActive) {
+                pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold font-num bg-emerald-500/15 text-[#10b981] border border-emerald-500/35 shrink-0';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse';
+                label.textContent = 'CANLI';
+            } else {
+                pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold font-num bg-amber-500/15 text-[#f59e0b] border border-amber-500/30 shrink-0';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-[#f59e0b]';
+                label.textContent = 'SİM';
+            }
+
+            const cText = cryptoLiveOk ? 'Kripto: Binance Canlı' : 'Kripto: Simülasyon';
+            const sText = stockLiveOk ? 'Hisse: Twelve Data Canlı' : 'Hisse/Emtia: Simülasyon';
+            sub.textContent = `${cText} • ${sText}`;
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            const styles = {
+                info: 'bg-[#172033] border-[#1e293b] text-slate-100',
+                success: 'bg-emerald-950/95 border-emerald-500/45 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/45 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-2xl transition-all duration-300 -translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('-translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('-translate-y-2', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2500);
+        }
+
+        /* ==========================================================================
+           7. FİLTRELEME VE SIRALAMA MOTORU
+           ========================================================================== */
+        function getMarketScopedAssets() {
+            let list = activeMarket === 'ALL' ? assets : assets.filter(a => a.marketId === activeMarket);
+            if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                list = list.filter(a =>
+                    a.symbol.toLowerCase().includes(q) ||
+                    a.name.toLowerCase().includes(q) ||
+                    a.sector.toLowerCase().includes(q)
+                );
+            }
+            return list;
+        }
+
+        function getFilteredSortedAssets() {
+            const base = getMarketScopedAssets();
+            let list;
+            if (activeCategory === 'all') {
+                list = [...base];
+            } else if (activeCategory === 'favs') {
+                list = base.filter(a => favorites.includes(a.symbol));
+            } else {
+                list = base.filter(a => classifyAsset(a) === activeCategory);
+            }
+
+            const tfIds = ['24h', '7d', '1m', '3m'];
+            if (tfIds.includes(sortCol)) {
+                const key = getTfObj(sortCol).key;
+                if (sortMode === 'desc') {
+                    list.sort((a, b) => b[key] - a[key]);
+                } else if (sortMode === 'asc') {
+                    list.sort((a, b) => a[key] - b[key]);
+                } else if (sortMode === 'mid') {
+                    list.sort((a, b) => Math.abs(a[key]) - Math.abs(b[key]));
+                }
+            } else if (sortCol === 'symbol') {
+                list.sort((a, b) => sortMode === 'asc' ? a.symbol.localeCompare(b.symbol, 'tr') : b.symbol.localeCompare(a.symbol, 'tr'));
+            } else if (sortCol === 'price') {
+                list.sort((a, b) => sortMode === 'asc' ? a.price - b.price : b.price - a.price);
+            }
+
+            return list;
+        }
+
+        /* ==========================================================================
+           8. ARAYÜZ RENDER FONKSİYONLARI
+           ========================================================================== */
+        function renderMarketTabs() {
+            const nav = document.getElementById('market-tabs');
+            nav.innerHTML = MARKETS.map(m => {
+                const count = m.id === 'ALL' ? assets.length : assets.filter(a => a.marketId === m.id).length;
+                const active = m.id === activeMarket;
+                return `
+                    <button onclick="setMarket('${m.id}')"
+                            class="min-h-[42px] px-3 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 border shrink-0 active:scale-95 ${active ? 'bg-sky-500/15 text-[#38bdf8] border-sky-500/45 shadow-sm' : 'text-slate-400 hover:text-white border-transparent bg-[#131a29]/60 hover:bg-[#131a29]'}">
+                        <span>${m.label}</span>
+                        <span class="font-num text-[10px] px-1.5 py-0.5 rounded-md ${active ? 'bg-sky-500/20 text-sky-200' : 'bg-[#0b0f19] text-slate-500'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderControls() {
+            const tf = getTfObj();
+
+            // 4 Zaman Dilimi
+            document.getElementById('timeframe-tabs').innerHTML = TIMEFRAMES.map(t => `
+                <button onclick="setTimeframe('${t.id}')"
+                        class="min-h-[40px] px-2.5 sm:px-3.5 rounded-lg text-xs font-bold transition active:scale-95 ${t.id === activeTimeframe ? 'bg-sky-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'}">
+                    ${t.label}
+                </button>
+            `).join('');
+
+            // Görünüm Modu
+            document.getElementById('view-list-btn').className = `flex-1 sm:flex-none min-h-[38px] px-3.5 rounded-lg text-xs font-bold transition ${viewMode === 'list' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+            document.getElementById('view-group-btn').className = `flex-1 sm:flex-none min-h-[38px] px-3.5 rounded-lg text-xs font-bold transition ${viewMode === 'group' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+
+            // Canlı Kategori Sayıları
+            const scoped = getMarketScopedAssets();
+            let cGain = 0, cMid = 0, cLoss = 0, cFav = 0;
+            scoped.forEach(a => {
+                const cat = classifyAsset(a);
+                if (cat === 'gainers') cGain++;
+                else if (cat === 'losers') cLoss++;
+                else cMid++;
+                if (favorites.includes(a.symbol)) cFav++;
+            });
+
+            const pills = [
+                { id: 'all',     label: 'Tümü',                 count: scoped.length, activeCls: 'bg-slate-700/80 text-white border-slate-500' },
+                { id: 'gainers', label: '🚀 En Çok Kazananlar', count: cGain,         activeCls: 'bg-emerald-500/15 text-[#10b981] border-emerald-500/45' },
+                { id: 'mid',     label: '⚖️ Orta Dengeli',      count: cMid,          activeCls: 'bg-sky-500/15 text-[#38bdf8] border-sky-500/45' },
+                { id: 'losers',  label: '🔻 En Çok Kaybedenler',count: cLoss,         activeCls: 'bg-rose-500/15 text-[#f43f5e] border-rose-500/45' },
+                { id: 'favs',    label: '⭐ Favoriler',         count: cFav,          activeCls: 'bg-amber-500/15 text-[#f59e0b] border-amber-500/45' }
+            ];
+
+            document.getElementById('category-pills').innerHTML = pills.map(p => {
+                const isAct = p.id === activeCategory;
+                return `
+                    <button onclick="setCategory('${p.id}')"
+                            class="min-h-[40px] px-3 rounded-xl text-xs font-bold border transition whitespace-nowrap shrink-0 flex items-center gap-1.5 active:scale-95 ${isAct ? p.activeCls : 'bg-[#0b0f19] text-slate-400 border-[#1e293b] hover:text-white'}">
+                        <span>${p.label}</span>
+                        <span class="font-num text-[10px] px-1.5 py-0.5 rounded-md bg-black/30">${p.count}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('band-info-text').textContent = `Orta Dengeli (${tf.label}): -${tf.band.toFixed(2)}% / +${tf.band.toFixed(2)}%`;
+        }
+
+        function renderSortIndicators() {
+            const arrow = sortMode === 'desc' ? '↓' : (sortMode === 'asc' ? '↑' : '⚖️');
+
+            // Masaüstü başlıklar
+            ['symbol', 'price', '24h', '7d', '1m', '3m'].forEach(col => {
+                const el = document.getElementById(`sort-ind-${col}`);
+                if (!el) return;
+                el.textContent = (sortCol === col) ? arrow : '';
+            });
+
+            TIMEFRAMES.forEach(t => {
+                const th = document.getElementById(`th-${t.id}`);
+                if (th) {
+                    th.classList.toggle('text-[#38bdf8]', t.id === activeTimeframe);
+                    th.classList.toggle('bg-sky-500/10', t.id === activeTimeframe);
+                }
+
+                // Mobil hızlı sıralama butonları
+                const mb = document.getElementById(`m-sort-${t.id}`);
+                const mi = document.getElementById(`m-ind-${t.id}`);
+                if (mb && mi) {
+                    const isSort = sortCol === t.id;
+                    mi.textContent = isSort ? arrow : '';
+                    if (isSort) {
+                        const modeCls = sortMode === 'desc'
+                            ? 'bg-emerald-500/15 text-[#10b981] border-emerald-500/40'
+                            : (sortMode === 'asc'
+                                ? 'bg-rose-500/15 text-[#f43f5e] border-rose-500/40'
+                                : 'bg-sky-500/15 text-[#38bdf8] border-sky-500/40');
+                        mb.className = `min-h-[40px] rounded-lg text-xs font-bold font-num border transition flex items-center justify-center gap-1 ${modeCls}`;
+                    } else {
+                        mb.className = 'min-h-[40px] rounded-lg text-xs font-bold font-num border transition flex items-center justify-center gap-1 bg-[#0b0f19] text-slate-400 border-[#1e293b]';
+                    }
+                }
+            });
+        }
+
+        function renderMainView() {
+            const listWrap = document.getElementById('list-view-wrapper');
+            const groupWrap = document.getElementById('group-view-wrapper');
+
+            if (viewMode === 'list') {
+                listWrap.classList.remove('hidden');
+                groupWrap.classList.add('hidden');
+                groupWrap.classList.remove('grid');
+                renderListView();
+            } else {
+                listWrap.classList.add('hidden');
+                groupWrap.classList.remove('hidden');
+                groupWrap.classList.add('grid');
+                renderGroupView();
+            }
+        }
+
+        function renderListView() {
+            renderSortIndicators();
+            const list = getFilteredSortedAssets();
+            const tf = getTfObj();
+
+            const countLbl = document.getElementById('mobile-count-label');
+            if (countLbl) countLbl.textContent = `${list.length} varlık`;
+
+            // 1. MOBİL KART LİSTESİ (iPhone 12 390px için optimize)
+            const mobileEl = document.getElementById('mobile-card-list');
+            if (list.length === 0) {
+                mobileEl.innerHTML = `<div class="bg-[#131a29] border border-[#1e293b] rounded-2xl py-12 px-4 text-center text-xs text-slate-400">Seçili kriterlere uygun varlık bulunamadı.</div>`;
+            } else {
+                mobileEl.innerHTML = list.map(a => {
+                    const isFav = favorites.includes(a.symbol);
+                    const cat = classifyAsset(a);
+                    const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tvSymbol)}`;
+                    const activeVal = a[tf.key];
+
+                    const miniChips = TIMEFRAMES.map(t => {
+                        const isAct = t.id === activeTimeframe;
+                        const val = a[t.key];
+                        return `
+                            <button onclick="setTimeframe('${t.id}')"
+                                    class="flex flex-col items-center justify-center py-1 px-1 rounded-lg border font-num transition ${isAct ? 'bg-sky-500/15 border-sky-500/40' : 'bg-[#0b0f19]/80 border-[#1e293b]/80'}">
+                                <span class="text-[9px] text-slate-400 font-semibold leading-none">${t.short}</span>
+                                <span class="text-[11px] font-bold mt-0.5 leading-none ${pctColorClass(val, t.id)}">${fmtPct(val)}</span>
+                            </button>
+                        `;
+                    }).join('');
+
+                    return `
+                        <article class="bg-[#131a29] border border-[#1e293b] rounded-2xl p-3 transition ${a.flash || ''}">
+                            <!-- Üst Satır: Yıldız + Sembol/Ad + Fiyat/Yüzde + TV ↗ -->
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <button onclick="toggleFavorite('${a.symbol}')" aria-label="Favori"
+                                            class="min-w-[36px] min-h-[44px] -ml-1.5 flex items-center justify-center text-base leading-none shrink-0 ${isFav ? 'text-[#f59e0b]' : 'text-slate-600'}">
+                                        ${isFav ? '★' : '☆'}
+                                    </button>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-num font-extrabold text-[14px] text-white truncate">${a.symbol}</span>
+                                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#0b0f19] border border-[#1e293b] text-slate-400 shrink-0">${a.marketId}</span>
+                                            ${a.isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0" title="Canlı"></span>` : ''}
+                                        </div>
+                                        <div class="text-[11px] text-slate-400 truncate">${a.name}</div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="text-right font-num">
+                                        <div class="text-[13px] font-bold text-white leading-tight">${fmtPrice(a.price, a.currency)}</div>
+                                        <div class="text-[12px] font-extrabold leading-tight mt-0.5 ${pctColorClass(activeVal, tf.id)}">${fmtPct(activeVal)}</div>
+                                    </div>
+                                    <a href="${tvUrl}" target="_blank" rel="noopener"
+                                       class="min-w-[48px] min-h-[44px] px-2.5 rounded-xl bg-[#1e293b] hover:bg-sky-500 active:scale-95 text-sky-300 hover:text-slate-950 text-xs font-extrabold flex items-center justify-center transition">
+                                        TV ↗
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Alt Satır: Durum Rozeti + 4 Mini Periyot Çipi -->
+                            <div class="mt-2.5 pt-2 border-t border-[#1e293b]/70 flex items-center justify-between gap-2">
+                                <div class="shrink-0">${statusBadge(cat, true)}</div>
+                                <div class="grid grid-cols-4 gap-1 flex-1 max-w-[235px]">
+                                    ${miniChips}
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            // 2. MASAÜSTÜ TABLO
+            const tbody = document.getElementById('desktop-tbody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-slate-400">Seçili kriterlere uygun varlık bulunamadı.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(a => {
+                const isFav = favorites.includes(a.symbol);
+                const cat = classifyAsset(a);
+                const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tvSymbol)}`;
+                const hl = (id) => id === activeTimeframe ? 'bg-sky-500/[0.06] font-bold' : '';
+
+                return `
+                    <tr class="hover:bg-[#192236] transition ${a.flash || ''}">
+                        <td class="py-2.5 pl-4 pr-1.5 text-center">
+                            <button onclick="toggleFavorite('${a.symbol}')" class="text-base leading-none ${isFav ? 'text-[#f59e0b]' : 'text-slate-600 hover:text-[#f59e0b]'}">${isFav ? '★' : '☆'}</button>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-num font-bold text-white text-[13px]">${a.symbol}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0b0f19] border border-[#1e293b] text-slate-400">${a.marketId}</span>
+                                ${a.isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981]" title="Canlı Veri"></span>` : ''}
+                            </div>
+                            <div class="text-[11px] text-slate-400 truncate max-w-[220px]">${a.name} • <span class="text-slate-500">${a.sector}</span></div>
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-num font-semibold text-white whitespace-nowrap">
+                            ${fmtPrice(a.price, a.currency)}
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-num whitespace-nowrap ${pctColorClass(a.c24h, '24h')} ${hl('24h')}">
+                            ${fmtPct(a.c24h)}
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-num whitespace-nowrap ${pctColorClass(a.c7d, '7d')} ${hl('7d')}">
+                            ${fmtPct(a.c7d)}
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-num whitespace-nowrap ${pctColorClass(a.c1m, '1m')} ${hl('1m')}">
+                            ${fmtPct(a.c1m)}
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-num whitespace-nowrap ${pctColorClass(a.c3m, '3m')} ${hl('3m')}">
+                            ${fmtPct(a.c3m)}
+                        </td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            ${statusBadge(cat)}
+                        </td>
+                        <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
+                            <a href="${tvUrl}" target="_blank" rel="noopener"
+                               class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-[#1e293b] hover:bg-sky-500 text-sky-300 hover:text-slate-950 transition">
+                                TV ↗
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderGroupView() {
+            let scoped = getMarketScopedAssets();
+            if (activeCategory === 'favs') {
+                scoped = scoped.filter(a => favorites.includes(a.symbol));
+            }
+            const tf = getTfObj();
+
+            const gainers = scoped.filter(a => classifyAsset(a) === 'gainers').sort((a, b) => b[tf.key] - a[tf.key]);
+            const mids    = scoped.filter(a => classifyAsset(a) === 'mid').sort((a, b) => Math.abs(a[tf.key]) - Math.abs(b[tf.key]));
+            const losers  = scoped.filter(a => classifyAsset(a) === 'losers').sort((a, b) => a[tf.key] - b[tf.key]);
+
+            const groups = [
+                { title: `🚀 En Çok Kazananlar (${tf.label})`, items: gainers, accent: 'text-[#10b981]', border: 'border-emerald-500/35' },
+                { title: `⚖️ Orta Dengeli (${tf.label})`,      items: mids,    accent: 'text-[#38bdf8]', border: 'border-sky-500/35' },
+                { title: `🔻 En Çok Kaybedenler (${tf.label})`,items: losers,  accent: 'text-[#f43f5e]', border: 'border-rose-500/35' }
+            ];
+
+            document.getElementById('group-view-wrapper').innerHTML = groups.map(g => `
+                <div class="bg-[#131a29] border ${g.border} rounded-2xl overflow-hidden flex flex-col lg:max-h-[calc(100vh-265px)]">
+                    <div class="px-3.5 py-3 bg-[#172033] border-b border-[#1e293b] flex items-center justify-between">
+                        <span class="text-xs font-extrabold ${g.accent}">${g.title}</span>
+                        <span class="font-num text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#0b0f19] text-slate-300">${g.items.length}</span>
+                    </div>
+                    <div class="overflow-y-auto touch-scroll-y divide-y divide-[#1e293b]/75 max-h-[420px] lg:max-h-none">
+                        ${g.items.length ? g.items.map(a => {
+                            const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tvSymbol)}`;
+                            const isFav = favorites.includes(a.symbol);
+                            return `
+                                <div class="px-3 py-2.5 hover:bg-[#192236] flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                        <button onclick="toggleFavorite('${a.symbol}')"
+                                                class="min-w-[32px] min-h-[38px] flex items-center justify-center text-sm shrink-0 ${isFav ? 'text-[#f59e0b]' : 'text-slate-600'}">
+                                            ${isFav ? '★' : '☆'}
+                                        </button>
+                                        <div class="min-w-0">
+                                            <div class="font-num font-bold text-[13px] text-white truncate">${a.symbol}</div>
+                                            <div class="text-[10px] text-slate-400 truncate max-w-[135px]">${a.name}</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <div class="text-right font-num">
+                                            <div class="text-xs font-bold text-white">${fmtPrice(a.price, a.currency)}</div>
+                                            <div class="text-[11px] font-extrabold ${pctColorClass(a[tf.key], tf.id)}">${fmtPct(a[tf.key])}</div>
+                                        </div>
+                                        <a href="${tvUrl}" target="_blank" rel="noopener"
+                                           class="min-w-[44px] min-h-[38px] px-2 rounded-lg bg-[#1e293b] hover:bg-sky-500 text-sky-300 hover:text-slate-950 text-[11px] font-extrabold flex items-center justify-center transition">
+                                            TV ↗
+                                        </a>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') : `<div class="py-10 text-center text-xs text-slate-400">Bu grupta varlık bulunmuyor.</div>`}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            updateFeedStatusUI();
+            renderMarketTabs();
+            renderControls();
+            renderMainView();
+        }
+
+        /* ==========================================================================
+           9. ETKİLEŞİMLER
+           ========================================================================== */
+        function setMarket(id) {
+            activeMarket = id;
+            renderAll();
+        }
+
+        function setTimeframe(tfId) {
+            activeTimeframe = tfId;
+            sortCol = tfId;
+            if (activeCategory === 'losers') sortMode = 'asc';
+            else if (activeCategory === 'mid') sortMode = 'mid';
+            else sortMode = 'desc';
+            renderAll();
+        }
+
+        function setCategory(catId) {
+            activeCategory = catId;
+            sortCol = activeTimeframe;
+            if (catId === 'losers') sortMode = 'asc';
+            else if (catId === 'mid') sortMode = 'mid';
+            else sortMode = 'desc';
+            renderAll();
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            renderControls();
+            renderMainView();
+        }
+
+        function toggleFavorite(symbol) {
+            if (favorites.includes(symbol)) {
+                favorites = favorites.filter(s => s !== symbol);
+            } else {
+                favorites.push(symbol);
+            }
+            safeSetStorage('gp_ios_favs', favorites);
+            renderAll();
+        }
+
+        function sortByColumn(col) {
+            if (sortCol === col) {
+                sortMode = sortMode === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortCol = col;
+                sortMode = col === 'symbol' ? 'asc' : 'desc';
+            }
+            renderMainView();
+        }
+
+        // 24S % / 1H % / 1A % / 3A % tek tıkla döngü: Yükselenler ↓ → Düşenler ↑ → Orta Dengeli ⚖️
+        function cycleTimeframeSort(tfId) {
+            if (activeTimeframe !== tfId || sortCol !== tfId) {
+                activeTimeframe = tfId;
+                sortCol = tfId;
+                sortMode = 'desc';
+                if (activeCategory !== 'favs') activeCategory = 'all';
+            } else {
+                if (sortMode === 'desc') sortMode = 'asc';
+                else if (sortMode === 'asc') sortMode = 'mid';
+                else sortMode = 'desc';
+            }
+            renderAll();
+        }
+
+        function clearSearch() {
+            searchQuery = '';
+            const input = document.getElementById('search-input');
+            input.value = '';
+            document.getElementById('search-clear-btn').classList.add('hidden');
+            document.getElementById('search-clear-btn').classList.remove('flex');
+            renderAll();
+        }
+
+        /* ==========================================================================
+           10. MODALLAR & ÖZEL SEMBOL EKLEME
+           ========================================================================== */
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openApiModal() {
+            document.getElementById('api-key-input').value = apiKey || '';
+            openModal('api-modal');
+        }
+
+        function handleAddSymbol(e) {
+            e.preventDefault();
+            const symbol = document.getElementById('add-symbol').value.trim().toUpperCase();
+            const marketId = document.getElementById('add-market').value;
+            const name = document.getElementById('add-name').value.trim();
+            const tvSymbol = document.getElementById('add-tv').value.trim().toUpperCase();
+            const price = parseFloat(document.getElementById('add-price').value);
+            const sector = document.getElementById('add-sector').value.trim() || 'Özel';
+
+            if (!symbol || !name || !tvSymbol || isNaN(price)) return;
+
+            const currency = marketId === 'TR' ? '₺' : (marketId === 'EU' ? '€' : '$');
+            const newItem = {
+                id: `${marketId}_${symbol}`,
+                marketId, symbol, name, sector, price, currency, tvSymbol,
+                binancePair: null,
+                c24h: 0.42, c7d: 1.15, c1m: 2.40, c3m: 4.90,
+                isLive: false, flash: ''
+            };
+
+            assets = assets.filter(x => x.id !== newItem.id);
+            assets.unshift(newItem);
+
+            const saved = safeGetStorage('gp_ios_custom', []).filter(x => x.id !== newItem.id);
+            saved.unshift(newItem);
+            safeSetStorage('gp_ios_custom', saved);
+
+            document.getElementById('add-form').reset();
+            closeModal('add-modal');
+            activeMarket = marketId;
+            renderAll();
+            showToast(`${symbol} listeye eklendi.`, 'success');
+        }
+
+        /* ==========================================================================
+           11. CANLI VERİ ENTEGRASYONU (BINANCE KRİPTO + TWELVE DATA API)
+           ========================================================================== */
+        async function fetchBinance24h(silent = true) {
+            const cryptoAssets = assets.filter(a => a.marketId === 'CRYPTO' && a.binancePair);
+            if (!cryptoAssets.length) return;
+            try {
+                const pairs = JSON.stringify(cryptoAssets.map(a => a.binancePair));
+                const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(pairs)}`);
+                if (!res.ok) throw new Error('Binance API yanıt vermedi');
+                const data = await res.json();
+
+                const map = {};
+                data.forEach(d => { map[d.symbol] = d; });
+
+                cryptoAssets.forEach(a => {
+                    const q = map[a.binancePair];
+                    if (q) {
+                        const newPrice = parseFloat(q.lastPrice);
+                        if (a.isLive && newPrice !== a.price) {
+                            a.flash = newPrice > a.price ? 'flash-up' : 'flash-down';
+                        } else {
+                            a.flash = '';
+                        }
+                        a.price = newPrice;
+                        a.c24h = Number(parseFloat(q.priceChangePercent).toFixed(2));
+                        a.isLive = true;
+                    }
+                });
+
+                cryptoLiveOk = true;
+                updateFeedStatusUI();
+                if (activeMarket === 'CRYPTO' || activeMarket === 'ALL') {
+                    renderControls();
+                    renderMainView();
+                }
+                if (!silent) showToast('Binance canlı kripto fiyatları yenilendi.', 'success');
+                setTimeout(() => { cryptoAssets.forEach(a => a.flash = ''); }, 950);
+            } catch (_) {
+                cryptoLiveOk = false;
+                updateFeedStatusUI();
+                if (!silent) showToast('Binance bağlantısı engellendi, simülasyon verisi aktif.', 'error');
+            }
+        }
+
+        async function fetchBinanceHistoryKlines() {
+            const cryptoAssets = assets.filter(a => a.marketId === 'CRYPTO' && a.binancePair);
+            await Promise.all(cryptoAssets.map(async (a) => {
+                try {
+                    const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${a.binancePair}&interval=1d&limit=91`);
+                    if (!res.ok) return;
+                    const klines = await res.json();
+                    if (!Array.isArray(klines) || klines.length < 10) return;
+
+                    const lastClose = parseFloat(klines[klines.length - 1][4]);
+                    const close7  = parseFloat(klines[Math.max(0, klines.length - 8)][4]);
+                    const close30 = parseFloat(klines[Math.max(0, klines.length - 31)][4]);
+                    const close90 = parseFloat(klines[0][4]);
+
+                    if (close7 > 0)  a.c7d = Number((((lastClose - close7) / close7) * 100).toFixed(2));
+                    if (close30 > 0) a.c1m = Number((((lastClose - close30) / close30) * 100).toFixed(2));
+                    if (close90 > 0) a.c3m = Number((((lastClose - close90) / close90) * 100).toFixed(2));
+                } catch (_) {
+                    // Sessizce mevcut değerde kal
+                }
+            }));
+            if (activeMarket === 'CRYPTO' || activeMarket === 'ALL') {
+                renderControls();
+                renderMainView();
+            }
+        }
+
+        async function saveApiKeyAndFetch() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (!val) {
+                showToast('Lütfen geçerli bir Twelve Data API anahtarı girin.', 'error');
+                return;
+            }
+            apiKey = val;
+            safeSetStorage('gp_ios_apikey', apiKey);
+            closeModal('api-modal');
+            await fetchTwelveDataQuotes();
+        }
+
+        async function fetchTwelveDataQuotes() {
+            if (!apiKey) {
+                showToast('Önce API penceresinden anahtarınızı girin.', 'info');
+                return;
+            }
+            const targets = getFilteredSortedAssets().filter(a => a.marketId !== 'CRYPTO').slice(0, 8);
+            if (!targets.length) {
+                showToast('Güncellenecek hisse veya emtia bulunamadı.', 'info');
+                return;
+            }
+            showToast(`${targets.length} sembol Twelve Data üzerinden güncelleniyor...`, 'info');
+            try {
+                const syms = targets.map(t => t.symbol).join(',');
+                const res = await fetch(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(syms)}&apikey=${encodeURIComponent(apiKey)}`);
+                const data = await res.json();
+                if (data.status === 'error' || data.code === 401 || data.code === 429) {
+                    throw new Error(data.message || 'Geçersiz API anahtarı veya limit aşımı');
+                }
+                let updated = 0;
+                targets.forEach(item => {
+                    const q = data[item.symbol] || (data.symbol === item.symbol ? data : null);
+                    if (q && q.close) {
+                        const np = parseFloat(q.close);
+                        item.flash = np >= item.price ? 'flash-up' : 'flash-down';
+                        item.price = np;
+                        if (q.percent_change) item.c24h = Number(parseFloat(q.percent_change).toFixed(2));
+                        item.isLive = true;
+                        updated++;
+                    }
+                });
+                if (updated > 0) {
+                    stockLiveOk = true;
+                    renderAll();
+                    showToast(`${updated} sembol canlı güncellendi.`, 'success');
+                    setTimeout(() => { targets.forEach(a => a.flash = ''); }, 950);
+                } else {
+                    showToast('Seçili semboller için veri dönmedi.', 'error');
+                }
+            } catch (err) {
+                showToast(`API Hatası: ${err.message}`, 'error');
+            }
+        }
+
+        function clearApiKey() {
+            apiKey = '';
+            stockLiveOk = false;
+            safeSetStorage('gp_ios_apikey', '');
+            document.getElementById('api-key-input').value = '';
+            closeModal('api-modal');
+            updateFeedStatusUI();
+            showToast('API anahtarı silindi, simülasyon moduna dönüldü.', 'info');
+        }
+
+        async function manualRefresh() {
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('animate-spin');
+            await fetchBinance24h(false);
+            if (apiKey && activeMarket !== 'CRYPTO') {
+                await fetchTwelveDataQuotes();
+            }
+            setTimeout(() => icon.classList.remove('animate-spin'), 500);
+        }
+
+        /* ==========================================================================
+           12. iOS SAFARI KURULUM BİLGİ ÇUBUĞU KONTROLÜ
+           ========================================================================== */
+        function checkIosInstallBanner() {
+            try {
+                const ua = window.navigator.userAgent || '';
+                const isIos = /iPhone|iPad|iPod/i.test(ua);
+                const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+                const dismissed = safeGetStorage('gp_ios_banner_dismissed', false);
+
+                if (isIos && !isStandalone && !dismissed) {
+                    const banner = document.getElementById('ios-install-banner');
+                    const main = document.getElementById('main-content');
+                    banner.classList.remove('hidden');
+                    main.style.paddingBottom = 'calc(96px + env(safe-area-inset-bottom))';
+                }
+            } catch (_) {}
+        }
+
+        function dismissIosBanner() {
+            safeSetStorage('gp_ios_banner_dismissed', true);
+            document.getElementById('ios-install-banner').classList.add('hidden');
+            document.getElementById('main-content').style.paddingBottom = '';
+        }
+
+        /* ==========================================================================
+           13. BAŞLATMA
+           ========================================================================== */
+        document.getElementById('search-input').addEventListener('input', e => {
+            searchQuery = e.target.value;
+            const clr = document.getElementById('search-clear-btn');
+            if (searchQuery.length > 0) {
+                clr.classList.remove('hidden');
+                clr.classList.add('flex');
+            } else {
+                clr.classList.add('hidden');
+                clr.classList.remove('flex');
+            }
+            renderAll();
+        });
+
+        // Modal arka planına tıklayınca kapatma
+        ['add-modal', 'api-modal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', e => {
+                if (e.target.id === id) closeModal(id);
+            });
+        });
+
+        window.onload = function () {
+            renderAll();
+            checkIosInstallBanner();
+            fetchBinance24h(true);
+            fetchBinanceHistoryKlines();
+            setInterval(() => fetchBinance24h(true), 30000);
+        };
+    </script>
+</body>
+</html>
