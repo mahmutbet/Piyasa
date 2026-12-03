@@ -1,20 +1,30 @@
 #!/usr/bin/env python3
 """
-GlobalPiyasa - Otomatik Yahoo Finance Veri Motoru
+GlobalPiyasa - Gelismis Yahoo Finance Veri & Teknik Analiz Motoru
 GitHub Actions uzerinden ucretsiz calisir ve data.json dosyasini gunceller.
 """
 
 import json
 import math
-import os
 import time
 from datetime import datetime, timezone, timedelta
+import numpy as np
 import pandas as pd
 import yfinance as yf
 
+# Piyasa Pusulası Göstergeleri (Makro Nabız)
+COMPASS_SYMBOLS = [
+    ("SPY", "S&P 500", "ABD Genis Piyasa"),
+    ("QQQ", "NASDAQ 100", "ABD Teknoloji"),
+    ("^VIX", "VIX", "Korku Endeksi"),
+    ("XU100.IS", "BIST 100", "Borsa Istanbul"),
+    ("GC=F", "ONS ALTIN", "Guvenli Liman"),
+    ("DX-Y.NYB", "DXY", "Dolar Endeksi"),
+]
+
 # (Yahoo Sembol, Ekranda Gorunen Sembol, Ad, Sektor, Piyasa, Para Birimi, TradingView Sembol)
 ASSETS = [
-    # ==================== ABD (US) ====================
+    # ==================== ABD (US - 95 DEV HISSE) ====================
     ("AAPL", "AAPL", "Apple Inc.", "Teknoloji", "US", "$", "NASDAQ:AAPL"),
     ("MSFT", "MSFT", "Microsoft Corp.", "Teknoloji", "US", "$", "NASDAQ:MSFT"),
     ("NVDA", "NVDA", "NVIDIA Corp.", "Yari Iletken", "US", "$", "NASDAQ:NVDA"),
@@ -80,8 +90,38 @@ ASSETS = [
     ("RTX", "RTX", "RTX Corp.", "Savunma", "US", "$", "NYSE:RTX"),
     ("PFE", "PFE", "Pfizer Inc.", "Saglik", "US", "$", "NYSE:PFE"),
     ("F", "F", "Ford Motor Co.", "Otomotiv", "US", "$", "NYSE:F"),
+    ("AMAT", "AMAT", "Applied Materials", "Yari Iletken", "US", "$", "NASDAQ:AMAT"),
+    ("LRCX", "LRCX", "Lam Research", "Yari Iletken", "US", "$", "NASDAQ:LRCX"),
+    ("KLAC", "KLAC", "KLA Corporation", "Yari Iletken", "US", "$", "NASDAQ:KLAC"),
+    ("SNPS", "SNPS", "Synopsys Inc.", "Yazilim", "US", "$", "NASDAQ:SNPS"),
+    ("CDNS", "CDNS", "Cadence Design", "Yazilim", "US", "$", "NASDAQ:CDNS"),
+    ("BLK", "BLK", "BlackRock Inc.", "Finans", "US", "$", "NYSE:BLK"),
+    ("SPGI", "SPGI", "S&P Global Inc.", "Finans", "US", "$", "NYSE:SPGI"),
+    ("AXP", "AXP", "American Express", "Finans", "US", "$", "NYSE:AXP"),
+    ("SCHW", "SCHW", "Charles Schwab", "Finans", "US", "$", "NYSE:SCHW"),
+    ("C", "C", "Citigroup Inc.", "Bankacilik", "US", "$", "NYSE:C"),
+    ("HON", "HON", "Honeywell Intl.", "Sanayi", "US", "$", "NASDAQ:HON"),
+    ("UNP", "UNP", "Union Pacific", "Lojistik", "US", "$", "NYSE:UNP"),
+    ("DE", "DE", "Deere & Company", "Tarim / Sanayi", "US", "$", "NYSE:DE"),
+    ("COP", "COP", "ConocoPhillips", "Enerji", "US", "$", "NYSE:COP"),
+    ("SLB", "SLB", "SLB (Schlumberger)", "Enerji", "US", "$", "NYSE:SLB"),
+    ("LOW", "LOW", "Lowe's Companies", "Perakende", "US", "$", "NYSE:LOW"),
+    ("TJX", "TJX", "TJX Companies", "Perakende", "US", "$", "NYSE:TJX"),
+    ("TGT", "TGT", "Target Corporation", "Perakende", "US", "$", "NYSE:TGT"),
+    ("NEE", "NEE", "NextEra Energy", "Enerji", "US", "$", "NYSE:NEE"),
+    ("SO", "SO", "Southern Company", "Enerji", "US", "$", "NYSE:SO"),
+    ("AMT", "AMT", "American Tower", "GYO / Altyapi", "US", "$", "NYSE:AMT"),
+    ("PLD", "PLD", "Prologis Inc.", "GYO / Lojistik", "US", "$", "NYSE:PLD"),
+    ("GILD", "GILD", "Gilead Sciences", "Saglik", "US", "$", "NASDAQ:GILD"),
+    ("REGN", "REGN", "Regeneron Pharma", "Saglik", "US", "$", "NASDAQ:REGN"),
+    ("VRTX", "VRTX", "Vertex Pharma", "Saglik", "US", "$", "NASDAQ:VRTX"),
+    ("SYK", "SYK", "Stryker Corp.", "Medikal", "US", "$", "NYSE:SYK"),
+    ("BMY", "BMY", "Bristol-Myers Squibb", "Saglik", "US", "$", "NYSE:BMY"),
+    ("PM", "PM", "Philip Morris Intl.", "Tuketim", "US", "$", "NYSE:PM"),
+    ("T", "T", "AT&T Inc.", "Telekom", "US", "$", "NYSE:T"),
+    ("VZ", "VZ", "Verizon Comm.", "Telekom", "US", "$", "NYSE:VZ"),
 
-    # ==================== BIST 100 (TURKIYE) ====================
+    # ==================== BIST 100 (TURKIYE - 95 HISSE) ====================
     ("THYAO.IS", "THYAO", "Turk Hava Yollari", "Havacilik", "BIST", "₺", "BIST:THYAO"),
     ("ASELS.IS", "ASELS", "Aselsan", "Savunma", "BIST", "₺", "BIST:ASELS"),
     ("GARAN.IS", "GARAN", "Garanti BBVA", "Bankacilik", "BIST", "₺", "BIST:GARAN"),
@@ -157,8 +197,28 @@ ASSETS = [
     ("REEDR.IS", "REEDR", "Reeder Teknoloji", "Teknoloji", "BIST", "₺", "BIST:REEDR"),
     ("SDTTR.IS", "SDTTR", "SDT Uzay Savunma", "Savunma", "BIST", "₺", "BIST:SDTTR"),
     ("MPARK.IS", "MPARK", "MLP Saglik", "Saglik", "BIST", "₺", "BIST:MPARK"),
+    ("ANSGR.IS", "ANSGR", "Anadolu Sigorta", "Sigorta", "BIST", "₺", "BIST:ANSGR"),
+    ("AGESA.IS", "AGESA", "AgeSA Hayat", "Sigorta", "BIST", "₺", "BIST:AGESA"),
+    ("AKFYE.IS", "AKFYE", "Akfen Yenilenebilir", "Enerji", "BIST", "₺", "BIST:AKFYE"),
+    ("BIOEN.IS", "BIOEN", "Biotrend Enerji", "Enerji", "BIST", "₺", "BIST:BIOEN"),
+    ("BRYAT.IS", "BRYAT", "Borusan Yatirim", "Holding", "BIST", "₺", "BIST:BRYAT"),
+    ("BUCIM.IS", "BUCIM", "Bursa Cimento", "Cimento", "BIST", "₺", "BIST:BUCIM"),
+    ("CANTE.IS", "CANTE", "Can2 Termik", "Enerji", "BIST", "₺", "BIST:CANTE"),
+    ("ECILC.IS", "ECILC", "Eczacibasi Ilac", "Saglik", "BIST", "₺", "BIST:ECILC"),
+    ("ENERY.IS", "ENERY", "Enerya Enerji", "Enerji", "BIST", "₺", "BIST:ENERY"),
+    ("EUREN.IS", "EUREN", "Europen Endustri", "Sanayi", "BIST", "₺", "BIST:EUREN"),
+    ("GLYHO.IS", "GLYHO", "Global Yatirim Hol.", "Holding", "BIST", "₺", "BIST:GLYHO"),
+    ("ISGYO.IS", "ISGYO", "Is GYO", "GYO", "BIST", "₺", "BIST:ISGYO"),
+    ("KARSN.IS", "KARSN", "Karsan Otomotiv", "Otomotiv", "BIST", "₺", "BIST:KARSN"),
+    ("KAYSE.IS", "KAYSE", "Kayseri Seker", "Gida", "BIST", "₺", "BIST:KAYSE"),
+    ("KLSER.IS", "KLSER", "Kaleseramik", "Insaat Malz.", "BIST", "₺", "BIST:KLSER"),
+    ("LOGO.IS", "LOGO", "Logo Yazilim", "Yazilim", "BIST", "₺", "BIST:LOGO"),
+    ("NTHOL.IS", "NTHOL", "Net Holding", "Turizm / Hol.", "BIST", "₺", "BIST:NTHOL"),
+    ("QUAGR.IS", "QUAGR", "QUA Granite", "Insaat Malz.", "BIST", "₺", "BIST:QUAGR"),
+    ("SELEC.IS", "SELEC", "Selcuk Ecza", "Saglik", "BIST", "₺", "BIST:SELEC"),
+    ("TRGYO.IS", "TRGYO", "Torunlar GYO", "GYO", "BIST", "₺", "BIST:TRGYO"),
 
-    # ==================== PARITE (FOREX) ====================
+    # ==================== PARITE (FOREX - 20 PARITE) ====================
     ("EURUSD=X", "EUR/USD", "Euro / ABD Dolari", "Major Parite", "FX", "", "FX:EURUSD"),
     ("GBPUSD=X", "GBP/USD", "Sterlin / ABD Dolari", "Major Parite", "FX", "", "FX:GBPUSD"),
     ("USDJPY=X", "USD/JPY", "ABD Dolari / Yen", "Major Parite", "FX", "", "FX:USDJPY"),
@@ -180,7 +240,7 @@ ASSETS = [
     ("USDCNY=X", "USD/CNY", "ABD Dolari / Cin Yuani", "Asya Parite", "FX", "", "FX:USDCNH"),
     ("DX-Y.NYB", "DXY", "ABD Dolar Endeksi", "Endeks", "FX", "", "TVC:DXY"),
 
-    # ==================== EMTIA (COMMODITIES) ====================
+    # ==================== EMTIA (COMMODITIES - 15 EMTIA) ====================
     ("GC=F", "XAU/USD", "Ons Altin (Vadeli)", "Degerli Metal", "CMD", "$", "OANDA:XAUUSD"),
     ("SI=F", "XAG/USD", "Ons Gumus (Vadeli)", "Degerli Metal", "CMD", "$", "OANDA:XAGUSD"),
     ("PL=F", "PLATIN", "Ons Platin", "Degerli Metal", "CMD", "$", "TVC:PLATINUM"),
@@ -197,7 +257,7 @@ ASSETS = [
     ("CC=F", "KAKAO", "Kakao (Cocoa)", "Tarim", "CMD", "$", "ICEUS:CC1!"),
     ("CT=F", "PAMUK", "Pamuk (Cotton)", "Tarim", "CMD", "$", "ICEUS:CT1!"),
 
-    # ==================== AVRUPA (EUROPE) ====================
+    # ==================== AVRUPA (EUROPE - 50 DEV HISSE) ====================
     ("ASML.AS", "ASML", "ASML Holding", "Yari Iletken", "EU", "€", "EURONEXT:ASML"),
     ("SAP.DE", "SAP", "SAP SE", "Yazilim", "EU", "€", "XETR:SAP"),
     ("MC.PA", "MC", "LVMH Moet Hennessy", "Luks Tuketim", "EU", "€", "EURONEXT:MC"),
@@ -232,8 +292,24 @@ ASSETS = [
     ("UCG.MI", "UCG", "UniCredit S.p.A.", "Bankacilik", "EU", "€", "MIL:UCG"),
     ("SAN.MC", "SAN.MC", "Banco Santander", "Bankacilik", "EU", "€", "BME:SAN"),
     ("ITX.MC", "ITX", "Inditex (Zara)", "Perakende", "EU", "€", "BME:ITX"),
+    ("ADYEN.AS", "ADYEN", "Adyen N.V.", "Fintek", "EU", "€", "EURONEXT:ADYEN"),
+    ("SAF.PA", "SAF", "Safran S.A.", "Havacilik / Sav.", "EU", "€", "EURONEXT:SAF"),
+    ("EL.PA", "EL", "EssilorLuxottica", "Medikal / Optik", "EU", "€", "EURONEXT:EL"),
+    ("SGO.PA", "SGO", "Saint-Gobain", "Insaat Malz.", "EU", "€", "EURONEXT:SGO"),
+    ("IFX.DE", "IFX", "Infineon Tech.", "Yari Iletken", "EU", "€", "XETR:IFX"),
+    ("MUV2.DE", "MUV2", "Munich Re", "Sigorta", "EU", "€", "XETR:MUV2"),
+    ("DB1.DE", "DB1", "Deutsche Borse", "Finans", "EU", "€", "XETR:DB1"),
+    ("IBE.MC", "IBE", "Iberdrola S.A.", "Enerji", "EU", "€", "BME:IBE"),
+    ("BBVA.MC", "BBVA", "BBVA Bank", "Bankacilik", "EU", "€", "BME:BBVA"),
+    ("ENEL.MI", "ENEL", "Enel S.p.A.", "Enerji", "EU", "€", "MIL:ENEL"),
+    ("ISP.MI", "ISP", "Intesa Sanpaolo", "Bankacilik", "EU", "€", "MIL:ISP"),
+    ("GSK.L", "GSK", "GSK plc", "Saglik", "EU", "£", "LSE:GSK"),
+    ("DGE.L", "DGE", "Diageo plc", "Icecek", "EU", "£", "LSE:DGE"),
+    ("REL.L", "REL", "RELX plc", "Veri / Analitik", "EU", "£", "LSE:REL"),
+    ("ABB.SW", "ABB", "ABB Ltd", "Otomasyon", "EU", "CHF ", "SIX:ABBN"),
+    ("ZURN.SW", "ZURN", "Zurich Insurance", "Sigorta", "EU", "CHF ", "SIX:ZURN"),
 
-    # ==================== ASYA (ASIA) ====================
+    # ==================== ASYA (ASIA - 45 DEV HISSE) ====================
     ("2330.TW", "TSMC", "Taiwan Semiconductor", "Yari Iletken", "ASIA", "NT$", "TWSE:2330"),
     ("005930.KS", "SAMSUNG", "Samsung Electronics", "Teknoloji", "ASIA", "₩", "KRX:005930"),
     ("000660.KS", "SKHYNIX", "SK Hynix Inc.", "Yari Iletken", "ASIA", "₩", "KRX:000660"),
@@ -260,6 +336,25 @@ ASSETS = [
     ("HDFCBANK.NS", "HDFCBANK", "HDFC Bank", "Bankacilik", "ASIA", "₹", "NSE:HDFCBANK"),
     ("BHP.AX", "BHP", "BHP Group", "Madencilik", "ASIA", "A$", "ASX:BHP"),
     ("CBA.AX", "CBA", "Commonwealth Bank", "Bankacilik", "ASIA", "A$", "ASX:CBA"),
+    ("6857.T", "ADVANTEST", "Advantest Corp.", "Yari Iletken", "ASIA", "¥", "TSE:6857"),
+    ("6501.T", "HITACHI", "Hitachi Ltd.", "Sanayi / Tek.", "ASIA", "¥", "TSE:6501"),
+    ("4063.T", "SHINETSU", "Shin-Etsu Chemical", "Kimya / Cip", "ASIA", "¥", "TSE:4063"),
+    ("6098.T", "RECRUIT", "Recruit Holdings", "Teknoloji", "ASIA", "¥", "TSE:6098"),
+    ("4568.T", "DAIICHISAN", "Daiichi Sankyo", "Saglik", "ASIA", "¥", "TSE:4568"),
+    ("4502.T", "TAKEDA", "Takeda Pharma", "Saglik", "ASIA", "¥", "TSE:4502"),
+    ("9432.T", "NTT", "Nippon Telegraph", "Telekom", "ASIA", "¥", "TSE:9432"),
+    ("8058.T", "MITSUBISHI", "Mitsubishi Corp.", "Holding", "ASIA", "¥", "TSE:8058"),
+    ("9999.HK", "NETEASE", "NetEase Inc.", "Oyun / Tek.", "ASIA", "HK$", "HKEX:9999"),
+    ("2318.HK", "PINGAN", "Ping An Insurance", "Sigorta", "ASIA", "HK$", "HKEX:2318"),
+    ("0941.HK", "CHINAMOB", "China Mobile", "Telekom", "ASIA", "HK$", "HKEX:941"),
+    ("000270.KS", "KIA", "Kia Corporation", "Otomotiv", "ASIA", "₩", "KRX:000270"),
+    ("035420.KS", "NAVER", "NAVER Corp.", "Teknoloji", "ASIA", "₩", "KRX:035420"),
+    ("ICICIBANK.NS", "ICICIBANK", "ICICI Bank", "Bankacilik", "ASIA", "₹", "NSE:ICICIBANK"),
+    ("BHARTIARTL.NS", "AIRTEL", "Bharti Airtel", "Telekom", "ASIA", "₹", "NSE:BHARTIARTL"),
+    ("LT.NS", "LT", "Larsen & Toubro", "Insaat / San.", "ASIA", "₹", "NSE:LT"),
+    ("CSL.AX", "CSL", "CSL Limited", "Biyoteknoloji", "ASIA", "A$", "ASX:CSL"),
+    ("MQG.AX", "MACQUARIE", "Macquarie Group", "Finans", "ASIA", "A$", "ASX:MQG"),
+    ("RIO.AX", "RIO.AX", "Rio Tinto (ASX)", "Madencilik", "ASIA", "A$", "ASX:RIO"),
 ]
 
 
@@ -284,48 +379,205 @@ def calc_pct(series: pd.Series, days: int) -> float:
     return round(((last_val - prev_val) / prev_val) * 100.0, 2)
 
 
-def extract_close_series(df: pd.DataFrame, ticker: str, single: bool) -> pd.Series | None:
-    """Hem tekli hem coklu yfinance DataFrame yapilarindan Close serisini guvenle ceker."""
+def calc_rsi(close: pd.Series, period: int = 14) -> float:
+    """Wilder usulu 14 gunluk RSI hesaplar."""
+    if close is None or len(close) < period + 2:
+        return 50.0
+    delta = close.diff()
+    gain = delta.clip(lower=0.0)
+    loss = -delta.clip(upper=0.0)
+    avg_gain = gain.ewm(alpha=1.0 / period, min_periods=period, adjust=False).mean()
+    avg_loss = loss.ewm(alpha=1.0 / period, min_periods=period, adjust=False).mean()
+    last_loss = float(avg_loss.iloc[-1])
+    if last_loss == 0 or math.isnan(last_loss):
+        return 100.0
+    rs = float(avg_gain.iloc[-1]) / last_loss
+    rsi = 100.0 - (100.0 / (1.0 + rs))
+    return round(rsi, 1) if not math.isnan(rsi) else 50.0
+
+
+def calc_technicals(sub_df: pd.DataFrame, price_scale: float, decimals: int) -> dict:
+    """EMA 20/50, RSI 14, Hacim orani, Hacim Profili Destek/Direnc ve Teknik Sinyal uretir."""
+    close = sub_df["Close"].dropna() * price_scale
+    last_p = float(close.iloc[-1])
+
+    rsi = calc_rsi(close, 14)
+    ema20_val = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
+    ema50_val = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+
+    ema20_diff = round(((last_p - ema20_val) / ema20_val) * 100.0, 2) if ema20_val > 0 else 0.0
+    ema50_diff = round(((last_p - ema50_val) / ema50_val) * 100.0, 2) if ema50_val > 0 else 0.0
+
+    # Hacim orani (Son gun hacmi / 20 gunluk ortalama hacim)
+    vol_ratio = 1.0
+    has_volume = False
+    if "Volume" in sub_df.columns:
+        vol = sub_df["Volume"].dropna()
+        vol = vol[vol > 0]
+        if len(vol) >= 10:
+            has_volume = True
+            avg_vol = float(vol.iloc[-21:-1].mean()) if len(vol) >= 21 else float(vol.iloc[:-1].mean())
+            if avg_vol > 0:
+                vol_ratio = round(float(vol.iloc[-1]) / avg_vol, 2)
+
+    # Hacim Profili (Volume-by-Price) tabanli en guclu Destek ve Direnc kademeleri
+    sup_price = round(float(close.min()), decimals)
+    res_price = round(float(close.max()), decimals)
+    try:
+        recent = sub_df.tail(65).copy()
+        rc = recent["Close"].dropna() * price_scale
+        if len(rc) >= 15:
+            p_min, p_max = float(rc.min()), float(rc.max())
+            if p_max > p_min:
+                bins = np.linspace(p_min, p_max, 15)
+                weights = (
+                    recent["Volume"].reindex(rc.index).fillna(1.0).values
+                    if has_volume
+                    else np.ones(len(rc))
+                )
+                hist, edges = np.histogram(rc.values, bins=bins, weights=weights)
+                centers = (edges[:-1] + edges[1:]) / 2.0
+
+                below_mask = centers < last_p * 0.992
+                if np.any(below_mask):
+                    b_idx = np.argmax(hist[below_mask])
+                    sup_price = round(float(centers[below_mask][b_idx]), decimals)
+
+                above_mask = centers > last_p * 1.008
+                if np.any(above_mask):
+                    a_idx = np.argmax(hist[above_mask])
+                    res_price = round(float(centers[above_mask][a_idx]), decimals)
+    except Exception:
+        pass
+
+    # Gercek Teknik Sinyal Siniflandirmasi
+    sig = ""
+    sig_text = ""
+
+    if last_p > ema50_val and 33.0 <= rsi <= 48.0:
+        sig = "bull"
+        sig_text = f"Trend + Soguma (RSI {rsi})"
+    elif last_p > ema20_val and ema20_val > ema50_val and has_volume and vol_ratio >= 1.45 and rsi <= 68.0:
+        sig = "bull"
+        sig_text = f"Hacimli Kirilim ({vol_ratio}x)"
+    elif rsi <= 31.0:
+        sig = "bull"
+        sig_text = f"Asiri Satim Dip (RSI {rsi})"
+    elif rsi >= 74.0:
+        sig = "bear"
+        sig_text = f"Asiri Alim / Yorgun (RSI {rsi})"
+    elif last_p < ema50_val and ema20_val < ema50_val and has_volume and vol_ratio >= 1.45 and rsi >= 34.0:
+        sig = "bear"
+        sig_text = f"Hacimli Zayiflama ({vol_ratio}x)"
+    elif last_p < ema50_val and 54.0 <= rsi <= 68.0:
+        sig = "bear"
+        sig_text = f"Dusus Trendi Tepkisi (RSI {rsi})"
+
+    return {
+        "rsi": rsi,
+        "e20": ema20_diff,
+        "e50": ema50_diff,
+        "vr": vol_ratio if has_volume else 0,
+        "sup": sup_price,
+        "res": res_price,
+        "sig": sig,
+        "st": sig_text,
+    }
+
+
+def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool) -> pd.DataFrame | None:
+    """Hem tekli hem coklu yfinance DataFrame yapilarindan sembolun alt tablosunu ceker."""
     if df is None or df.empty:
         return None
     try:
         if single:
             if isinstance(df.columns, pd.MultiIndex):
-                if "Close" in df.columns.get_level_values(0):
-                    s = df["Close"]
-                    if isinstance(s, pd.DataFrame):
-                        s = s.iloc[:, 0]
-                elif ticker in df.columns.get_level_values(0):
-                    s = df[ticker]["Close"]
-                else:
-                    return None
-            else:
-                s = df["Close"]
-        else:
-            if isinstance(df.columns, pd.MultiIndex):
                 if ticker in df.columns.get_level_values(0):
-                    sub = df[ticker]
-                    s = sub["Close"] if "Close" in sub.columns else None
-                elif "Close" in df.columns.get_level_values(0) and ticker in df["Close"].columns:
-                    s = df["Close"][ticker]
+                    sub = df[ticker].copy()
                 else:
-                    return None
+                    sub = df.copy()
+                    sub.columns = [c[0] for c in sub.columns]
+            else:
+                sub = df.copy()
+        else:
+            if isinstance(df.columns, pd.MultiIndex) and ticker in df.columns.get_level_values(0):
+                sub = df[ticker].copy()
             else:
                 return None
 
-        if s is None:
+        if "Close" not in sub.columns:
             return None
-        s = s.dropna()
-        return s if len(s) >= 2 else None
+        sub = sub.dropna(subset=["Close"])
+        return sub if len(sub) >= 2 else None
     except Exception:
         return None
+
+
+def build_compass() -> dict:
+    """Makro Piyasa Pusulası verilerini ceker ve genel piyasa havasini hesaplar."""
+    tickers = [x[0] for x in COMPASS_SYMBOLS]
+    items = []
+    vix_val = 18.0
+    spy_chg = 0.0
+
+    try:
+        df = yf.download(
+            tickers=tickers,
+            period="10d",
+            interval="1d",
+            group_by="ticker",
+            auto_adjust=True,
+            threads=True,
+            progress=False,
+        )
+        single = len(tickers) == 1
+        for ysym, label, desc in COMPASS_SYMBOLS:
+            sub = extract_sub_df(df, ysym, single)
+            if sub is None:
+                continue
+            close = sub["Close"].dropna()
+            val = float(close.iloc[-1])
+            chg = calc_pct(close, 1)
+            if ysym == "^VIX":
+                vix_val = val
+            if ysym == "SPY":
+                spy_chg = chg
+            items.append(
+                {
+                    "s": label,
+                    "d": desc,
+                    "p": round(val, 2),
+                    "c": chg,
+                }
+            )
+    except Exception as e:
+        print(f"Pusula verisi hatasi: {e}")
+
+    if vix_val >= 24.0 or spy_chg <= -1.2:
+        mood = "Satis Baskisi / Temkinli"
+        mood_code = "bear"
+    elif vix_val <= 18.5 and spy_chg >= 0.35:
+        mood = "Risk Istahi Yuksek"
+        mood_code = "bull"
+    else:
+        mood = "Dengeli / Secici Piyasa"
+        mood_code = "neutral"
+
+    return {
+        "mood": mood,
+        "code": mood_code,
+        "items": items,
+    }
 
 
 def main():
     meta_map = {item[0]: item for item in ASSETS}
     all_tickers = [item[0] for item in ASSETS]
-    chunk_size = 35
+    chunk_size = 40
     results = []
+
+    print("Piyasa Pusulasi cekiliyor...")
+    compass_data = build_compass()
 
     print(f"Toplam {len(all_tickers)} varlik icin Yahoo Finance verisi cekiliyor...")
 
@@ -348,37 +600,40 @@ def main():
 
         single = len(chunk) == 1
         for ysym in chunk:
-            series = extract_close_series(df, ysym, single)
-            if series is None:
+            sub = extract_sub_df(df, ysym, single)
+            if sub is None:
                 continue
 
             _, disp_sym, name, sector, market, currency, tv_sym = meta_map[ysym]
-            last_price = float(series.iloc[-1])
+            close_raw = sub["Close"].dropna()
+            last_price = float(close_raw.iloc[-1])
             if math.isnan(last_price) or last_price <= 0:
                 continue
 
             # Londra borsasi (.L) hisseleri genelde peni (GBp) olarak gelir -> sterline cevir
-            if ysym.endswith(".L") and last_price > 200:
-                last_price = last_price / 100.0
+            price_scale = 0.01 if (ysym.endswith(".L") and last_price > 200) else 1.0
+            last_price = last_price * price_scale
+            series = close_raw * price_scale
 
             decimals = 4 if (market == "FX" and last_price < 10) else (3 if market == "FX" else 2)
             price_rounded = round(last_price, decimals)
+            tech = calc_technicals(sub, price_scale, decimals)
 
-            results.append(
-                {
-                    "s": disp_sym,
-                    "n": name,
-                    "sec": sector,
-                    "m": market,
-                    "cur": currency,
-                    "tv": tv_sym,
-                    "p": price_rounded,
-                    "c24": calc_pct(series, 1),
-                    "c1w": calc_pct(series, 7),
-                    "c1m": calc_pct(series, 30),
-                    "c3m": calc_pct(series, 90),
-                }
-            )
+            item = {
+                "s": disp_sym,
+                "n": name,
+                "sec": sector,
+                "m": market,
+                "cur": currency,
+                "tv": tv_sym,
+                "p": price_rounded,
+                "c24": calc_pct(series, 1),
+                "c1w": calc_pct(series, 7),
+                "c1m": calc_pct(series, 30),
+                "c3m": calc_pct(series, 90),
+            }
+            item.update(tech)
+            results.append(item)
 
         time.sleep(1.2)
 
@@ -397,6 +652,7 @@ def main():
         "updated_hm": now_tr.strftime("%H:%M"),
         "source": "Yahoo Finance",
         "count": len(results),
+        "compass": compass_data,
         "assets": results,
     }
 
