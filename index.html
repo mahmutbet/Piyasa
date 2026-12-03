@@ -29,6 +29,8 @@
       --red-soft: rgba(239, 68, 68, 0.14);
       --amber: #f59e0b;
       --amber-soft: rgba(245, 158, 11, 0.15);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.16);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -140,6 +142,72 @@
     .icon-btn:active { transform: scale(0.95); background: var(--bg-elev); }
     .spin { animation: spin 0.9s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Market Compass */
+    .compass-box {
+      background: linear-gradient(180deg, rgba(25,34,53,0.9), rgba(18,25,41,0.95));
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .compass-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .compass-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mood-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .mood-bull { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .mood-neutral { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .mood-bear { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .compass-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .compass-scroll::-webkit-scrollbar { display: none; }
+    .c-chip {
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 9px;
+      padding: 5px 8px;
+      min-width: 92px;
+      flex-shrink: 0;
+    }
+    .c-lbl {
+      font-size: 9.5px;
+      color: var(--muted);
+      font-weight: 700;
+      display: block;
+    }
+    .c-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 5px;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .c-val { font-size: 11.5px; font-weight: 700; color: var(--text); }
+    .c-chg { font-size: 10.5px; font-weight: 700; }
 
     /* Search */
     .search-wrap {
@@ -286,6 +354,8 @@
       border-color: #475569;
       color: #fff;
     }
+    .filter-pill.f-bull.active { border-color: #22c55e; color: #4ade80; background: rgba(34,197,94,0.16); }
+    .filter-pill.f-bear.active { border-color: var(--amber); color: #fbbf24; background: var(--amber-soft); }
     .filter-pill.f-gain.active { border-color: var(--green); color: #34d399; background: var(--green-soft); }
     .filter-pill.f-mid.active { border-color: var(--accent); color: #38bdf8; background: var(--accent-soft); }
     .filter-pill.f-loss.active { border-color: var(--red); color: #f87171; background: var(--red-soft); }
@@ -322,16 +392,16 @@
     }
     .sort-btns {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
     }
     .sort-btn {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--muted);
       border-radius: 9px;
-      padding: 7px 4px;
-      font-size: 11.5px;
+      padding: 7px 3px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -349,6 +419,9 @@
       border-radius: 14px;
       padding: 11px 12px;
     }
+    .card.card-bull { border-color: rgba(34, 197, 94, 0.38); }
+    .card.card-bear { border-color: rgba(245, 158, 11, 0.38); }
+
     .card-top {
       display: flex;
       align-items: center;
@@ -470,9 +543,73 @@
     .p-lbl { font-size: 9px; color: var(--muted); display: block; }
     .p-val { font-size: 10.5px; font-weight: 700; }
 
+    /* Technical & Levels Strip */
+    .card-tech {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255,255,255,0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sig-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      align-self: flex-start;
+    }
+    .sig-bull { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+    .sig-bear { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.32); }
+
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .t-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #cbd5e1;
+      padding: 3px 7px;
+      border-radius: 7px;
+    }
+    .t-pill b { font-weight: 700; }
+    .t-pill.hot { border-color: rgba(168,85,247,0.45); color: #d8b4fe; background: var(--purple-soft); }
+
+    .levels-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .lvl-box {
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 10.5px;
+    }
+    .lvl-box.sup { border-left: 2.5px solid var(--green); }
+    .lvl-box.res { border-left: 2.5px solid var(--red); }
+    .lvl-k { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .lvl-v { color: var(--text); font-weight: 700; text-align: right; white-space: nowrap; }
+    .lvl-sub { font-size: 9.5px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+
     .pos { color: #34d399; }
     .neg { color: #f87171; }
     .neu { color: #cbd5e1; }
+    .warn { color: #fbbf24; }
 
     /* Group View */
     .group-section { margin-bottom: 14px; }
@@ -550,11 +687,20 @@
       </button>
     </header>
 
+    <!-- Piyasa Pusulasi -->
+    <section id="compassWrap" class="compass-box">
+      <div class="compass-top">
+        <span class="compass-title">🧭 Piyasa Pusulasi</span>
+        <span id="compassMood" class="mood-pill mood-neutral">Dengeli</span>
+      </div>
+      <div id="compassItems" class="compass-scroll"></div>
+    </section>
+
     <div class="search-wrap">
       <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
       </svg>
-      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, sirket, parite ara (orn. THYAO, EUR/USD, NVDA)" autocomplete="off" />
+      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, sirket, parite ara (orn. THYAO, NVDA, BTC)" autocomplete="off" />
       <button id="clearSearch" class="search-clear" aria-label="Temizle">✕</button>
     </div>
 
@@ -574,6 +720,8 @@
 
     <div class="filter-row" id="catBar">
       <button class="filter-pill active" data-c="all">Tumu <span id="cntAll" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-bull" data-c="bull">🔥 Yukselis Pot. <span id="cntBull" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-bear" data-c="bear">⚠️ Dusus Riski <span id="cntBear" class="tab-cnt">0</span></button>
       <button class="filter-pill f-gain" data-c="gain">🚀 Kazananlar <span id="cntGain" class="tab-cnt">0</span></button>
       <button class="filter-pill f-mid" data-c="mid">⚖️ Orta Dengeli <span id="cntMid" class="tab-cnt">0</span></button>
       <button class="filter-pill f-loss" data-c="loss">🔻 Dusenler <span id="cntLoss" class="tab-cnt">0</span></button>
@@ -586,14 +734,15 @@
 
     <div class="sort-bar">
       <div class="sort-meta">
-        <span>Tek Tikla Sirala: ↓ Yukselen → ↑ Dusen → ⚖️ En Dengeli</span>
+        <span>Tek Tikla Sirala: ↓ Yuksek → ↑ Dusuk → ⚖️ Dengeli</span>
         <span id="sortModeLbl">Yukselen</span>
       </div>
       <div class="sort-btns" id="sortBar">
-        <button class="sort-btn active" data-s="c24">24S % ↓</button>
-        <button class="sort-btn" data-s="c1w">1H %</button>
-        <button class="sort-btn" data-s="c1m">1A %</button>
-        <button class="sort-btn" data-s="c3m">3A %</button>
+        <button class="sort-btn active" data-s="c24">24S ↓</button>
+        <button class="sort-btn" data-s="c1w">1H</button>
+        <button class="sort-btn" data-s="c1m">1A</button>
+        <button class="sort-btn" data-s="c3m">3A</button>
+        <button class="sort-btn" data-s="rsi">RSI</button>
       </div>
     </div>
 
@@ -601,7 +750,7 @@
   </div>
 
   <script>
-    // ==================== PWA IKON & MANIFEST ====================
+    // ==================== PWA IKON ====================
     (function setupPwaIcon() {
       try {
         const c = document.createElement("canvas");
@@ -655,6 +804,41 @@
       } catch (e) {}
     })();
 
+    // ==================== TV HIZLI KOPYALAMA & GECIS (TEK DINLEYICI) ====================
+    (function setupTvBridge() {
+      if (window.__tvFix) return;
+      window.__tvFix = 1;
+      document.addEventListener("click", function(e) {
+        const el = e.target.closest('a[href^="tradingview://"]');
+        if (!el) return;
+        e.preventDefault();
+        const u = el.getAttribute("href") || el.href;
+        const m = u.match(/symbol=([^&]+)/);
+        const sym = m ? decodeURIComponent(m[1]) : "";
+        let done = 0;
+        const go = () => { if (!done) { done = 1; window.location.href = u; } };
+        const fb = () => {
+          if (sym) {
+            const ta = document.createElement("textarea");
+            ta.value = sym;
+            ta.setAttribute("readonly", "");
+            ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (_) {}
+            document.body.removeChild(ta);
+          }
+          go();
+        };
+        setTimeout(go, 80);
+        if (sym && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sym).then(go, fb);
+        } else {
+          fb();
+        }
+      }, true);
+    })();
+
     // ==================== SABITLER & DURUM ====================
     const MARKETS = [
       { id: "FAV", label: "★ Favori" },
@@ -687,7 +871,22 @@
       { b: "AAVEUSDT", s: "AAVE", n: "Aave", sec: "DeFi" },
       { b: "UNIUSDT", s: "UNI", n: "Uniswap", sec: "DeFi" },
       { b: "LTCUSDT", s: "LTC", n: "Litecoin", sec: "Odeme" },
-      { b: "SHIBUSDT", s: "SHIB", n: "Shiba Inu", sec: "Meme" }
+      { b: "SHIBUSDT", s: "SHIB", n: "Shiba Inu", sec: "Meme" },
+      { b: "PEPEUSDT", s: "PEPE", n: "Pepe", sec: "Meme" },
+      { b: "ARBUSDT", s: "ARB", n: "Arbitrum", sec: "Layer 2" },
+      { b: "OPUSDT", s: "OP", n: "Optimism", sec: "Layer 2" },
+      { b: "APTUSDT", s: "APT", n: "Aptos", sec: "Layer 1" },
+      { b: "SEIUSDT", s: "SEI", n: "Sei Network", sec: "Layer 1" },
+      { b: "INJUSDT", s: "INJ", n: "Injective", sec: "DeFi" },
+      { b: "TAOUSDT", s: "TAO", n: "Bittensor", sec: "Yapay Zeka" },
+      { b: "TIAUSDT", s: "TIA", n: "Celestia", sec: "Moduler" },
+      { b: "ATOMUSDT", s: "ATOM", n: "Cosmos", sec: "Layer 0" },
+      { b: "FILUSDT", s: "FIL", n: "Filecoin", sec: "Depolama" },
+      { b: "ICPUSDT", s: "ICP", n: "Internet Computer", sec: "Layer 1" },
+      { b: "HBARUSDT", s: "HBAR", n: "Hedera", sec: "Layer 1" },
+      { b: "XLMUSDT", s: "XLM", n: "Stellar", sec: "Odeme" },
+      { b: "ENAUSDT", s: "ENA", n: "Ethena", sec: "DeFi" },
+      { b: "JUPUSDT", s: "JUP", n: "Jupiter", sec: "DeFi" }
     ];
 
     const BANDS = {
@@ -704,15 +903,18 @@
       view: "list",
       cat: "all",
       sortField: "c24",
-      sortMode: "desc", // desc -> asc -> mid
+      sortMode: "desc",
       query: "",
       favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["THYAO","ASELS","NVDA","EUR/USD","XAU/USD","BTC"]'),
       yahooAssets: [],
       cryptoAssets: [],
+      compass: null,
       yahooLoaded: false,
       yahooUpdatedHM: "",
       yahooUpdatedFull: "",
-      cryptoUpdatedHM: ""
+      cryptoUpdatedHM: "",
+      wallsLoadedAt: 0,
+      wallsLoading: false
     };
 
     function getBand(market, period) {
@@ -730,14 +932,27 @@
 
     function fmtPrice(p, cur, market) {
       if (p === null || p === undefined || isNaN(p)) return "-";
+      const num = Number(p);
       let digits = 2;
-      if (market === "FX") digits = p < 10 ? 4 : 3;
-      else if (market === "CRYPTO") digits = p < 0.01 ? 6 : (p < 1 ? 4 : 2);
-      const formatted = Number(p).toLocaleString("tr-TR", {
+      if (market === "FX") digits = num < 10 ? 4 : 3;
+      else if (market === "CRYPTO") {
+        if (num < 0.0001) digits = 8;
+        else if (num < 0.01) digits = 6;
+        else if (num < 1) digits = 4;
+        else digits = 2;
+      }
+      const formatted = num.toLocaleString("tr-TR", {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits
       });
       return cur ? `${cur}${formatted}` : formatted;
+    }
+
+    function fmtUsdShort(v) {
+      if (!v || isNaN(v)) return "";
+      if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+      if (v >= 1e3) return `$${Math.round(v / 1e3)}K`;
+      return `$${Math.round(v)}`;
     }
 
     function fmtPct(v) {
@@ -752,6 +967,139 @@
       return "neu";
     }
 
+    function rsiClass(r) {
+      if (r <= 33) return "pos";
+      if (r >= 70) return "warn";
+      return "neu";
+    }
+
+    // ==================== KRIPTO TEKNIK & EMIR DUVARI HESAPLAMA ====================
+    function calcEma(arr, span) {
+      const k = 2 / (span + 1);
+      let ema = arr[0];
+      for (let i = 1; i < arr.length; i++) ema = arr[i] * k + ema * (1 - k);
+      return ema;
+    }
+
+    function calcRsiJs(closes, period = 14) {
+      if (closes.length < period + 2) return 50;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff;
+        else losses -= diff;
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const g = diff > 0 ? diff : 0;
+        const l = diff < 0 ? -diff : 0;
+        avgGain = (avgGain * (period - 1) + g) / period;
+        avgLoss = (avgLoss * (period - 1) + l) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return Number((100 - 100 / (1 + rs)).toFixed(1));
+    }
+
+    function calcCryptoTech(kl) {
+      const closes = kl.map(x => parseFloat(x[4]));
+      const vols = kl.map(x => parseFloat(x[5]));
+      const last = closes[closes.length - 1];
+      const rsi = calcRsiJs(closes, 14);
+      const ema20 = calcEma(closes, 20);
+      const ema50 = calcEma(closes, 50);
+      const e20 = ema20 > 0 ? Number((((last - ema20) / ema20) * 100).toFixed(2)) : 0;
+      const e50 = ema50 > 0 ? Number((((last - ema50) / ema50) * 100).toFixed(2)) : 0;
+
+      let vr = 1.0;
+      if (vols.length >= 21) {
+        const slice = vols.slice(-21, -1);
+        const avgV = slice.reduce((a, b) => a + b, 0) / slice.length;
+        if (avgV > 0) vr = Number((vols[vols.length - 1] / avgV).toFixed(2));
+      }
+
+      // Basit destek / direnc (son 60 gun)
+      const recent = closes.slice(-60);
+      let sup = Math.min(...recent);
+      let res = Math.max(...recent);
+      const below = recent.filter(p => p < last * 0.985);
+      const above = recent.filter(p => p > last * 1.015);
+      if (below.length) sup = below.sort((a, b) => b - a)[Math.min(3, below.length - 1)];
+      if (above.length) res = above.sort((a, b) => a - b)[Math.min(3, above.length - 1)];
+
+      let sig = "";
+      let st = "";
+      if (last > ema50 && rsi >= 33 && rsi <= 48) {
+        sig = "bull"; st = `Trend + Soguma (RSI ${rsi})`;
+      } else if (last > ema20 && ema20 > ema50 && vr >= 1.45 && rsi <= 68) {
+        sig = "bull"; st = `Hacimli Kirilim (${vr}x)`;
+      } else if (rsi <= 31) {
+        sig = "bull"; st = `Asiri Satim Dip (RSI ${rsi})`;
+      } else if (rsi >= 74) {
+        sig = "bear"; st = `Asiri Alim / Yorgun (RSI ${rsi})`;
+      } else if (last < ema50 && ema20 < ema50 && vr >= 1.45 && rsi >= 34) {
+        sig = "bear"; st = `Hacimli Zayiflama (${vr}x)`;
+      } else if (last < ema50 && rsi >= 54 && rsi <= 68) {
+        sig = "bear"; st = `Dusus Trendi Tepkisi (RSI ${rsi})`;
+      }
+
+      return { rsi, e20, e50, vr, sup, res, sig, st };
+    }
+
+    function findBiggestWall(levels, refPrice) {
+      if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
+      const step = refPrice * 0.0025; // %0.25 fiyat bandinda birikimli emir duvarini yakala
+      const buckets = new Map();
+      for (const [pStr, qStr] of levels) {
+        const p = parseFloat(pStr);
+        const q = parseFloat(qStr);
+        const usd = p * q;
+        if (!usd || isNaN(usd)) continue;
+        const key = Math.floor(p / step);
+        const prev = buckets.get(key) || { usd: 0, wSum: 0 };
+        prev.usd += usd;
+        prev.wSum += p * usd;
+        buckets.set(key, prev);
+      }
+      let best = null;
+      for (const b of buckets.values()) {
+        if (!best || b.usd > best.usd) best = b;
+      }
+      return best ? { p: best.wSum / best.usd, usd: best.usd } : null;
+    }
+
+    async function fetchCryptoWalls(force = false) {
+      if (state.wallsLoading) return;
+      if (!force && Date.now() - state.wallsLoadedAt < 25000) return;
+      if (!state.cryptoAssets.length) return;
+      state.wallsLoading = true;
+      try {
+        const batchSize = 7;
+        for (let i = 0; i < CRYPTO_LIST.length; i += batchSize) {
+          const batch = CRYPTO_LIST.slice(i, i + batchSize);
+          await Promise.all(batch.map(async (c) => {
+            const asset = state.cryptoAssets.find(a => a.s === c.s);
+            if (!asset || !asset.p) return;
+            try {
+              const r = await fetch(`https://api.binance.com/api/v3/depth?symbol=${c.b}&limit=100`);
+              if (!r.ok) return;
+              const d = await r.json();
+              const bw = findBiggestWall(d.bids, asset.p);
+              const aw = findBiggestWall(d.asks, asset.p);
+              if (bw) { asset.bidW = bw.p; asset.bidUsd = bw.usd; }
+              if (aw) { asset.askW = aw.p; asset.askUsd = aw.usd; }
+            } catch (_) {}
+          }));
+        }
+        state.wallsLoadedAt = Date.now();
+        if (state.market === "CRYPTO" || state.market === "FAV") render();
+      } finally {
+        state.wallsLoading = false;
+      }
+    }
+
     // ==================== VERI CEKME ====================
     async function fetchYahooJson() {
       try {
@@ -760,6 +1108,7 @@
         const data = await res.json();
         if (data && Array.isArray(data.assets) && data.assets.length > 0) {
           state.yahooAssets = data.assets;
+          state.compass = data.compass || null;
           state.yahooLoaded = true;
           state.yahooUpdatedHM = data.updated_hm || "";
           state.yahooUpdatedFull = data.updated_tr || "";
@@ -774,22 +1123,26 @@
     async function fetchBinanceLive() {
       try {
         const syms = encodeURIComponent(JSON.stringify(CRYPTO_LIST.map(c => c.b)));
-        const r24 = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`);
+        let r24 = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`);
+        if (!r24.ok) {
+          // Herhangi bir sembol degistiyse tum ticker listesinden guvenle cek
+          r24 = await fetch("https://api.binance.com/api/v3/ticker/24hr");
+        }
         if (!r24.ok) return;
         const arr24 = await r24.json();
         const map24 = {};
         arr24.forEach(item => { map24[item.symbol] = item; });
 
-        // Once 24s canli fiyatlari hemen yerlestir
         const existingMap = {};
         state.cryptoAssets.forEach(a => { existingMap[a.s] = a; });
 
-        state.cryptoAssets = CRYPTO_LIST.map(c => {
+        state.cryptoAssets = CRYPTO_LIST.filter(c => map24[c.b] || existingMap[c.s]).map(c => {
           const d = map24[c.b];
           const prev = existingMap[c.s];
           const price = d ? parseFloat(d.lastPrice) : (prev ? prev.p : 0);
           const c24 = d ? parseFloat(d.priceChangePercent) : (prev ? prev.c24 : 0);
           return {
+            ...(prev || {}),
             s: c.s,
             n: c.n,
             sec: c.sec,
@@ -809,29 +1162,36 @@
         updateHeaderStatus();
         render();
 
-        // 1H, 1A, 3A degisimlerini Binance gunluk mumlardan cek
-        await Promise.all(
-          CRYPTO_LIST.map(async (c, idx) => {
+        // 1H, 1A, 3A + RSI/EMA/Hacim hesaplamasi (paketli)
+        const batchSize = 8;
+        for (let i = 0; i < CRYPTO_LIST.length; i += batchSize) {
+          const batch = CRYPTO_LIST.slice(i, i + batchSize);
+          await Promise.all(batch.map(async (c) => {
+            const target = state.cryptoAssets.find(a => a.s === c.s);
+            if (!target) return;
             try {
-              const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=92`);
+              const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=95`);
               if (!rk.ok) return;
               const kl = await rk.json();
-              if (!Array.isArray(kl) || kl.length < 8) return;
+              if (!Array.isArray(kl) || kl.length < 16) return;
               const last = parseFloat(kl[kl.length - 1][4]);
               const calc = (ago) => {
-                const i = Math.max(0, kl.length - 1 - ago);
-                const old = parseFloat(kl[i][4]);
+                const idx = Math.max(0, kl.length - 1 - ago);
+                const old = parseFloat(kl[idx][4]);
                 return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
               };
-              if (state.cryptoAssets[idx]) {
-                state.cryptoAssets[idx].c1w = calc(7);
-                state.cryptoAssets[idx].c1m = calc(30);
-                state.cryptoAssets[idx].c3m = calc(90);
-              }
-            } catch (e) {}
-          })
-        );
+              target.c1w = calc(7);
+              target.c1m = calc(30);
+              target.c3m = calc(90);
+              Object.assign(target, calcCryptoTech(kl));
+            } catch (_) {}
+          }));
+        }
         render();
+
+        if (state.market === "CRYPTO" || state.market === "FAV") {
+          fetchCryptoWalls(false);
+        }
       } catch (e) {}
     }
 
@@ -853,6 +1213,32 @@
         txt.textContent = "BEKLENIYOR";
         sub.textContent = "Veriler yukleniyor...";
       }
+    }
+
+    function renderCompass() {
+      const wrap = document.getElementById("compassWrap");
+      if (!state.compass || !Array.isArray(state.compass.items) || state.compass.items.length === 0) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "block";
+      const moodEl = document.getElementById("compassMood");
+      moodEl.textContent = state.compass.mood || "Dengeli";
+      moodEl.className = `mood-pill mood-${state.compass.code || "neutral"}`;
+
+      document.getElementById("compassItems").innerHTML = state.compass.items.map(it => {
+        const valFmt = Number(it.p).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+        const cls = it.s === "VIX" ? (it.c > 0 ? "neg" : "pos") : pctClass(it.c);
+        return `
+          <div class="c-chip">
+            <span class="c-lbl">${it.s}</span>
+            <div class="c-row">
+              <span class="c-val">${valFmt}</span>
+              <span class="c-chg ${cls}">${fmtPct(it.c)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function getAllAssets() {
@@ -877,6 +1263,9 @@
       wrap.querySelectorAll(".market-tab").forEach(btn => {
         btn.onclick = () => {
           state.market = btn.dataset.m;
+          if (state.market === "CRYPTO" || state.market === "FAV") {
+            fetchCryptoWalls(false);
+          }
           render();
         };
       });
@@ -885,12 +1274,67 @@
     function sortAssets(list) {
       const f = state.sortField;
       return [...list].sort((a, b) => {
-        const va = Number(a[f] || 0);
-        const vb = Number(b[f] || 0);
+        const va = Number(a[f] !== undefined ? a[f] : (f === "rsi" ? 50 : 0));
+        const vb = Number(b[f] !== undefined ? b[f] : (f === "rsi" ? 50 : 0));
         if (state.sortMode === "desc") return vb - va;
         if (state.sortMode === "asc") return va - vb;
+        if (f === "rsi") return Math.abs(va - 50) - Math.abs(vb - 50);
         return Math.abs(va) - Math.abs(vb);
       });
+    }
+
+    function techStripHtml(a) {
+      if (a.rsi === undefined || a.rsi === null) return "";
+      const sigHtml = a.sig === "bull"
+        ? `<div class="sig-badge sig-bull">🔥 ${a.st || "Yukselis Sinyali"}</div>`
+        : (a.sig === "bear"
+          ? `<div class="sig-badge sig-bear">⚠️ ${a.st || "Dusus Riski"}</div>`
+          : "");
+
+      const volHot = a.vr && a.vr >= 1.45 ? "hot" : "";
+      const volPill = a.vr > 0 ? `<span class="t-pill ${volHot}">Hacim <b>${a.vr}x</b></span>` : "";
+
+      let levelsHtml = "";
+      if (a.m === "CRYPTO" && a.bidW && a.askW) {
+        levelsHtml = `
+          <div class="levels-row">
+            <div class="lvl-box sup">
+              <span class="lvl-k">🧱 Alis Duv.</span>
+              <span class="lvl-v">${fmtPrice(a.bidW, "$", "CRYPTO")}<span class="lvl-sub">${fmtUsdShort(a.bidUsd)}</span></span>
+            </div>
+            <div class="lvl-box res">
+              <span class="lvl-k">🧱 Satis Duv.</span>
+              <span class="lvl-v">${fmtPrice(a.askW, "$", "CRYPTO")}<span class="lvl-sub">${fmtUsdShort(a.askUsd)}</span></span>
+            </div>
+          </div>
+        `;
+      } else if (a.sup !== undefined && a.res !== undefined) {
+        levelsHtml = `
+          <div class="levels-row">
+            <div class="lvl-box sup">
+              <span class="lvl-k">Destek</span>
+              <span class="lvl-v">${fmtPrice(a.sup, a.cur, a.m)}</span>
+            </div>
+            <div class="lvl-box res">
+              <span class="lvl-k">Direnc</span>
+              <span class="lvl-v">${fmtPrice(a.res, a.cur, a.m)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="card-tech">
+          ${sigHtml}
+          <div class="tech-pills">
+            <span class="t-pill">RSI <b class="${rsiClass(a.rsi)}">${a.rsi}</b></span>
+            <span class="t-pill">E20 <b class="${pctClass(a.e20)}">${fmtPct(a.e20)}</b></span>
+            <span class="t-pill">E50 <b class="${pctClass(a.e50)}">${fmtPct(a.e50)}</b></span>
+            ${volPill}
+          </div>
+          ${levelsHtml}
+        </div>
+      `;
     }
 
     function cardHtml(a) {
@@ -902,10 +1346,11 @@
         mid:  '<span class="tag tag-mid">⚖️ Orta Dengeli</span>',
         loss: '<span class="tag tag-loss">🔻 Dusen</span>'
       };
-      const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`; if(!window.__tvFix){ window.__tvFix = 1; document.addEventListener('click', function(e){ const el = e.target.closest('a[href^="tradingview://"]'); if(!el) return; e.preventDefault(); const u = el.getAttribute('href') || el.href; const m = u.match(/symbol=([^&]+)/); const sym = m ? decodeURIComponent(m[1]) : ''; let done = 0; const go = () => { if(!done){ done = 1; window.location.href = u; } }; const fb = () => { if(sym){ const ta = document.createElement('textarea'); ta.value = sym; ta.setAttribute('readonly',''); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} document.body.removeChild(ta); } go(); }; setTimeout(go, 80); if(sym && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(sym).then(go, fb); } else { fb(); } }, true); }
+      const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
+      const cardAccent = a.sig === "bull" ? "card-bull" : (a.sig === "bear" ? "card-bear" : "");
 
       return `
-        <article class="card">
+        <article class="card ${cardAccent}">
           <div class="card-top">
             <div class="card-left">
               <button class="star-btn ${isFav ? "fav" : ""}" data-fav="${a.s}" aria-label="Favori">
@@ -948,11 +1393,13 @@
               </div>
             </div>
           </div>
+          ${techStripHtml(a)}
         </article>
       `;
     }
 
     function render() {
+      renderCompass();
       renderTabs();
 
       const q = state.query.trim().toLowerCase();
@@ -962,21 +1409,33 @@
         a.sec.toLowerCase().includes(q)
       ) : getMarketAssets(state.market);
 
-      const gains = base.filter(a => classify(a[state.period], a.m, state.period) === "gain");
-      const mids  = base.filter(a => classify(a[state.period], a.m, state.period) === "mid");
+      const bulls  = base.filter(a => a.sig === "bull");
+      const bears  = base.filter(a => a.sig === "bear");
+      const gains  = base.filter(a => classify(a[state.period], a.m, state.period) === "gain");
+      const mids   = base.filter(a => classify(a[state.period], a.m, state.period) === "mid");
       const losses = base.filter(a => classify(a[state.period], a.m, state.period) === "loss");
 
       document.getElementById("cntAll").textContent = base.length;
+      document.getElementById("cntBull").textContent = bulls.length;
+      document.getElementById("cntBear").textContent = bears.length;
       document.getElementById("cntGain").textContent = gains.length;
       document.getElementById("cntMid").textContent = mids.length;
       document.getElementById("cntLoss").textContent = losses.length;
 
       const b = getBand(state.market === "FAV" ? "US" : state.market, state.period);
-      document.getElementById("bandText").innerHTML =
-        `Orta Dengeli (${PERIOD_LABELS[state.period]}): <strong>-${b}% / +${b}%</strong>`;
+      if (state.cat === "bull") {
+        document.getElementById("bandText").innerHTML = `Teknik Sinyal: <strong>Trend + Soguma / Hacimli Kirilim / Dip</strong>`;
+      } else if (state.cat === "bear") {
+        document.getElementById("bandText").innerHTML = `Teknik Uyari: <strong>Asiri Alim / Hacimli Zayiflama</strong>`;
+      } else {
+        document.getElementById("bandText").innerHTML =
+          `Orta Dengeli (${PERIOD_LABELS[state.period]}): <strong>-${b}% / +${b}%</strong>`;
+      }
 
       let filtered = base;
-      if (state.cat === "gain") filtered = gains;
+      if (state.cat === "bull") filtered = bulls;
+      else if (state.cat === "bear") filtered = bears;
+      else if (state.cat === "gain") filtered = gains;
       else if (state.cat === "mid") filtered = mids;
       else if (state.cat === "loss") filtered = losses;
 
@@ -990,14 +1449,15 @@
           <div class="notice-box">
             <h3>Yahoo Finance Verisi Bekleniyor</h3>
             <div>
-              GitHub Actions otomasyonu ilk kez calistirildiginda <strong>ABD, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada gercek fiyatlarla otomatik gorunecek.<br/><br/>
-              Bu sirada <strong>₿ Kripto</strong> sekmesinden Binance canli verilerini hemen izleyebilirsin.
+              GitHub Actions otomasyonu calistiginda <strong>ABD, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada teknik analizle birlikte gorunecek.<br/><br/>
+              Bu sirada <strong>₿ Kripto</strong> sekmesinden Binance canli fiyatlarini ve emir duvarlarini hemen izleyebilirsin.
             </div>
             <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canliya Git</button>
           </div>
         `;
         document.getElementById("goCryptoBtn").onclick = () => {
           state.market = "CRYPTO";
+          fetchCryptoWalls(false);
           render();
         };
         return;
@@ -1007,7 +1467,7 @@
         area.innerHTML = `
           <div class="notice-box">
             <h3>Sonuc Bulunamadi</h3>
-            <div>Bu filtreye uyan varlik yok. Farkli bir periyot veya kategori secebilirsin.</div>
+            <div>Bu filtreye uyan varlik su an yok. Farkli bir periyot, kategori veya piyasa secebilirsin.</div>
           </div>
         `;
         return;
@@ -1073,15 +1533,24 @@
         document.querySelectorAll("#catBar .filter-pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.cat = btn.dataset.c;
+        // Teknik veya ozel filtre secildiginde 3'lu gruptan otomatik Liste gorunumune gec
+        if (state.view === "group" && state.cat !== "all") {
+          state.view = "list";
+          document.querySelectorAll("#viewBar .seg-btn").forEach(b => {
+            b.classList.toggle("active", b.dataset.v === "list");
+          });
+        }
         render();
       };
     });
 
     function updateSortButtons() {
       const arrow = state.sortMode === "desc" ? "↓" : (state.sortMode === "asc" ? "↑" : "⚖️");
-      const modeNames = { desc: "Yukselen", asc: "Dusen", mid: "En Dengeli" };
+      const modeNames = state.sortField === "rsi"
+        ? { desc: "En Yuksek RSI", asc: "En Dusuk RSI (Dip)", mid: "Dengeli RSI (50)" }
+        : { desc: "Yukselen", asc: "Dusen", mid: "En Dengeli" };
       document.getElementById("sortModeLbl").textContent = modeNames[state.sortMode];
-      const labels = { c24: "24S %", c1w: "1H %", c1m: "1A %", c3m: "3A %" };
+      const labels = { c24: "24S", c1w: "1H", c1m: "1A", c3m: "3A", rsi: "RSI" };
       document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
         const s = btn.dataset.s;
         if (s === state.sortField) {
@@ -1101,7 +1570,7 @@
           state.sortMode = state.sortMode === "desc" ? "asc" : (state.sortMode === "asc" ? "mid" : "desc");
         } else {
           state.sortField = s;
-          state.sortMode = "desc";
+          state.sortMode = s === "rsi" ? "asc" : "desc";
         }
         updateSortButtons();
         render();
@@ -1126,6 +1595,9 @@
       const icon = document.getElementById("refreshIcon");
       icon.classList.add("spin");
       await Promise.all([fetchYahooJson(), fetchBinanceLive()]);
+      if (state.market === "CRYPTO" || state.market === "FAV") {
+        await fetchCryptoWalls(true);
+      }
       updateHeaderStatus();
       render();
       setTimeout(() => icon.classList.remove("spin"), 450);
@@ -1135,9 +1607,7 @@
 
     // Baslangic
     refreshAll();
-    // Kripto canli guncelleme (30 saniyede bir)
     setInterval(fetchBinanceLive, 30000);
-    // Yahoo data.json kontrolu (5 dakikada bir)
     setInterval(async () => {
       await fetchYahooJson();
       updateHeaderStatus();
