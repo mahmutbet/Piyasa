@@ -902,7 +902,7 @@
         mid:  '<span class="tag tag-mid">⚖️ Orta Dengeli</span>',
         loss: '<span class="tag tag-loss">🔻 Dusen</span>'
       };
-      const tvSym = a.tv || a.s; const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(tvSym)}`; window.addEventListener('click', function(e){ const el = e.target.closest('a[href^="tradingview://"]'); if(!el) return; e.preventDefault(); if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(tvSym).catch(()=>{}); } const ta = document.createElement('textarea'); ta.value = tvSym; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(_){} document.body.removeChild(ta); setTimeout(()=>{ window.location.href = el.href; }, 150); }, { capture: true });
+      const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`; if(!window.__tvFix){ window.__tvFix = 1; document.addEventListener('click', function(e){ const el = e.target.closest('a[href^="tradingview://"]'); if(!el) return; e.preventDefault(); const m = el.href.match(/symbol=([^&]+)/); const sym = m ? decodeURIComponent(m[1]) : ''; let done = 0; const go = () => { if(!done){ done = 1; window.location.href = el.href; } }; setTimeout(go, 300); if(sym && navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(sym).then(go, go); } else { go(); } }, true); }
 
       return `
         <article class="card">
