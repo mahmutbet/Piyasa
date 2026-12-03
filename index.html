@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GlobalPiyasa" />
   <meta name="theme-color" content="#0b101b" />
-  <title>GlobalPiyasa Terminal</title>
+  <title>GlobalPiyasa APEX PRO</title>
 
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
   <link id="favicon-link" rel="icon" type="image/png" href="" />
@@ -60,84 +60,39 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .logo-box {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
+      width: 38px; height: 38px; border-radius: 11px;
       background: linear-gradient(145deg, #162238, #0d1424);
       border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
     }
     .brand-text { min-width: 0; }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: nowrap;
-    }
-    .brand-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-      white-space: nowrap;
+    .brand-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; }
+    .apex-tag {
+      font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 5px;
+      background: var(--purple-soft); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.35);
+      letter-spacing: 0.3px;
     }
     .status-pill {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
+      font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
       border: 1px solid transparent;
     }
-    .status-live {
-      background: var(--green-soft);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-    .status-wait {
-      background: var(--amber-soft);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: currentColor;
-    }
+    .status-live { background: var(--green-soft); color: #34d399; border-color: rgba(16,185,129,0.35); }
+    .status-wait { background: var(--amber-soft); color: #fbbf24; border-color: rgba(245,158,11,0.35); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .brand-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 11px; color: var(--muted); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
+      width: 38px; height: 38px; border-radius: 11px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
     }
     .icon-btn:active { transform: scale(0.95); background: var(--bg-elev); }
     .spin { animation: spin 0.9s linear infinite; }
@@ -146,465 +101,222 @@
     /* Market Compass */
     .compass-box {
       background: linear-gradient(180deg, rgba(25,34,53,0.9), rgba(18,25,41,0.95));
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 9px 10px;
-      margin-bottom: 10px;
-      display: none;
+      border: 1px solid var(--border); border-radius: 13px;
+      padding: 9px 10px; margin-bottom: 9px; display: none;
     }
-    .compass-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 7px;
-    }
-    .compass-title {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #cbd5e1;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .mood-pill {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
+    .compass-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .compass-title { font-size: 11.5px; font-weight: 700; color: #cbd5e1; display: inline-flex; align-items: center; gap: 5px; }
+    .mood-pill { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
     .mood-bull { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
     .mood-neutral { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
     .mood-bear { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    .compass-scroll {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
+    .compass-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
     .compass-scroll::-webkit-scrollbar { display: none; }
     .c-chip {
-      background: var(--bg);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 9px;
-      padding: 5px 8px;
-      min-width: 92px;
-      flex-shrink: 0;
+      background: var(--bg); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 9px; padding: 5px 8px; min-width: 92px; flex-shrink: 0;
     }
-    .c-lbl {
-      font-size: 9.5px;
-      color: var(--muted);
-      font-weight: 700;
-      display: block;
-    }
-    .c-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 5px;
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
+    .c-lbl { font-size: 9.5px; color: var(--muted); font-weight: 700; display: block; }
+    .c-row { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .c-val { font-size: 11.5px; font-weight: 700; color: var(--text); }
     .c-chg { font-size: 10.5px; font-weight: 700; }
 
+    /* Trade Mode Toggle (Spot / Kaldiracli) */
+    .mode-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 9px;
+    }
+    .mode-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 7px 6px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    .mode-btn.active-spot { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .mode-btn.active-lev { background: var(--purple-soft); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
+
     /* Search */
-    .search-wrap {
-      position: relative;
-      margin-bottom: 10px;
-    }
-    .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--muted);
-      pointer-events: none;
-    }
+    .search-wrap { position: relative; margin-bottom: 9px; }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
     .search-input {
-      width: 100%;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 36px 10px 36px;
-      font-size: 14px;
-      outline: none;
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px; padding: 10px 36px 10px 36px; font-size: 14px; outline: none;
     }
     .search-input:focus { border-color: var(--accent); }
     .search-clear {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: var(--bg-elev);
-      color: var(--muted);
-      border: none;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      font-size: 12px;
-      cursor: pointer;
-      display: none;
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: var(--bg-elev); color: var(--muted); border: none;
+      width: 22px; height: 22px; border-radius: 50%; font-size: 12px; cursor: pointer; display: none;
     }
 
-    /* Scrollable Market Tabs */
-    .tabs-scroll {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 8px;
-      scrollbar-width: none;
-    }
+    /* Market Tabs */
+    .tabs-scroll { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
     .tabs-scroll::-webkit-scrollbar { display: none; }
     .market-tab {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 8px 11px;
-      border-radius: 11px;
-      font-size: 12.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      cursor: pointer;
-      flex-shrink: 0;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
-    .market-tab.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-    .tab-cnt {
-      font-size: 10.5px;
-      background: rgba(255,255,255,0.08);
-      padding: 1px 6px;
-      border-radius: 999px;
-      color: inherit;
-    }
+    .market-tab.active { background: var(--accent-soft); border-color: var(--accent); color: #ffffff; }
+    .tab-cnt { font-size: 10.5px; background: rgba(255,255,255,0.08); padding: 1px 6px; border-radius: 999px; color: inherit; }
 
     /* Segmented Controls */
-    .seg-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 4px;
-      margin-bottom: 8px;
+    .seg-grid-6 {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 8px;
     }
     .seg-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 4px;
-      margin-bottom: 8px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 8px;
     }
     .seg-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 8px 4px;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
+      background: transparent; border: none; color: var(--muted);
+      padding: 8px 2px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: background 0.15s, color 0.15s;
     }
-    .seg-btn.active {
-      background: var(--accent);
-      color: #04131c;
-      font-weight: 700;
-    }
+    .seg-btn.active { background: var(--accent); color: #04131c; font-weight: 800; }
 
     /* Filter Pills */
-    .filter-row {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      margin-bottom: 8px;
-      scrollbar-width: none;
-    }
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
     .filter-row::-webkit-scrollbar { display: none; }
     .filter-pill {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 7px 11px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      cursor: pointer;
-      flex-shrink: 0;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
-    .filter-pill.active {
-      background: var(--bg-elev);
-      border-color: #475569;
-      color: #fff;
-    }
+    .filter-pill.active { background: var(--bg-elev); border-color: #475569; color: #fff; }
     .filter-pill.f-bull.active { border-color: #22c55e; color: #4ade80; background: rgba(34,197,94,0.16); }
-    .filter-pill.f-bear.active { border-color: var(--amber); color: #fbbf24; background: var(--amber-soft); }
+    .filter-pill.f-bear.active { border-color: var(--red); color: #f87171; background: var(--red-soft); }
+    .filter-pill.f-wait.active { border-color: var(--amber); color: #fbbf24; background: var(--amber-soft); }
     .filter-pill.f-gain.active { border-color: var(--green); color: #34d399; background: var(--green-soft); }
     .filter-pill.f-mid.active { border-color: var(--accent); color: #38bdf8; background: var(--accent-soft); }
     .filter-pill.f-loss.active { border-color: var(--red); color: #f87171; background: var(--red-soft); }
 
     /* Band Info & Sort Bar */
     .band-bar {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      font-size: 11.5px;
-      color: var(--muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+      padding: 8px 10px; margin-bottom: 8px; font-size: 11px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .band-bar strong { color: #38bdf8; }
 
     .sort-bar {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 10px; margin-bottom: 10px;
     }
-    .sort-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 7px;
-    }
-    .sort-btns {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-    }
+    .sort-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-bottom: 7px; }
+    .sort-btns { display: grid; grid-template-columns: repeat(6, 1fr) 1.45fr; gap: 4px; }
     .sort-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 9px;
-      padding: 7px 3px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 7px 2px; font-size: 10px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
     }
-    .sort-btn.active {
-      border-color: var(--green);
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.1);
-    }
+    .sort-btn.active { border-color: var(--green); color: #34d399; background: rgba(16,185,129,0.1); }
+    .sort-btn.s-apex.active { border-color: var(--purple); color: #d8b4fe; background: var(--purple-soft); }
 
     /* Asset Card */
     .list { display: flex; flex-direction: column; gap: 9px; }
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 11px 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 11px 12px;
     }
-    .card.card-bull { border-color: rgba(34, 197, 94, 0.38); }
-    .card.card-bear { border-color: rgba(245, 158, 11, 0.38); }
+    .card.card-bull { border-color: rgba(34, 197, 94, 0.42); }
+    .card.card-bear { border-color: rgba(239, 68, 68, 0.38); }
+    .card.card-wait { border-color: rgba(245, 158, 11, 0.32); }
 
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .card-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-    .star-btn {
-      background: none;
-      border: none;
-      padding: 2px;
-      font-size: 18px;
-      color: #475569;
-      cursor: pointer;
-      line-height: 1;
-      flex-shrink: 0;
-    }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .star-btn { background: none; border: none; padding: 2px; font-size: 18px; color: #475569; cursor: pointer; line-height: 1; flex-shrink: 0; }
     .star-btn.fav { color: #fbbf24; }
     .sym-wrap { min-width: 0; }
-    .sym-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .sym {
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: -0.2px;
-    }
-    .mkt-badge {
-      font-size: 9.5px;
-      font-weight: 700;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: var(--bg-elev);
-      color: #94a3b8;
-    }
-    .name-line {
-      font-size: 11.5px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 155px;
-      margin-top: 2px;
-    }
-    .card-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
+    .sym-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .sym { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+    .mkt-badge { font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 5px; background: var(--bg-elev); color: #94a3b8; }
+    .faz-badge { font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 5px; }
+    .faz-2 { background: var(--green-soft); color: #34d399; }
+    .faz-4 { background: var(--red-soft); color: #f87171; }
+    .faz-3 { background: rgba(251,146,60,0.16); color: #fb923c; }
+    .faz-1 { background: var(--amber-soft); color: #fbbf24; }
+    .name-line { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; margin-top: 2px; }
+    .card-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .price-box { text-align: right; }
-    .price {
-      font-size: 15px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    .chg-main {
-      font-size: 12px;
-      font-weight: 700;
-      margin-top: 1px;
-      font-variant-numeric: tabular-nums;
-    }
+    .price { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .chg-main { font-size: 12px; font-weight: 700; margin-top: 1px; font-variant-numeric: tabular-nums; }
     .tv-btn {
-      text-decoration: none;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 8px 9px;
-      border-radius: 10px;
-      white-space: nowrap;
+      text-decoration: none; background: var(--bg-elev); border: 1px solid var(--border);
+      color: #e2e8f0; font-size: 11.5px; font-weight: 700; padding: 8px 9px; border-radius: 10px; white-space: nowrap;
     }
     .tv-btn:active { background: var(--accent-soft); border-color: var(--accent); }
 
-    .card-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 9px;
-      border-top: 1px solid rgba(255,255,255,0.05);
-    }
-    .tag {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 8px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .tag-gain { background: var(--green-soft); color: #34d399; }
-    .tag-mid { background: var(--accent-soft); color: #38bdf8; }
-    .tag-loss { background: var(--red-soft); color: #f87171; }
-
-    .perf-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      flex: 1;
-    }
+    /* 6-Period Strip */
+    .perf-wrap { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); }
+    .perf-strip-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
     .p-cell {
-      background: var(--bg);
-      border: 1px solid rgba(255,255,255,0.05);
-      border-radius: 8px;
-      padding: 4px 3px;
-      text-align: center;
+      background: var(--bg); border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 7px; padding: 4px 2px; text-align: center; font-variant-numeric: tabular-nums;
+    }
+    .p-cell.active-p { border-color: var(--accent); background: rgba(14,165,233,0.1); }
+    .p-lbl { font-size: 8.5px; color: var(--muted); display: block; font-weight: 700; }
+    .p-val { font-size: 9.5px; font-weight: 700; }
+
+    /* APEX PRO Mini-Kokpit */
+    .card-apex {
+      margin-top: 8px; padding-top: 8px;
+      border-top: 1px dashed rgba(255,255,255,0.08);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .apex-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .act-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 7px;
+    }
+    .act-bull { background: rgba(34,197,94,0.17); color: #4ade80; border: 1px solid rgba(34,197,94,0.34); }
+    .act-bear { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.34); }
+    .act-wait { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.32); }
+    .act-neu  { background: var(--bg-elev); color: #cbd5e1; border: 1px solid var(--border); }
+
+    .verd-pill {
+      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px;
       font-variant-numeric: tabular-nums;
     }
-    .p-cell.active-p { border-color: var(--accent); background: rgba(14,165,233,0.08); }
-    .p-lbl { font-size: 9px; color: var(--muted); display: block; }
-    .p-val { font-size: 10.5px; font-weight: 700; }
+    .v-bull { background: var(--green-soft); color: #34d399; }
+    .v-bear { background: var(--red-soft); color: #f87171; }
+    .v-neu  { background: var(--amber-soft); color: #fbbf24; }
 
-    /* Technical & Levels Strip */
-    .card-tech {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed rgba(255,255,255,0.07);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .sig-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 7px;
-      align-self: flex-start;
-    }
-    .sig-bull { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
-    .sig-bear { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.32); }
-
-    .tech-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      font-variant-numeric: tabular-nums;
-    }
+    .tech-pills { display: flex; flex-wrap: wrap; gap: 4px; font-variant-numeric: tabular-nums; }
     .t-pill {
-      font-size: 10.5px;
-      font-weight: 600;
-      background: var(--bg);
-      border: 1px solid rgba(255,255,255,0.06);
-      color: #cbd5e1;
-      padding: 3px 7px;
-      border-radius: 7px;
+      font-size: 10px; font-weight: 600; background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.06); color: #cbd5e1; padding: 3px 6px; border-radius: 6px;
     }
     .t-pill b { font-weight: 700; }
     .t-pill.hot { border-color: rgba(168,85,247,0.45); color: #d8b4fe; background: var(--purple-soft); }
+    .t-pill.warn-b { border-color: rgba(245,158,11,0.4); color: #fbbf24; background: var(--amber-soft); }
 
-    .levels-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      font-variant-numeric: tabular-nums;
-    }
+    .levels-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-variant-numeric: tabular-nums; }
     .lvl-box {
-      background: var(--bg);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 8px;
-      padding: 5px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      font-size: 10.5px;
+      background: var(--bg); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px; padding: 5px 7px;
+      display: flex; flex-direction: column; gap: 2px; font-size: 10px;
     }
     .lvl-box.sup { border-left: 2.5px solid var(--green); }
     .lvl-box.res { border-left: 2.5px solid var(--red); }
-    .lvl-k { color: var(--muted); font-weight: 600; white-space: nowrap; }
-    .lvl-v { color: var(--text); font-weight: 700; text-align: right; white-space: nowrap; }
-    .lvl-sub { font-size: 9.5px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+    .lvl-box.wall-b { border-left: 2.5px solid #38bdf8; }
+    .lvl-box.wall-s { border-left: 2.5px solid #f97316; }
+    .lvl-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .lvl-k { color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; }
+    .lvl-v { color: var(--text); font-weight: 800; white-space: nowrap; font-size: 10.5px; }
+    .lvl-sub { font-size: 9.5px; font-weight: 700; }
+
+    .rr-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-variant-numeric: tabular-nums;
+    }
+    .rr-left { color: var(--muted); font-weight: 600; }
+    .rr-left b { color: var(--text); }
+    .rr-right { font-weight: 800; }
 
     .pos { color: #34d399; }
     .neg { color: #f87171; }
@@ -614,42 +326,21 @@
     /* Group View */
     .group-section { margin-bottom: 14px; }
     .group-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 11px;
-      border-radius: 11px;
-      font-size: 12.5px;
-      font-weight: 700;
-      margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 700; margin-bottom: 8px;
     }
     .gh-gain { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.28); }
     .gh-mid { background: var(--accent-soft); color: #38bdf8; border: 1px solid rgba(14,165,233,0.28); }
     .gh-loss { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.28); }
 
-    /* Notice / Empty Box */
     .notice-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 15px;
-      text-align: center;
-      color: var(--muted);
-      line-height: 1.5;
-      font-size: 13px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 15px; text-align: center; color: var(--muted); line-height: 1.5; font-size: 13px;
     }
     .notice-box h3 { margin: 0 0 8px; color: var(--text); font-size: 15px; }
     .notice-btn {
-      display: inline-block;
-      margin-top: 10px;
-      background: var(--accent);
-      color: #04131c;
-      font-weight: 700;
-      border: none;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 13px;
-      cursor: pointer;
+      display: inline-block; margin-top: 10px; background: var(--accent); color: #04131c;
+      font-weight: 700; border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; cursor: pointer;
     }
   </style>
 </head>
@@ -671,11 +362,12 @@
         <div class="brand-text">
           <div class="brand-row">
             <span class="brand-title">GlobalPiyasa</span>
+            <span class="apex-tag">APEX v7</span>
             <span id="statusBadge" class="status-pill status-wait">
               <span class="dot"></span><span id="statusText">YUKLENIYOR</span>
             </span>
           </div>
-          <div id="subInfo" class="brand-sub">Yahoo Finance + Binance Canli</div>
+          <div id="subInfo" class="brand-sub">APEX PRO v7.0 • Yahoo + Binance</div>
         </div>
       </div>
 
@@ -696,21 +388,29 @@
       <div id="compassItems" class="compass-scroll"></div>
     </section>
 
+    <!-- Spot / Kaldiracli Gecis -->
+    <div class="mode-bar" id="modeBar">
+      <button class="mode-btn active-spot" data-mode="spot">🛡️ Spot (Sadece Long)</button>
+      <button class="mode-btn" data-mode="lev">⚡ Kaldiracli (Long & Short)</button>
+    </div>
+
     <div class="search-wrap">
       <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
       </svg>
-      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, sirket, parite ara (orn. THYAO, NVDA, BTC)" autocomplete="off" />
+      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, sirket, fon ara (orn. SPY, VOO, NVDA, THYAO)" autocomplete="off" />
       <button id="clearSearch" class="search-clear" aria-label="Temizle">✕</button>
     </div>
 
     <div id="marketTabs" class="tabs-scroll"></div>
 
-    <div class="seg-grid-4" id="periodBar">
-      <button class="seg-btn active" data-p="c24">24 Saat</button>
-      <button class="seg-btn" data-p="c1w">1 Hafta</button>
-      <button class="seg-btn" data-p="c1m">1 Ay</button>
-      <button class="seg-btn" data-p="c3m">3 Ay</button>
+    <div class="seg-grid-6" id="periodBar">
+      <button class="seg-btn active" data-p="c24">1G</button>
+      <button class="seg-btn" data-p="c1w">1H</button>
+      <button class="seg-btn" data-p="c1m">1A</button>
+      <button class="seg-btn" data-p="c3m">3A</button>
+      <button class="seg-btn" data-p="c6m">6A</button>
+      <button class="seg-btn" data-p="c12m">12A</button>
     </div>
 
     <div class="seg-grid-2" id="viewBar">
@@ -720,15 +420,16 @@
 
     <div class="filter-row" id="catBar">
       <button class="filter-pill active" data-c="all">Tumu <span id="cntAll" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-bull" data-c="bull">🔥 Yukselis Pot. <span id="cntBull" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-bear" data-c="bear">⚠️ Dusus Riski <span id="cntBear" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-bull" data-c="bull">🔥 Alim Sinyali <span id="cntBull" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-bear" data-c="bear">⚠️ Risk / Satis <span id="cntBear" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-wait" data-c="wait">⏳ Aday / Takip <span id="cntWait" class="tab-cnt">0</span></button>
       <button class="filter-pill f-gain" data-c="gain">🚀 Kazananlar <span id="cntGain" class="tab-cnt">0</span></button>
       <button class="filter-pill f-mid" data-c="mid">⚖️ Orta Dengeli <span id="cntMid" class="tab-cnt">0</span></button>
       <button class="filter-pill f-loss" data-c="loss">🔻 Dusenler <span id="cntLoss" class="tab-cnt">0</span></button>
     </div>
 
     <div class="band-bar">
-      <span id="bandText">Orta Dengeli (24 Saat): <strong>-1.25% / +1.25%</strong></span>
+      <span id="bandText">Orta Dengeli (1 Gun): <strong>-1.25% / +1.25%</strong></span>
       <span id="visibleCount">0 varlik</span>
     </div>
 
@@ -738,11 +439,13 @@
         <span id="sortModeLbl">Yukselen</span>
       </div>
       <div class="sort-btns" id="sortBar">
-        <button class="sort-btn active" data-s="c24">24S ↓</button>
+        <button class="sort-btn active" data-s="c24">1G ↓</button>
         <button class="sort-btn" data-s="c1w">1H</button>
         <button class="sort-btn" data-s="c1m">1A</button>
         <button class="sort-btn" data-s="c3m">3A</button>
-        <button class="sort-btn" data-s="rsi">RSI</button>
+        <button class="sort-btn" data-s="c6m">6A</button>
+        <button class="sort-btn" data-s="c12m">12A</button>
+        <button class="sort-btn s-apex" data-s="sc">APEX</button>
       </div>
     </div>
 
@@ -761,7 +464,6 @@
         grad.addColorStop(1, "#090e18");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 512, 512);
-
         const bars = [
           { x: 105, y: 245, h: 110, wy1: 195, wy2: 395, color: "#f59e0b" },
           { x: 195, y: 200, h: 115, wy1: 150, wy2: 360, color: "#10b981" },
@@ -769,42 +471,20 @@
           { x: 375, y: 120, h: 135, wy1: 85,  wy2: 295, color: "#10b981" }
         ];
         bars.forEach(b => {
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = 10;
-          ctx.beginPath();
-          ctx.moveTo(b.x + 22, b.wy1);
-          ctx.lineTo(b.x + 22, b.wy2);
-          ctx.stroke();
-          ctx.fillStyle = b.color;
-          ctx.beginPath();
-          ctx.roundRect(b.x, b.y, 44, b.h, 12);
-          ctx.fill();
+          ctx.strokeStyle = b.color; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(b.x + 22, b.wy1); ctx.lineTo(b.x + 22, b.wy2); ctx.stroke();
+          ctx.fillStyle = b.color; ctx.beginPath(); ctx.roundRect(b.x, b.y, 44, b.h, 12); ctx.fill();
         });
-
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 16;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(95, 360);
-        ctx.lineTo(215, 265);
-        ctx.lineTo(305, 290);
-        ctx.lineTo(418, 108);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(368, 114);
-        ctx.lineTo(418, 108);
-        ctx.lineTo(416, 158);
-        ctx.stroke();
-
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(95, 360); ctx.lineTo(215, 265); ctx.lineTo(305, 290); ctx.lineTo(418, 108); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(368, 114); ctx.lineTo(418, 108); ctx.lineTo(416, 158); ctx.stroke();
         const dataUrl = c.toDataURL("image/png");
         document.getElementById("apple-touch-icon-link").href = dataUrl;
         document.getElementById("favicon-link").href = dataUrl;
       } catch (e) {}
     })();
 
-    // ==================== TV HIZLI KOPYALAMA & GECIS (TEK DINLEYICI) ====================
+    // ==================== TV HIZLI KOPYALAMA & GECIS ====================
     (function setupTvBridge() {
       if (window.__tvFix) return;
       window.__tvFix = 1;
@@ -820,11 +500,9 @@
         const fb = () => {
           if (sym) {
             const ta = document.createElement("textarea");
-            ta.value = sym;
-            ta.setAttribute("readonly", "");
+            ta.value = sym; ta.setAttribute("readonly", "");
             ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
-            document.body.appendChild(ta);
-            ta.select();
+            document.body.appendChild(ta); ta.select();
             try { document.execCommand("copy"); } catch (_) {}
             document.body.removeChild(ta);
           }
@@ -833,9 +511,7 @@
         setTimeout(go, 80);
         if (sym && navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(sym).then(go, fb);
-        } else {
-          fb();
-        }
+        } else { fb(); }
       }, true);
     })();
 
@@ -843,6 +519,7 @@
     const MARKETS = [
       { id: "FAV", label: "★ Favori" },
       { id: "US", label: "🇺🇸 ABD" },
+      { id: "ETF", label: "📊 Fon / ETF" },
       { id: "BIST", label: "🇹🇷 BIST 100" },
       { id: "FX", label: "💱 Parite" },
       { id: "CMD", label: "🪙 Emtia" },
@@ -890,22 +567,23 @@
     ];
 
     const BANDS = {
-      default: { c24: 1.25, c1w: 3.0, c1m: 6.0, c3m: 12.0 },
-      FX:      { c24: 0.35, c1w: 0.9, c1m: 1.8, c3m: 3.5 },
-      CRYPTO:  { c24: 2.50, c1w: 6.0, c1m: 12.0, c3m: 25.0 }
+      default: { c24: 1.25, c1w: 3.0, c1m: 6.0, c3m: 12.0, c6m: 18.0, c12m: 28.0 },
+      FX:      { c24: 0.35, c1w: 0.9, c1m: 1.8, c3m: 3.5,  c6m: 5.5,  c12m: 8.5  },
+      CRYPTO:  { c24: 2.50, c1w: 6.0, c1m: 12.0, c3m: 25.0, c6m: 40.0, c12m: 65.0 }
     };
 
-    const PERIOD_LABELS = { c24: "24 Saat", c1w: "1 Hafta", c1m: "1 Ay", c3m: "3 Ay" };
+    const PERIOD_LABELS = { c24: "1 Gun", c1w: "1 Hafta", c1m: "1 Ay", c3m: "3 Ay", c6m: "6 Ay", c12m: "12 Ay" };
 
     const state = {
       market: "US",
+      tradeMode: localStorage.getItem("gp_tmode") || "spot",
       period: "c24",
       view: "list",
       cat: "all",
       sortField: "c24",
       sortMode: "desc",
       query: "",
-      favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["THYAO","ASELS","NVDA","EUR/USD","XAU/USD","BTC"]'),
+      favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["SPY","VOO","NVDA","THYAO","ASELS","XAU/USD","BTC"]'),
       yahooAssets: [],
       cryptoAssets: [],
       compass: null,
@@ -918,9 +596,9 @@
     };
 
     function getBand(market, period) {
-      if (market === "FX") return BANDS.FX[period];
-      if (market === "CRYPTO") return BANDS.CRYPTO[period];
-      return BANDS.default[period];
+      if (market === "FX") return BANDS.FX[period] || 1.0;
+      if (market === "CRYPTO") return BANDS.CRYPTO[period] || 5.0;
+      return BANDS.default[period] || 2.0;
     }
 
     function classify(val, market, period) {
@@ -941,10 +619,7 @@
         else if (num < 1) digits = 4;
         else digits = 2;
       }
-      const formatted = num.toLocaleString("tr-TR", {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits
-      });
+      const formatted = num.toLocaleString("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
       return cur ? `${cur}${formatted}` : formatted;
     }
 
@@ -961,112 +636,542 @@
       return `${sign}${Number(v).toFixed(2)}%`;
     }
 
+    function fmtPctCompact(v) {
+      if (v === null || v === undefined || isNaN(v)) return "0%";
+      const n = Number(v);
+      const sign = n > 0 ? "+" : "";
+      return `${sign}${Math.abs(n) >= 100 ? n.toFixed(0) : n.toFixed(1)}%`;
+    }
+
     function pctClass(v) {
       if (v > 0.001) return "pos";
       if (v < -0.001) return "neg";
       return "neu";
     }
+    // === PARCA 1 SONU ===
+    // === PARCA 2 BASLANGICI: APEX PRO v7.0 JS MOTORU & ARAYUZ ===
 
-    function rsiClass(r) {
-      if (r <= 33) return "pos";
-      if (r >= 70) return "warn";
-      return "neu";
+    function getModeData(a) {
+      const isLev = state.tradeMode === "lev";
+      return {
+        verd: isLev ? (a.lv_v || "DENGE") : (a.sp_v || "DENGE"),
+        act:  isLev ? (a.lv_a || "⚖ DENGE·BEKLE") : (a.sp_a || "⚖ DENGE·BEKLE"),
+        grp:  isLev ? (a.lv_g || "neu") : (a.sp_g || "neu"),
+        rr:   isLev ? a.lv_r : a.sp_r,
+        stop: isLev ? a.lv_s : a.sp_s,
+        boyut: isLev ? (a.lv_b || "-") : (a.sp_b || "-")
+      };
     }
 
-    // ==================== KRIPTO TEKNIK & EMIR DUVARI HESAPLAMA ====================
-    function calcEma(arr, span) {
-      const k = 2 / (span + 1);
-      let ema = arr[0];
-      for (let i = 1; i < arr.length; i++) ema = arr[i] * k + ema * (1 - k);
-      return ema;
+    // ==================== KRIPTO APEX PRO v7.0 MOTORU ====================
+    function jsFrvp(h, l, c, o, v, sIdx, eIdx, rows = 60) {
+      const len = eIdx - sIdx + 1;
+      if (len < 2) {
+        const p = c[eIdx] || 0;
+        return { poc: p, vah: p, val: p, delta: 0, lvn: false };
+      }
+      let pHi = -Infinity, pLo = Infinity;
+      for (let i = sIdx; i <= eIdx; i++) {
+        if (h[i] > pHi) pHi = h[i];
+        if (l[i] < pLo) pLo = l[i];
+      }
+      const span = pHi - pLo;
+      if (span <= 1e-12) return { poc: pLo, vah: pHi, val: pLo, delta: 0, lvn: false };
+      const rh = span / rows;
+      const uv = new Float64Array(rows);
+      const dv = new Float64Array(rows);
+      let totV = 0, sumU = 0, sumD = 0;
+
+      for (let i = sIdx; i <= eIdx; i++) {
+        const ev = v[i] > 0 ? v[i] : 1;
+        const br = h[i] - l[i];
+        const uf = br > 0 ? Math.max(0, Math.min(1, (c[i] - l[i]) / br)) : (c[i] >= o[i] ? 1 : 0);
+        const df = 1 - uf;
+        const r0 = Math.max(0, Math.min(rows - 1, Math.floor((l[i] - pLo) / rh)));
+        const r1 = Math.max(r0, Math.min(rows - 1, Math.floor((h[i] - pLo) / rh)));
+        if (br <= 0 || r0 === r1) {
+          uv[r0] += ev * uf; dv[r0] += ev * df;
+        } else {
+          for (let r = r0; r <= r1; r++) {
+            const rb = pLo + r * rh;
+            const ovl = Math.max(0, Math.min(h[i], rb + rh) - Math.max(l[i], rb));
+            if (ovl > 0) {
+              const vp = ev * (ovl / br);
+              uv[r] += vp * uf; dv[r] += vp * df;
+            }
+          }
+        }
+        totV += ev; sumU += ev * uf; sumD += ev * df;
+      }
+      if (totV <= 0) return { poc: (pHi + pLo) * 0.5, vah: pHi, val: pLo, delta: 0, lvn: false };
+
+      let pocI = 0, maxRv = -1;
+      for (let r = 0; r < rows; r++) {
+        const rv = uv[r] + dv[r];
+        if (rv > maxRv) { maxRv = rv; pocI = r; }
+      }
+      const targ = totV * 0.70;
+      let acc = maxRv, ui = pocI, li = pocI;
+      while (acc < targ && (ui < rows - 1 || li > 0)) {
+        const u1 = ui + 1 < rows ? uv[ui + 1] + dv[ui + 1] : 0;
+        const u2 = ui + 2 < rows ? uv[ui + 2] + dv[ui + 2] : 0;
+        const d1 = li - 1 >= 0 ? uv[li - 1] + dv[li - 1] : 0;
+        const d2 = li - 2 >= 0 ? uv[li - 2] + dv[li - 2] : 0;
+        if (u1 + u2 === 0 && d1 + d2 === 0) {
+          if (ui < rows - 1) ui++;
+          if (li > 0) li--;
+        } else if (u1 + u2 >= d1 + d2) {
+          if (ui + 1 < rows) { ui++; acc += u1; }
+          if (acc < targ && ui + 1 < rows) { ui++; acc += u2; }
+        } else {
+          if (li - 1 >= 0) { li--; acc += d1; }
+          if (acc < targ && li - 1 >= 0) { li--; acc += d2; }
+        }
+      }
+      const cr = Math.max(0, Math.min(rows - 1, Math.floor((c[eIdx] - pLo) / rh)));
+      let lvSum = 0, lvCnt = 0;
+      for (let r = Math.max(0, cr - 1); r <= Math.min(rows - 1, cr + 1); r++) {
+        lvSum += uv[r] + dv[r]; lvCnt++;
+      }
+      const avgRv = totV / rows;
+      return {
+        poc: pLo + (pocI + 0.5) * rh,
+        vah: pLo + (ui + 1) * rh,
+        val: pLo + li * rh,
+        delta: ((sumU - sumD) / totV) * 100,
+        lvn: lvCnt > 0 && (lvSum / lvCnt) > 0 && (lvSum / lvCnt) <= avgRv * 0.45
+      };
     }
 
-    function calcRsiJs(closes, period = 14) {
-      if (closes.length < period + 2) return 50;
-      let gains = 0, losses = 0;
-      for (let i = 1; i <= period; i++) {
-        const diff = closes[i] - closes[i - 1];
-        if (diff >= 0) gains += diff;
-        else losses -= diff;
+    function jsWelfordVwap(h, l, c, v, sIdx) {
+      let mean = (h[sIdx] + l[sIdx] + c[sIdx]) / 3;
+      let sumV = v[sIdx] > 0 ? v[sIdx] : 1;
+      let m2 = 0;
+      const means = [mean], stds = [0];
+      for (let i = sIdx + 1; i < c.length; i++) {
+        const p = (h[i] + l[i] + c[i]) / 3;
+        const w = v[i] > 0 ? v[i] : 1;
+        sumV += w;
+        const d1 = p - mean;
+        mean += (w / sumV) * d1;
+        m2 += w * d1 * (p - mean);
+        means.push(mean);
+        stds.push(sumV > 0 && m2 > 0 ? Math.sqrt(m2 / sumV) : 0);
       }
-      let avgGain = gains / period;
-      let avgLoss = losses / period;
-      for (let i = period + 1; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const g = diff > 0 ? diff : 0;
-        const l = diff < 0 ? -diff : 0;
-        avgGain = (avgGain * (period - 1) + g) / period;
-        avgLoss = (avgLoss * (period - 1) + l) / period;
-      }
-      if (avgLoss === 0) return 100;
-      const rs = avgGain / avgLoss;
-      return Number((100 - 100 / (1 + rs)).toFixed(1));
+      return { means, stds };
     }
 
-    function calcCryptoTech(kl) {
-      const closes = kl.map(x => parseFloat(x[4]));
-      const vols = kl.map(x => parseFloat(x[5]));
-      const last = closes[closes.length - 1];
-      const rsi = calcRsiJs(closes, 14);
-      const ema20 = calcEma(closes, 20);
-      const ema50 = calcEma(closes, 50);
-      const e20 = ema20 > 0 ? Number((((last - ema20) / ema20) * 100).toFixed(2)) : 0;
-      const e50 = ema50 > 0 ? Number((((last - ema50) / ema50) * 100).toFixed(2)) : 0;
+    function calcCryptoApex(kl, btcMap, sym) {
+      const n = kl.length;
+      const ts = kl.map(x => Number(x[0]));
+      const o  = kl.map(x => parseFloat(x[1]));
+      const h  = kl.map(x => parseFloat(x[2]));
+      const l  = kl.map(x => parseFloat(x[3]));
+      const c  = kl.map(x => parseFloat(x[4]));
+      const v  = kl.map(x => parseFloat(x[5]));
 
-      let vr = 1.0;
-      if (vols.length >= 21) {
-        const slice = vols.slice(-21, -1);
-        const avgV = slice.reduce((a, b) => a + b, 0) / slice.length;
-        if (avgV > 0) vr = Number((vols[vols.length - 1] / avgV).toFixed(2));
+      const close = c[n - 1], open_ = o[n - 1], high = h[n - 1], low = l[n - 1];
+      const confirmC = n >= 2 ? c[n - 2] : close;
+
+      // Hacim, CLV, RVOL
+      const volSma = new Array(n).fill(0);
+      for (let i = 0; i < n; i++) {
+        const s = Math.max(0, i - 20), e = i > 0 ? i : 1;
+        let sm = 0;
+        for (let k = s; k < e; k++) sm += v[k];
+        volSma[i] = sm / Math.max(1, e - s);
+      }
+      const rvol = volSma[n - 1] > 0 ? Number((v[n - 1] / volSma[n - 1]).toFixed(2)) : 1.0;
+      const highRvol = rvol >= 1.5;
+
+      const clvArr = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const rng = h[i] - l[i];
+        clvArr[i] = rng > 0 ? Math.max(0, Math.min(1, (c[i] - l[i]) / rng)) : (c[i] >= o[i] ? 1 : 0);
+      }
+      const clv = clvArr[n - 1];
+      const instAccum = highRvol && clv >= 0.65 && close >= open_;
+      const instDist  = highRvol && clv <= 0.35 && close <= open_;
+      const instAbsrb = highRvol && !instAccum && !instDist;
+
+      let up20 = 0, dn20 = 0;
+      for (let i = Math.max(0, n - 20); i < n; i++) {
+        up20 += v[i] * clvArr[i];
+        dn20 += v[i] * (1 - clvArr[i]);
+      }
+      const udRatio = dn20 > 0 ? up20 / dn20 : 2.0;
+
+      // ATR 14 & VCP & Dagitim Gunleri
+      const tr = new Array(n).fill(0), atr = new Array(n).fill(0);
+      for (let i = 0; i < n; i++) {
+        tr[i] = i === 0 ? (h[i] - l[i]) : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+        const s = Math.max(0, i - 13);
+        let sm = 0;
+        for (let k = s; k <= i; k++) sm += tr[k];
+        atr[i] = sm / (i - s + 1);
+      }
+      const atr14 = atr[n - 1] || close * 0.02;
+      let atr50 = 0, atrCnt = 0;
+      for (let i = Math.max(0, n - 50); i < n; i++) { atr50 += atr[i]; atrCnt++; }
+      atr50 = atrCnt > 0 ? atr50 / atrCnt : atr14;
+      const atrRatio = atr50 > 0 ? atr14 / atr50 : 1.0;
+      let vcpCoiled = false;
+      for (let i = Math.max(0, n - 10); i < n; i++) if (atr50 > 0 && atr[i] / atr50 <= 0.85) vcpCoiled = true;
+      let boHi15 = -Infinity, boLo15 = Infinity;
+      for (let i = Math.max(0, n - 16); i < n - 1; i++) {
+        if (h[i] > boHi15) boHi15 = h[i];
+        if (l[i] < boLo15) boLo15 = l[i];
       }
 
-      // Basit destek / direnc (son 60 gun)
-      const recent = closes.slice(-60);
-      let sup = Math.min(...recent);
-      let res = Math.max(...recent);
-      const below = recent.filter(p => p < last * 0.985);
-      const above = recent.filter(p => p > last * 1.015);
-      if (below.length) sup = below.sort((a, b) => b - a)[Math.min(3, below.length - 1)];
-      if (above.length) res = above.sort((a, b) => a - b)[Math.min(3, above.length - 1)];
+      let distDays = 0;
+      for (let i = Math.max(1, n - 25); i < n; i++) {
+        if (c[i] <= c[i - 1] * 0.998 && v[i] > v[i - 1] && v[i] >= volSma[i] * 0.95) distDays++;
+      }
+      const distWarnD = distDays >= 4, distHeavyD = distDays >= 5;
 
-      let sig = "";
-      let st = "";
-      if (last > ema50 && rsi >= 33 && rsi <= 48) {
-        sig = "bull"; st = `Trend + Soguma (RSI ${rsi})`;
-      } else if (last > ema20 && ema20 > ema50 && vr >= 1.45 && rsi <= 68) {
-        sig = "bull"; st = `Hacimli Kirilim (${vr}x)`;
-      } else if (rsi <= 31) {
-        sig = "bull"; st = `Asiri Satim Dip (RSI ${rsi})`;
-      } else if (rsi >= 74) {
-        sig = "bear"; st = `Asiri Alim / Yorgun (RSI ${rsi})`;
-      } else if (last < ema50 && ema20 < ema50 && vr >= 1.45 && rsi >= 34) {
-        sig = "bear"; st = `Hacimli Zayiflama (${vr}x)`;
-      } else if (last < ema50 && rsi >= 54 && rsi <= 68) {
-        sig = "bear"; st = `Dusus Trendi Tepkisi (RSI ${rsi})`;
+      let maxDn10 = 0, vduRecent = false;
+      for (let i = Math.max(1, n - 11); i < n - 1; i++) {
+        if (c[i] < o[i] || c[i] < c[i - 1]) if (v[i] > maxDn10) maxDn10 = v[i];
+      }
+      const isPocketPivot = close > open_ && clv >= 0.55 && maxDn10 > 0 && v[n - 1] > maxDn10 && rvol >= 0.95;
+      for (let k = Math.max(11, n - 5); k < n; k++) {
+        let mn = Infinity;
+        for (let j = k - 10; j < k; j++) if (v[j] < mn) mn = v[j];
+        if (mn > 0 && v[k] <= mn && (h[k] - l[k]) <= atr[k] * 0.90) vduRecent = true;
       }
 
-      return { rsi, e20, e50, vr, sup, res, sig, st };
+      // Takvim Sinirlari (12A / 6A / 3A / 1A)
+      const getKeys = (fn) => ts.map(t => fn(new Date(t)));
+      const boundOf = (ks) => {
+        const curK = ks[n - 1];
+        let cs = n - 1;
+        while (cs > 0 && ks[cs - 1] === curK) cs--;
+        let ps = null, pe = null;
+        if (cs > 0) {
+          pe = cs - 1; const pk = ks[pe]; ps = pe;
+          while (ps > 0 && ks[ps - 1] === pk) ps--;
+        }
+        return { cs, ce: n - 1, ps, pe };
+      };
+      const bds = {
+        "12A": boundOf(getKeys(d => d.getUTCFullYear())),
+        "6A":  boundOf(getKeys(d => d.getUTCFullYear() * 10 + (d.getUTCMonth() < 6 ? 1 : 2))),
+        "3A":  boundOf(getKeys(d => d.getUTCFullYear() * 10 + Math.floor(d.getUTCMonth() / 3))),
+        "1A":  boundOf(getKeys(d => d.getUTCFullYear() * 100 + d.getUTCMonth()))
+      };
+
+      // Welford 3A & 12A VWAP
+      const vw3 = jsWelfordVwap(h, l, c, v, bds["3A"].cs);
+      const vwapVal = vw3.means[vw3.means.length - 1];
+      const stdev   = vw3.stds[vw3.stds.length - 1];
+      const vwapZ   = stdev > 0 ? (close - vwapVal) / stdev : 0;
+      const vwPrev  = vw3.means[Math.max(0, vw3.means.length - 5)];
+      const vwSlp   = vwPrev > 0 ? ((vwapVal - vwPrev) / vwPrev) * 100 : 0;
+      const ub1 = vwapVal + stdev, lb1 = vwapVal - stdev;
+      const ub2 = vwapVal + 2 * stdev, lb2 = vwapVal - 2 * stdev;
+
+      const vw12 = jsWelfordVwap(h, l, c, v, bds["12A"].cs);
+      const vwap12 = vw12.means[vw12.means.length - 1];
+      const v12Prev = vw12.means[Math.max(0, vw12.means.length - 11)];
+
+      // FRVP + Havuzlar + Akilli Flip
+      let pocBull = 0, pocBear = 0, pocNeu = 0, opnUp = 0, opnCnt = 0, opnSum = 0;
+      const allLevels = [], zones = [], currOpens = {};
+      let v12Vah = null, v12Val = null, p12Poc = null, p12Vah = null, p12Val = null;
+      let ancVah = null, ancVal = null, pancVah = null, pancVal = null, ancDelta = 0, ancLvn = false;
+      const hi3 = Math.max(h[n - 1], h[Math.max(0, n - 2)], h[Math.max(0, n - 3)]);
+      const lo3 = Math.min(l[n - 1], l[Math.max(0, n - 2)], l[Math.max(0, n - 3)]);
+      const brLast = Math.max(high - low, 1e-9);
+      const touchTol = Math.min(Math.max(atr14 * 0.20, close * 0.002), close * 0.015);
+
+      for (const tf of ["12A", "6A", "3A", "1A"]) {
+        const { cs, ce, ps, pe } = bds[tf];
+        const co = o[cs];
+        currOpens[tf] = co;
+        opnCnt++;
+        if (close >= co) { opnUp++; opnSum++; } else opnSum--;
+        allLevels.push({ p: co, nm: `${tf} Ac.`, mj: tf !== "1A" });
+
+        const f = jsFrvp(h, l, c, o, v, cs, ce, 60);
+        const touch = Math.abs(close - f.poc) <= Math.max(touchTol, f.poc * 0.003) || (low <= f.poc && high >= f.poc);
+        if (!touch && confirmC > f.poc && close > f.poc) pocBull++;
+        else if (!touch && confirmC < f.poc && close < f.poc) pocBear++;
+        else pocNeu++;
+        allLevels.push({ p: f.poc, nm: `${tf} POC`, mj: true });
+        allLevels.push({ p: f.vah, nm: `${tf} VAH`, mj: true });
+        allLevels.push({ p: f.val, nm: `${tf} VAL`, mj: true });
+        if (tf === "12A") { v12Vah = f.vah; v12Val = f.val; }
+        if (tf === "3A")  { ancVah = f.vah; ancVal = f.val; ancDelta = f.delta; ancLvn = f.lvn; }
+
+        if (ps !== null && pe !== null && pe >= ps + 2) {
+          const pf = jsFrvp(h, l, c, o, v, ps, pe, 60);
+          if (tf === "12A") { p12Poc = pf.poc; p12Vah = pf.vah; p12Val = pf.val; }
+          if (tf === "3A")  { pancVah = pf.vah; pancVal = pf.val; }
+
+          let ph = -Infinity, pl = Infinity;
+          for (let k = ps; k <= pe; k++) { if (h[k] > ph) ph = h[k]; if (l[k] < pl) pl = l[k]; }
+          const po = o[ps], pc = c[pe], bt = Math.max(po, pc), bb = Math.min(po, pc);
+          const mzh = Math.max((ph - pl) * 0.02, close * 0.0005);
+          const ub = (ph - bt) < mzh ? (ph - mzh) : bt;
+          const dt = (bb - pl) < mzh ? (pl + mzh) : bb;
+          let upFl = false, upDead = false, dnFl = false, dnDead = false;
+          for (let k = cs; k < n - 1; k++) {
+            if (!upDead) { if (!upFl && c[k] > ph) upFl = true; else if (upFl && c[k] < ub) upDead = true; }
+            if (!dnDead) { if (!dnFl && c[k] < pl) dnFl = true; else if (dnFl && c[k] > dt) dnDead = true; }
+          }
+          if (!upDead) {
+            const uRc = !upFl && hi3 >= ub && close < ub && (high > ph || (high - Math.max(open_, close)) >= brLast * 0.25);
+            const uFc = upFl && lo3 <= ph && close > ph && (low < ub || (Math.min(open_, close) - low) >= brLast * 0.25);
+            zones.push({ t: ph, b: ub, d: upFl ? 1 : -1, nm: `${tf} ${upFl ? "Flip Dst" : "Direnc"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: uFc ? 1 : (uRc ? -1 : 0) });
+          }
+          if (!dnDead) {
+            const dRc = !dnFl && lo3 <= dt && close > dt && (low < pl || (Math.min(open_, close) - low) >= brLast * 0.25);
+            const dFc = dnFl && hi3 >= pl && close < pl && (high > dt || (high - Math.max(open_, close)) >= brLast * 0.25);
+            zones.push({ t: dt, b: pl, d: dnFl ? -1 : 1, nm: `${tf} ${dnFl ? "Flip Dir" : "Talep"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: dFc ? -1 : (dRc ? 1 : 0) });
+          }
+        }
+      }
+
+      // Evrensel RS (BTC'ye karsi)
+      let rsAlpha = null, rsLeader = false, benchBull = false, benchBear = false;
+      if (sym !== "BTC" && btcMap && btcMap.size >= 30) {
+        const rat = [], pr = [];
+        for (let i = Math.max(0, n - 70); i < n; i++) {
+          const bp = btcMap.get(ts[i]);
+          if (bp && bp > 0) { rat.push(c[i] / bp); pr.push(c[i]); }
+        }
+        if (rat.length >= 22) {
+          let sm = 0;
+          for (let i = rat.length - 20; i < rat.length; i++) sm += rat[i];
+          const rSma = sm / 20;
+          rsAlpha = Number((((rat[rat.length - 1] - rSma) / rSma) * 100).toFixed(1));
+          const rHi = Math.max(...rat);
+          rsLeader = rat[rat.length - 1] >= rHi * 0.995;
+        }
+        const bNow = btcMap.get(ts[n - 1]);
+        const b3 = btcMap.get(ts[bds["3A"].cs]);
+        const b1 = btcMap.get(ts[bds["1A"].cs]);
+        if (bNow && b3 && b1) {
+          benchBull = bNow >= b3 && bNow >= b1;
+          benchBear = bNow < b3 && bNow < b1;
+        }
+      }
+
+      // Portfoy Riski (Vol-Stress, %95 CVaR, Sortino, DD)
+      const logR = [], simpR = [];
+      for (let i = 1; i < n; i++) {
+        if (c[i - 1] > 0 && c[i] > 0) {
+          logR.push(Math.log(c[i] / c[i - 1]));
+          simpR.push(((c[i] - c[i - 1]) / c[i - 1]) * 100);
+        }
+      }
+      const stdevArr = (arr) => {
+        if (arr.length < 5) return 0;
+        const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+        return Math.sqrt(arr.reduce((a, b) => a + (b - m) * (b - m), 0) / (arr.length - 1));
+      };
+      const rv20 = stdevArr(logR.slice(-20)) * Math.sqrt(365) * 100 || 40;
+      const rv60 = stdevArr(logR.slice(-60)) * Math.sqrt(365) * 100 || rv20;
+      const volStress = rv60 > 0.5 ? rv20 / rv60 : 1.0;
+      const stressDamp = volStress >= 1.45 ? 0.55 : (volStress >= 1.30 ? 0.75 : 1.0);
+      const spotVtPct = Math.round(Math.max(5, Math.min(100, (20 / Math.max(rv20, 1)) * 100 * stressDamp)));
+
+      const sr = simpR.slice(-200).sort((a, b) => a - b);
+      const tailN = Math.max(1, Math.floor(sr.length * 0.05));
+      const cvar95 = sr.length >= 20 ? Number((sr.slice(0, tailN).reduce((a, b) => a + b, 0) / tailN).toFixed(1)) : null;
+      const cvarAbs = cvar95 !== null && cvar95 < 0 ? Math.abs(cvar95) : null;
+      const cvarMaxLev = cvarAbs && cvarAbs > 0.1 ? Math.max(1, Math.min(5, (25 / cvarAbs) * stressDamp)) : 5;
+
+      const lr60 = logR.slice(-60);
+      let sortino = null;
+      if (lr60.length >= 20) {
+        const avg = lr60.reduce((a, b) => a + b, 0) / lr60.length;
+        const dn = Math.sqrt(lr60.reduce((a, b) => a + (b < 0 ? b * b : 0), 0) / lr60.length);
+        sortino = Number((dn > 1e-5 ? Math.max(-6, Math.min(10, (avg / dn) * Math.sqrt(365))) : (avg > 0 ? 10 : 0)).toFixed(1));
+      }
+      const rollPk = Math.max(...h.slice(-252));
+      const ddPct = rollPk > 0 ? Number((((close - rollPk) / rollPk) * 100).toFixed(1)) : 0;
+
+      // Faz & VA & 4 Sutun Skoru
+      const effV12 = (vw12.means.length >= 10 || !p12Poc) ? vwap12 : p12Poc;
+      const effVah12 = (vw12.means.length >= 10 || !p12Vah) ? v12Vah : p12Vah;
+      const effVal12 = (vw12.means.length >= 10 || !p12Val) ? v12Val : p12Val;
+      const abvVw = close >= vwapVal, abvV12 = close >= effV12;
+      const v12Up = vwap12 > v12Prev * 1.001, v12Dn = vwap12 < v12Prev * 0.999;
+      const abv12o = close >= (currOpens["12A"] || effV12), abv1o = close >= (currOpens["1A"] || vwapVal);
+      const abvVa12 = effVah12 && close > effVah12, blwVa12 = effVal12 && close < effVal12;
+
+      let fg = 1;
+      if (abvV12 && abvVw && (v12Up || abvVa12 || abv12o)) fg = 2;
+      else if (!abvV12 && !abvVw && (v12Dn || blwVa12 || !abv12o)) fg = 4;
+      else if (abvV12 && !abvVw) fg = 3;
+
+      let vaMig = 0;
+      if (ancVah && ancVal && pancVah && pancVal) {
+        if (ancVal > pancVah || (ancVah > pancVah && ancVal > pancVal && close > pancVah)) vaMig = 1;
+        else if (ancVah < pancVal || (ancVal < pancVal && ancVah < pancVah && close < pancVal)) vaMig = -1;
+      }
+      const lvnIc = (ancLvn ? "🕳" : "") + (vaMig === 1 ? "↗" : (vaMig === -1 ? "↘" : ""));
+      let vaS = "VA·D" + lvnIc, vaPts = 0;
+      if (abvVa12) { vaS = "VAH↑" + lvnIc; vaPts = 6; }
+      else if (blwVa12) { vaS = "VAL↓" + lvnIc; vaPts = -6; }
+
+      const pVal = Math.max(-25, Math.min(25, ((pocBull - pocBear) / Math.max(1, pocBull + pocBear + pocNeu)) * 6 + vaMig * 3 + vaPts + (abvVw ? (5 + (vwSlp > 0.12 ? 1.5 : 0)) : (-5 - (vwSlp < -0.12 ? 1.5 : 0))) + (opnSum / Math.max(1, opnCnt)) * 1.5));
+      const udPts = udRatio >= 1 ? Math.min(8, (udRatio - 1) * 16) : Math.max(-8, -((1 / Math.max(udRatio, 0.1)) - 1) * 16);
+      const dlPts = Math.max(-8, Math.min(8, (ancDelta / 8) * 8));
+      const brFlw = instAccum ? 5 : (instDist ? -5 : (instAbsrb ? (clv >= 0.55 ? 2.5 : (clv <= 0.45 ? -2.5 : 0)) : 0));
+      const pFlow = Math.max(-25, Math.min(25, udPts + dlPts + brFlw - (distHeavyD ? 4 : (distWarnD ? 2 : 0))));
+      const hasRs = rsAlpha !== null;
+      const pRs = hasRs ? Math.max(-25, Math.min(25, rsLeader ? 18 : (rsAlpha / 3) * 18)) : 0;
+      const pRisk = Math.max(-25, Math.min(25, (sortino !== null ? Math.max(-12, Math.min(12, sortino * 5)) : 0) + (volStress >= 1.5 ? -7 : (volStress >= 1.3 ? -4 : 3)) + (ddPct >= -10 ? 4 : (ddPct <= -30 ? -4 : 0)) + (benchBull ? 4 : (benchBear ? -4 : 0))));
+
+      const actMax = 75 + (hasRs ? 25 : 0);
+      const netPts = ((pVal + pFlow + pRs + pRisk) / actMax) * 100;
+      const sc = Math.round(Math.max(-100, Math.min(100, netPts)));
+      const absSc = Math.abs(sc);
+      const bDir = netPts >= 30 ? 1 : (netPts <= -30 ? -1 : 0);
+      const arw = x => x >= 6 ? "▲" : (x <= -6 ? "▼" : "·");
+      const pil = `D${arw(pVal)} A${arw(pFlow)} R${hasRs ? arw(pRs) : "-"} K${arw(pRisk)}`;
+
+      // Destek / Hedef / SFP / R:R
+      const minTgtD = Math.min(Math.max(atr14 * 0.55, close * 0.018), close * 0.045);
+      let tRes = null, tResNm = "", immRes = null, nSup = null, nSupNm = "", nSupS = null, immSup = null;
+      let inSup = false, inSupB = null, inRes = false, inResT = null, bSfp = false, sSfp = false;
+
+      for (const z of zones) {
+        if (z.sfp === 1) bSfp = true; else if (z.sfp === -1) sSfp = true;
+        if (close >= z.b && close <= z.t) {
+          if (z.d === 1) { inSup = true; inSupB = inSupB === null ? z.b : Math.max(inSupB, z.b); }
+          else if (z.d === -1) { inRes = true; inResT = inResT === null ? z.t : Math.min(inResT, z.t); }
+        } else if (z.b > close && (z.d <= 0 || confirmC < z.b)) {
+          if (immRes === null || z.b < immRes) immRes = z.b;
+          if ((z.b - close) >= minTgtD && (tRes === null || z.b < tRes)) { tRes = z.b; tResNm = z.nm; }
+        } else if (z.t < close && (z.d >= 0 || confirmC > z.t)) {
+          if (immSup === null || z.t > immSup) immSup = z.t;
+          if (nSup === null || z.t > nSup) { nSup = z.t; nSupS = z.b; nSupNm = z.nm; }
+        }
+      }
+      for (const lv of allLevels) {
+        if (lv.p > close * 1.0015 && lv.mj) {
+          if (immRes === null || lv.p < immRes) immRes = lv.p;
+          if ((lv.p - close) >= minTgtD && (tRes === null || lv.p < tRes)) { tRes = lv.p; tResNm = lv.nm; }
+        } else if (lv.p < close * 0.999 && (nSup === null || lv.p > nSup)) {
+          nSup = lv.p; nSupS = lv.p; nSupNm = lv.nm;
+        }
+      }
+      if (lb2 > 0 && low < lb2 && close > lb2) bSfp = true;
+      if (ub2 > 0 && high > ub2 && close < ub2) sSfp = true;
+
+      const sBuf = Math.max(atr14 * 0.40, close * 0.008);
+      const atSup = inSup || (nSup !== null && (close - nSup) <= Math.max(atr14 * 0.75, close * 0.012)) || (close >= vwapVal - atr14 * 0.5 && close <= vwapVal + atr14 * 0.75) || (low <= lb1 * 1.004 && close >= open_);
+      const atRes = inRes || (immRes !== null && (immRes - close) <= Math.max(atr14 * 0.75, close * 0.012)) || (high >= ub1 * 0.996 && close <= open_);
+      const nrRes = inRes || (immRes !== null && (immRes - close) <= atr14 * 0.55);
+      const nrSup = inSup || (immSup !== null && (close - immSup) <= atr14 * 0.55);
+      const bearReg = bDir === -1 || fg === 4;
+      const mktCaut = (benchBear && !rsLeader) || volStress >= 1.5;
+      const shCaut  = (benchBull && (rsAlpha === null || rsAlpha > -1)) || volStress >= 1.5;
+
+      const vcpBo    = !bearReg && netPts >= 22 && vwapZ < 2 && close > boHi15 && close > open_ && clv >= 0.65 && rvol >= 1.45 && (vcpCoiled || abvVa12);
+      const pktBuy   = !bearReg && isPocketPivot && (atSup || vduRecent || vwapZ <= 0.3) && !nrRes && vwapZ < 1.5;
+      const absrbBuy = !bearReg && (vwapZ <= -1.6 || atSup) && highRvol && clv >= 0.60 && close >= open_ && !nrRes;
+      const distWarn = (sSfp && (atRes || vwapZ >= 1)) || (instDist && (atRes || vwapZ >= 1.3)) || (distHeavyD && vwapZ >= 0.5);
+      const trimZone = vwapZ >= 2.0 || (inRes && vwapZ >= 1.6 && clv <= 0.6);
+
+      const evalMode = (isLev) => {
+        const cashOff = !isLev && bearReg;
+        const shortReg = isLev && (bearReg || (fg === 3 && netPts <= -15));
+        let rrV = null, stopPct = null, openSp = false;
+        if (shortReg) {
+          const slL = inRes ? (inResT + sBuf) : (immRes ? (immRes + sBuf) : (close + atr14 * 1.5));
+          const sTgt = (nSup && (close - nSup) >= minTgtD) ? nSup : null;
+          openSp = !sTgt;
+          if (slL > close) {
+            stopPct = Number((((slL - close) / close) * 100).toFixed(1));
+            if (sTgt) rrV = Number(((close - sTgt) / (slL - close)).toFixed(1));
+          }
+        } else if (!cashOff) {
+          const slL = inSup ? (inSupB - sBuf) : (nSupS ? (nSupS - sBuf) : (close - atr14 * 1.5));
+          openSp = !tRes;
+          if (close > slL) {
+            stopPct = Number((((close - slL) / close) * 100).toFixed(1));
+            if (tRes) rrV = Number(((tRes - close) / (close - slL)).toFixed(1));
+          }
+        }
+        const rrOk = openSp || (rrV !== null && rrV >= 2.0);
+        const halfSz = (shortReg ? shCaut : mktCaut) || volStress >= 1.3 || atrRatio >= 1.35 || bDir === 0 || distWarnD || (stopPct > 10);
+        const shortBd = shortReg && !abvVw && vwapZ > -2 && close < boLo15 && close < open_ && clv <= 0.35 && rvol >= 1.35;
+
+        let act = "⚖ DENGE·BEKLE", grp = "neu";
+        if (shortReg) {
+          if (vwapZ <= -2 || (bSfp && inSup)) { act = "💰 SHORT KAR AL"; grp = "wait"; }
+          else if (sSfp && (atRes || vwapZ >= 0.3)) { act = shCaut ? "🔻 SFP·RISK⚠" : "🔻 TEPE SFP SHORT"; grp = "bear"; }
+          else if (instDist && atRes && !nrSup) { act = shCaut ? "🔻 DAG·RISK⚠" : "🔻 DAGITIM SHORT"; grp = "bear"; }
+          else if (shortBd && !nrSup) { act = shCaut ? "🔻 KIR·RISK⚠" : "🔻 KIRILIM SHORT"; grp = "bear"; }
+          else if (atRes && rrOk && !nrSup) { act = shCaut ? "⚠ S·RISK⚠" : "🔻 A+ DIRENC SHORT"; grp = "bear"; }
+          else { act = "⏳ TEPKI BEKLE"; grp = "bear"; }
+        } else if (cashOff) {
+          act = bSfp ? "⚠ DIP SFP·TEMKIN" : "🛑 NAKITTE KAL"; grp = bSfp ? "wait" : "bear";
+        } else if (distWarn) { act = "⚠ DAGITIM RISKI"; grp = "bear"; }
+        else if (trimZone) { act = "💰 KADEMELI KAR AL"; grp = "bear"; }
+        else if (bDir === 1) {
+          if (bSfp) { act = mktCaut ? "🎯 SFP·RISK⚠" : "🎯 DIP SFP ALIM"; grp = "bull"; }
+          else if (absrbBuy) { act = mktCaut ? "💎 EMIL·RISK⚠" : "💎 EMILIM ALIM"; grp = "bull"; }
+          else if (vcpBo) { act = mktCaut ? "🚀 KIR·RISK⚠" : "🚀 KIRILIM ALIM"; grp = "bull"; }
+          else if (pktBuy) { act = mktCaut ? "⚡ PKT·RISK⚠" : "⚡ POCKET PIVOT"; grp = "bull"; }
+          else if (atSup && rrOk && !nrRes) { act = mktCaut ? "⚠ A+·RISK⚠" : "✅ A+ DESTEK ALIM"; grp = "bull"; }
+          else if (nrRes) { act = "⚠ DIRENCTE·BEKLE"; grp = "wait"; }
+          else { act = "⏳ CEKILME BEKLE"; grp = "wait"; }
+        } else {
+          if (vcpBo) { act = mktCaut ? "🚀 KIR·RISK⚠" : "🚀 KIRILIM ALIM"; grp = "bull"; }
+          else if (bSfp) { act = mktCaut ? "🎯 SFP·RISK⚠" : "🎯 DIP SFP ALIM"; grp = "bull"; }
+          else if (pktBuy) { act = mktCaut ? "⚡ PKT·RISK⚠" : "⚡ POCKET PIVOT"; grp = "bull"; }
+          else if (absrbBuy) { act = mktCaut ? "💎 EMIL·RISK⚠" : "💎 EMILIM ALIM"; grp = "bull"; }
+        }
+
+        const verd = netPts >= 65 ? `GUCLU BOGA ${absSc}·A+` : (netPts >= 30 ? `BOGA ${absSc}·A` : (netPts <= -65 ? (isLev ? `GUCLU AYI ${absSc}` : `AYI·RISK OFF ${absSc}`) : (netPts <= -30 ? (isLev ? `AYI·SHORT ${absSc}` : `ZAYIF·NAKIT ${absSc}`) : `DENGE ${absSc}·B`)));
+        let boyut = "Nakit %0";
+        if (!cashOff) {
+          if (isLev) {
+            const rl = (stopPct && stopPct > 0.1) ? (1.5 / stopPct) : 1.0;
+            const el = Math.max(0.2, Math.min(cvarMaxLev, rl * (halfSz ? 0.5 : 1)));
+            boyut = `${el.toFixed(1)}x · %1.5R${halfSz ? " [½]" : ""}`;
+          } else {
+            const ew = Math.round(Math.max(5, spotVtPct * (halfSz ? 0.5 : 1)));
+            boyut = `Spot %${ew}${halfSz ? " [½]" : ""}`;
+          }
+        }
+        return { v: verd, a: act, g: grp, r: rrV, s: stopPct, b: boyut };
+      };
+
+      const sp = evalMode(false), lv = evalMode(true);
+      const flw = instAccum ? "Birk" : (instDist ? "Dagt" : (instAbsrb ? "Emil" : (rvol >= 0.9 ? "Nrm" : "Zyf")));
+      return {
+        sc, fg, mtf: `12${abvV12 ? "▲" : "▼"} 3${abvVw ? "▲" : "▼"} 1${abv1o ? "▲" : "▼"}`,
+        vz: Number(vwapZ.toFixed(1)), vs: vwSlp > 0.12 ? "↗" : (vwSlp < -0.12 ? "↘" : "→"),
+        va: vaS, pil, rv: rvol, flw, dd: distDays, dw: distWarnD ? 1 : 0, div: 0,
+        rs: rsAlpha, rsl: hasRs ? "BTC" : "", rsh: rsLeader ? 1 : 0,
+        srt: sortino, cv: cvar95, dr: ddPct,
+        sup: nSup, snm: nSupNm || "Destek", res: tRes, rnm: tResNm || "Acik Alan",
+        sp_v: sp.v, sp_a: sp.a, sp_g: sp.g, sp_r: sp.r, sp_s: sp.s, sp_b: sp.b,
+        lv_v: lv.v, lv_a: lv.a, lv_g: lv.g, lv_r: lv.r, lv_s: lv.s, lv_b: lv.b
+      };
     }
 
+    // ==================== CANLI BINANCE EMIR DUVARLARI ====================
     function findBiggestWall(levels, refPrice) {
       if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
-      const step = refPrice * 0.0025; // %0.25 fiyat bandinda birikimli emir duvarini yakala
+      const step = refPrice * 0.0025;
       const buckets = new Map();
       for (const [pStr, qStr] of levels) {
-        const p = parseFloat(pStr);
-        const q = parseFloat(qStr);
-        const usd = p * q;
+        const p = parseFloat(pStr), q = parseFloat(qStr), usd = p * q;
         if (!usd || isNaN(usd)) continue;
         const key = Math.floor(p / step);
         const prev = buckets.get(key) || { usd: 0, wSum: 0 };
-        prev.usd += usd;
-        prev.wSum += p * usd;
+        prev.usd += usd; prev.wSum += p * usd;
         buckets.set(key, prev);
       }
       let best = null;
-      for (const b of buckets.values()) {
-        if (!best || b.usd > best.usd) best = b;
-      }
+      for (const b of buckets.values()) if (!best || b.usd > best.usd) best = b;
       return best ? { p: best.wSum / best.usd, usd: best.usd } : null;
     }
 
@@ -1076,9 +1181,8 @@
       if (!state.cryptoAssets.length) return;
       state.wallsLoading = true;
       try {
-        const batchSize = 7;
-        for (let i = 0; i < CRYPTO_LIST.length; i += batchSize) {
-          const batch = CRYPTO_LIST.slice(i, i + batchSize);
+        for (let i = 0; i < CRYPTO_LIST.length; i += 7) {
+          const batch = CRYPTO_LIST.slice(i, i + 7);
           await Promise.all(batch.map(async (c) => {
             const asset = state.cryptoAssets.find(a => a.s === c.s);
             if (!asset || !asset.p) return;
@@ -1124,10 +1228,7 @@
       try {
         const syms = encodeURIComponent(JSON.stringify(CRYPTO_LIST.map(c => c.b)));
         let r24 = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`);
-        if (!r24.ok) {
-          // Herhangi bir sembol degistiyse tum ticker listesinden guvenle cek
-          r24 = await fetch("https://api.binance.com/api/v3/ticker/24hr");
-        }
+        if (!r24.ok) r24 = await fetch("https://api.binance.com/api/v3/ticker/24hr");
         if (!r24.ok) return;
         const arr24 = await r24.json();
         const map24 = {};
@@ -1137,87 +1238,93 @@
         state.cryptoAssets.forEach(a => { existingMap[a.s] = a; });
 
         state.cryptoAssets = CRYPTO_LIST.filter(c => map24[c.b] || existingMap[c.s]).map(c => {
-          const d = map24[c.b];
-          const prev = existingMap[c.s];
+          const d = map24[c.b], prev = existingMap[c.s];
           const price = d ? parseFloat(d.lastPrice) : (prev ? prev.p : 0);
           const c24 = d ? parseFloat(d.priceChangePercent) : (prev ? prev.c24 : 0);
           return {
             ...(prev || {}),
-            s: c.s,
-            n: c.n,
-            sec: c.sec,
-            m: "CRYPTO",
-            cur: "$",
-            tv: `BINANCE:${c.b}`,
-            p: price,
-            c24: Number(c24.toFixed(2)),
-            c1w: prev ? prev.c1w : 0,
-            c1m: prev ? prev.c1m : 0,
-            c3m: prev ? prev.c3m : 0
+            s: c.s, n: c.n, sec: c.sec, m: "CRYPTO", cur: "$", tv: `BINANCE:${c.b}`,
+            p: price, c24: Number(c24.toFixed(2)),
+            c1w: prev ? prev.c1w : 0, c1m: prev ? prev.c1m : 0,
+            c3m: prev ? prev.c3m : 0, c6m: prev ? prev.c6m : 0, c12m: prev ? prev.c12m : 0
           };
         });
 
-        const now = new Date();
-        state.cryptoUpdatedHM = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+        state.cryptoUpdatedHM = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
         updateHeaderStatus();
         render();
 
-        // 1H, 1A, 3A + RSI/EMA/Hacim hesaplamasi (paketli)
-        const batchSize = 8;
-        for (let i = 0; i < CRYPTO_LIST.length; i += batchSize) {
-          const batch = CRYPTO_LIST.slice(i, i + batchSize);
+        // Once BTC 500 gunluk mumunu cek (Altcoin Evrensel RS icin benchmark)
+        const btcMap = new Map();
+        try {
+          const rb = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500");
+          if (rb.ok) {
+            const bkl = await rb.json();
+            if (Array.isArray(bkl) && bkl.length >= 20) {
+              bkl.forEach(k => btcMap.set(Number(k[0]), parseFloat(k[4])));
+              const btcAsset = state.cryptoAssets.find(a => a.s === "BTC");
+              if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMap);
+            }
+          }
+        } catch (_) {}
+
+        const rest = CRYPTO_LIST.filter(c => c.s !== "BTC");
+        for (let i = 0; i < rest.length; i += 7) {
+          const batch = rest.slice(i, i + 7);
           await Promise.all(batch.map(async (c) => {
             const target = state.cryptoAssets.find(a => a.s === c.s);
             if (!target) return;
             try {
-              const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=95`);
+              const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=500`);
               if (!rk.ok) return;
               const kl = await rk.json();
-              if (!Array.isArray(kl) || kl.length < 16) return;
-              const last = parseFloat(kl[kl.length - 1][4]);
-              const calc = (ago) => {
-                const idx = Math.max(0, kl.length - 1 - ago);
-                const old = parseFloat(kl[idx][4]);
-                return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
-              };
-              target.c1w = calc(7);
-              target.c1m = calc(30);
-              target.c3m = calc(90);
-              Object.assign(target, calcCryptoTech(kl));
+              if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMap);
             } catch (_) {}
           }));
         }
         render();
-
-        if (state.market === "CRYPTO" || state.market === "FAV") {
-          fetchCryptoWalls(false);
-        }
+        if (state.market === "CRYPTO" || state.market === "FAV") fetchCryptoWalls(false);
       } catch (e) {}
     }
 
+    function applyCryptoKlines(target, kl, btcMap) {
+      const last = parseFloat(kl[kl.length - 1][4]);
+      const calc = (ago) => {
+        const idx = Math.max(0, kl.length - 1 - ago);
+        const old = parseFloat(kl[idx][4]);
+        return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
+      };
+      target.c1w  = calc(7);
+      target.c1m  = calc(30);
+      target.c3m  = calc(90);
+      target.c6m  = calc(180);
+      target.c12m = calc(365);
+      Object.assign(target, calcCryptoApex(kl, btcMap, target.s));
+    }
+
+    // ==================== RENDER & KOKPIT KARTLARI ====================
     function updateHeaderStatus() {
       const badge = document.getElementById("statusBadge");
       const txt = document.getElementById("statusText");
       const sub = document.getElementById("subInfo");
-
       if (state.yahooLoaded) {
         badge.className = "status-pill status-live";
         txt.textContent = `CANLI ${state.yahooUpdatedHM}`;
-        sub.textContent = `Yahoo: ${state.yahooUpdatedFull} • Kripto: Binance`;
+        sub.textContent = `APEX PRO v7.0 • ${state.yahooUpdatedFull}`;
       } else if (state.cryptoAssets.length > 0) {
         badge.className = "status-pill status-wait";
         txt.textContent = "KRIPTO CANLI";
-        sub.textContent = "Hisse/Parite icin GitHub Actions verisi bekleniyor";
+        sub.textContent = "Hisse/ETF icin GitHub Actions verisi bekleniyor";
       } else {
         badge.className = "status-pill status-wait";
         txt.textContent = "BEKLENIYOR";
-        sub.textContent = "Veriler yukleniyor...";
+        sub.textContent = "APEX PRO verileri yukleniyor...";
       }
     }
 
     function renderCompass() {
       const wrap = document.getElementById("compassWrap");
-      if (!state.compass || !Array.isArray(state.compass.items) || state.compass.items.length === 0) {
+      if (!state.compass || !Array.isArray(state.compass.items) || !state.compass.items.length) {
         wrap.style.display = "none";
         return;
       }
@@ -1225,25 +1332,14 @@
       const moodEl = document.getElementById("compassMood");
       moodEl.textContent = state.compass.mood || "Dengeli";
       moodEl.className = `mood-pill mood-${state.compass.code || "neutral"}`;
-
       document.getElementById("compassItems").innerHTML = state.compass.items.map(it => {
         const valFmt = Number(it.p).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
         const cls = it.s === "VIX" ? (it.c > 0 ? "neg" : "pos") : pctClass(it.c);
-        return `
-          <div class="c-chip">
-            <span class="c-lbl">${it.s}</span>
-            <div class="c-row">
-              <span class="c-val">${valFmt}</span>
-              <span class="c-chg ${cls}">${fmtPct(it.c)}</span>
-            </div>
-          </div>
-        `;
+        return `<div class="c-chip"><span class="c-lbl">${it.s}</span><div class="c-row"><span class="c-val">${valFmt}</span><span class="c-chg ${cls}">${fmtPct(it.c)}</span></div></div>`;
       }).join("");
     }
 
-    function getAllAssets() {
-      return [...state.yahooAssets, ...state.cryptoAssets];
-    }
+    function getAllAssets() { return [...state.yahooAssets, ...state.cryptoAssets]; }
 
     function getMarketAssets(mkt) {
       const all = getAllAssets();
@@ -1255,17 +1351,12 @@
       const wrap = document.getElementById("marketTabs");
       wrap.innerHTML = MARKETS.map(m => {
         const cnt = getMarketAssets(m.id).length;
-        return `<button class="market-tab ${state.market === m.id ? "active" : ""}" data-m="${m.id}">
-          ${m.label} <span class="tab-cnt">${cnt}</span>
-        </button>`;
+        return `<button class="market-tab ${state.market === m.id ? "active" : ""}" data-m="${m.id}">${m.label} <span class="tab-cnt">${cnt}</span></button>`;
       }).join("");
-
       wrap.querySelectorAll(".market-tab").forEach(btn => {
         btn.onclick = () => {
           state.market = btn.dataset.m;
-          if (state.market === "CRYPTO" || state.market === "FAV") {
-            fetchCryptoWalls(false);
-          }
+          if (state.market === "CRYPTO" || state.market === "FAV") fetchCryptoWalls(false);
           render();
         };
       });
@@ -1274,65 +1365,81 @@
     function sortAssets(list) {
       const f = state.sortField;
       return [...list].sort((a, b) => {
-        const va = Number(a[f] !== undefined ? a[f] : (f === "rsi" ? 50 : 0));
-        const vb = Number(b[f] !== undefined ? b[f] : (f === "rsi" ? 50 : 0));
+        const va = Number(a[f] || 0), vb = Number(b[f] || 0);
         if (state.sortMode === "desc") return vb - va;
         if (state.sortMode === "asc") return va - vb;
-        if (f === "rsi") return Math.abs(va - 50) - Math.abs(vb - 50);
         return Math.abs(va) - Math.abs(vb);
       });
     }
 
-    function techStripHtml(a) {
-      if (a.rsi === undefined || a.rsi === null) return "";
-      const sigHtml = a.sig === "bull"
-        ? `<div class="sig-badge sig-bull">🔥 ${a.st || "Yukselis Sinyali"}</div>`
-        : (a.sig === "bear"
-          ? `<div class="sig-badge sig-bear">⚠️ ${a.st || "Dusus Riski"}</div>`
-          : "");
+    function apexStripHtml(a) {
+      if (a.sc === undefined || a.sc === null) return "";
+      const md = getModeData(a);
+      const actCls = md.grp === "bull" ? "act-bull" : (md.grp === "bear" ? "act-bear" : (md.grp === "wait" ? "act-wait" : "act-neu"));
+      const verdCls = a.sc >= 30 ? "v-bull" : (a.sc <= -30 ? "v-bear" : "v-neu");
 
-      const volHot = a.vr && a.vr >= 1.45 ? "hot" : "";
-      const volPill = a.vr > 0 ? `<span class="t-pill ${volHot}">Hacim <b>${a.vr}x</b></span>` : "";
+      const vwStr = `${a.vs || "→"}${a.vz >= 0 ? "+" : ""}${a.vz}σ`;
+      const vwCls = a.vz >= 2 ? "warn" : (a.vz >= 0 ? "pos" : "neg");
+      const rvolPill = a.rv > 0 ? `<span class="t-pill ${a.rv >= 1.5 ? "hot" : ""}">RVOL <b>${a.rv}x</b> ${a.flw || ""}</span>` : "";
+      const distPill = a.dd > 0 ? `<span class="t-pill ${a.dw ? "warn-b" : ""}">Dag <b>D:${a.dd}${a.dw ? "⚠" : ""}</b></span>` : "";
+      const rsPill   = (a.rs !== undefined && a.rs !== null && a.rsl) ? `<span class="t-pill ${a.rsh ? "hot" : ""}">${a.rsl} <b class="${pctClass(a.rs)}">${a.rs >= 0 ? "+" : ""}${a.rs}%${a.rsh ? "★" : ""}</b></span>` : "";
+      const srtPill  = (a.srt !== undefined && a.srt !== null) ? `<span class="t-pill">Srt <b class="${a.srt >= 1.2 ? "pos" : (a.srt < 0 ? "neg" : "neu")}">${a.srt}</b></span>` : "";
+      const pilPill  = a.pil ? `<span class="t-pill">${a.pil}</span>` : "";
+      const divPill  = a.div === 1 ? `<span class="t-pill hot">⚡Balina Top</span>` : (a.div === -1 ? `<span class="t-pill warn-b">⚡Balina Dag</span>` : "");
 
-      let levelsHtml = "";
-      if (a.m === "CRYPTO" && a.bidW && a.askW) {
-        levelsHtml = `
-          <div class="levels-row">
-            <div class="lvl-box sup">
-              <span class="lvl-k">🧱 Alis Duv.</span>
-              <span class="lvl-v">${fmtPrice(a.bidW, "$", "CRYPTO")}<span class="lvl-sub">${fmtUsdShort(a.bidUsd)}</span></span>
-            </div>
-            <div class="lvl-box res">
-              <span class="lvl-k">🧱 Satis Duv.</span>
-              <span class="lvl-v">${fmtPrice(a.askW, "$", "CRYPTO")}<span class="lvl-sub">${fmtUsdShort(a.askUsd)}</span></span>
-            </div>
+      const supDist = (a.sup && a.p) ? ` ${fmtPctCompact(((a.sup - a.p) / a.p) * 100)}` : "";
+      const resDist = (a.res && a.p) ? ` ${fmtPctCompact(((a.res - a.p) / a.p) * 100)}` : "";
+
+      const levelsHtml = `
+        <div class="levels-row">
+          <div class="lvl-box sup">
+            <div class="lvl-top"><span class="lvl-k">${a.snm || "Destek"}</span><span class="lvl-sub pos">${supDist}</span></div>
+            <div class="lvl-v">${a.sup ? fmtPrice(a.sup, a.cur, a.m) : "Yok"}</div>
           </div>
-        `;
-      } else if (a.sup !== undefined && a.res !== undefined) {
-        levelsHtml = `
+          <div class="lvl-box res">
+            <div class="lvl-top"><span class="lvl-k">${a.rnm || "Hedef"}</span><span class="lvl-sub neg">${resDist}</span></div>
+            <div class="lvl-v">${a.res ? fmtPrice(a.res, a.cur, a.m) : "Acik Alan"}</div>
+          </div>
+        </div>
+      `;
+
+      let wallsHtml = "";
+      if (a.m === "CRYPTO" && a.bidW && a.askW) {
+        wallsHtml = `
           <div class="levels-row">
-            <div class="lvl-box sup">
-              <span class="lvl-k">Destek</span>
-              <span class="lvl-v">${fmtPrice(a.sup, a.cur, a.m)}</span>
+            <div class="lvl-box wall-b">
+              <div class="lvl-top"><span class="lvl-k">🧱 Alis Duvari</span><span class="lvl-sub pos">${fmtUsdShort(a.bidUsd)}</span></div>
+              <div class="lvl-v">${fmtPrice(a.bidW, "$", "CRYPTO")}</div>
             </div>
-            <div class="lvl-box res">
-              <span class="lvl-k">Direnc</span>
-              <span class="lvl-v">${fmtPrice(a.res, a.cur, a.m)}</span>
+            <div class="lvl-box wall-s">
+              <div class="lvl-top"><span class="lvl-k">🧱 Satis Duvari</span><span class="lvl-sub neg">${fmtUsdShort(a.askUsd)}</span></div>
+              <div class="lvl-v">${fmtPrice(a.askW, "$", "CRYPTO")}</div>
             </div>
           </div>
         `;
       }
 
+      const rrText = md.boyut === "Nakit %0"
+        ? "Nakit • Islem Yok"
+        : `${md.rr ? md.rr + "R" : "Acik"}${md.stop ? " · Stop %" + md.stop : ""}${a.cv ? " · CVaR " + a.cv + "%" : ""}`;
+
       return `
-        <div class="card-tech">
-          ${sigHtml}
+        <div class="card-apex">
+          <div class="apex-head">
+            <span class="act-pill ${actCls}">${md.act}</span>
+            <span class="verd-pill ${verdCls}">${md.verd}</span>
+          </div>
           <div class="tech-pills">
-            <span class="t-pill">RSI <b class="${rsiClass(a.rsi)}">${a.rsi}</b></span>
-            <span class="t-pill">E20 <b class="${pctClass(a.e20)}">${fmtPct(a.e20)}</b></span>
-            <span class="t-pill">E50 <b class="${pctClass(a.e50)}">${fmtPct(a.e50)}</b></span>
-            ${volPill}
+            <span class="t-pill">3A VWAP <b class="${vwCls}">${vwStr}</b></span>
+            <span class="t-pill">VA <b>${a.va || "-"}</b></span>
+            ${rvolPill}${distPill}${rsPill}${srtPill}${divPill}${pilPill}
           </div>
           ${levelsHtml}
+          ${wallsHtml}
+          <div class="rr-bar">
+            <span class="rr-left">R:R <b>${rrText}</b></span>
+            <span class="rr-right ${md.boyut === "Nakit %0" ? "neg" : "pos"}">${md.boyut}</span>
+          </div>
         </div>
       `;
     }
@@ -1340,26 +1447,32 @@
     function cardHtml(a) {
       const isFav = state.favs.includes(a.s);
       const val = Number(a[state.period] || 0);
-      const cls = classify(val, a.m, state.period);
-      const tagMap = {
-        gain: '<span class="tag tag-gain">🚀 Kazanan</span>',
-        mid:  '<span class="tag tag-mid">⚖️ Orta Dengeli</span>',
-        loss: '<span class="tag tag-loss">🔻 Dusen</span>'
-      };
+      const md = getModeData(a);
+      const cardAccent = md.grp === "bull" ? "card-bull" : (md.grp === "bear" ? "card-bear" : (md.grp === "wait" ? "card-wait" : ""));
+      const fazBadge = a.fg ? `<span class="faz-badge faz-${a.fg}">F${a.fg}</span>` : "";
       const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
-      const cardAccent = a.sig === "bull" ? "card-bull" : (a.sig === "bear" ? "card-bear" : "");
+
+      const periods = [
+        ["c24", "1G"], ["c1w", "1H"], ["c1m", "1A"],
+        ["c3m", "3A"], ["c6m", "6A"], ["c12m", "12A"]
+      ];
+      const stripHtml = periods.map(([k, lbl]) => `
+        <div class="p-cell ${state.period === k ? "active-p" : ""}">
+          <span class="p-lbl">${lbl}</span>
+          <span class="p-val ${pctClass(a[k])}">${fmtPctCompact(a[k])}</span>
+        </div>
+      `).join("");
 
       return `
         <article class="card ${cardAccent}">
           <div class="card-top">
             <div class="card-left">
-              <button class="star-btn ${isFav ? "fav" : ""}" data-fav="${a.s}" aria-label="Favori">
-                ${isFav ? "★" : "☆"}
-              </button>
+              <button class="star-btn ${isFav ? "fav" : ""}" data-fav="${a.s}" aria-label="Favori">${isFav ? "★" : "☆"}</button>
               <div class="sym-wrap">
                 <div class="sym-line">
                   <span class="sym">${a.s}</span>
                   <span class="mkt-badge">${a.m}</span>
+                  ${fazBadge}
                 </div>
                 <div class="name-line">${a.n} • ${a.sec}</div>
               </div>
@@ -1372,28 +1485,10 @@
               <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
             </div>
           </div>
-          <div class="card-bottom">
-            ${tagMap[cls]}
-            <div class="perf-strip">
-              <div class="p-cell ${state.period === "c24" ? "active-p" : ""}">
-                <span class="p-lbl">24S</span>
-                <span class="p-val ${pctClass(a.c24)}">${fmtPct(a.c24)}</span>
-              </div>
-              <div class="p-cell ${state.period === "c1w" ? "active-p" : ""}">
-                <span class="p-lbl">1H</span>
-                <span class="p-val ${pctClass(a.c1w)}">${fmtPct(a.c1w)}</span>
-              </div>
-              <div class="p-cell ${state.period === "c1m" ? "active-p" : ""}">
-                <span class="p-lbl">1A</span>
-                <span class="p-val ${pctClass(a.c1m)}">${fmtPct(a.c1m)}</span>
-              </div>
-              <div class="p-cell ${state.period === "c3m" ? "active-p" : ""}">
-                <span class="p-lbl">3A</span>
-                <span class="p-val ${pctClass(a.c3m)}">${fmtPct(a.c3m)}</span>
-              </div>
-            </div>
+          <div class="perf-wrap">
+            <div class="perf-strip-6">${stripHtml}</div>
           </div>
-          ${techStripHtml(a)}
+          ${apexStripHtml(a)}
         </article>
       `;
     }
@@ -1409,24 +1504,30 @@
         a.sec.toLowerCase().includes(q)
       ) : getMarketAssets(state.market);
 
-      const bulls  = base.filter(a => a.sig === "bull");
-      const bears  = base.filter(a => a.sig === "bear");
+      const bulls  = base.filter(a => getModeData(a).grp === "bull");
+      const bears  = base.filter(a => getModeData(a).grp === "bear");
+      const waits  = base.filter(a => getModeData(a).grp === "wait");
       const gains  = base.filter(a => classify(a[state.period], a.m, state.period) === "gain");
       const mids   = base.filter(a => classify(a[state.period], a.m, state.period) === "mid");
       const losses = base.filter(a => classify(a[state.period], a.m, state.period) === "loss");
 
-      document.getElementById("cntAll").textContent = base.length;
+      document.getElementById("cntAll").textContent  = base.length;
       document.getElementById("cntBull").textContent = bulls.length;
       document.getElementById("cntBear").textContent = bears.length;
+      document.getElementById("cntWait").textContent = waits.length;
       document.getElementById("cntGain").textContent = gains.length;
-      document.getElementById("cntMid").textContent = mids.length;
+      document.getElementById("cntMid").textContent  = mids.length;
       document.getElementById("cntLoss").textContent = losses.length;
 
       const b = getBand(state.market === "FAV" ? "US" : state.market, state.period);
       if (state.cat === "bull") {
-        document.getElementById("bandText").innerHTML = `Teknik Sinyal: <strong>Trend + Soguma / Hacimli Kirilim / Dip</strong>`;
+        document.getElementById("bandText").innerHTML = `APEX PRO: <strong>SFP / Emilim / VCP Kirilim / Pocket Pivot / A+ OB</strong>`;
       } else if (state.cat === "bear") {
-        document.getElementById("bandText").innerHTML = `Teknik Uyari: <strong>Asiri Alim / Hacimli Zayiflama</strong>`;
+        document.getElementById("bandText").innerHTML = state.tradeMode === "lev"
+          ? `APEX Kaldiracli: <strong>Tepe SFP / Dagitim / Kirilim Short</strong>`
+          : `APEX Spot Koruma: <strong>Faz 4 Nakit / Dagitim / +2σ Kar Al</strong>`;
+      } else if (state.cat === "wait") {
+        document.getElementById("bandText").innerHTML = `APEX Takip: <strong>Guclu Faz 2 Cekilme / Direnc / Aday</strong>`;
       } else {
         document.getElementById("bandText").innerHTML =
           `Orta Dengeli (${PERIOD_LABELS[state.period]}): <strong>-${b}% / +${b}%</strong>`;
@@ -1435,6 +1536,7 @@
       let filtered = base;
       if (state.cat === "bull") filtered = bulls;
       else if (state.cat === "bear") filtered = bears;
+      else if (state.cat === "wait") filtered = waits;
       else if (state.cat === "gain") filtered = gains;
       else if (state.cat === "mid") filtered = mids;
       else if (state.cat === "loss") filtered = losses;
@@ -1443,41 +1545,26 @@
       document.getElementById("visibleCount").textContent = `${sorted.length} varlik`;
 
       const area = document.getElementById("contentArea");
-
       if (!state.yahooLoaded && state.market !== "CRYPTO" && !q && base.length === 0) {
         area.innerHTML = `
           <div class="notice-box">
-            <h3>Yahoo Finance Verisi Bekleniyor</h3>
-            <div>
-              GitHub Actions otomasyonu calistiginda <strong>ABD, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada teknik analizle birlikte gorunecek.<br/><br/>
-              Bu sirada <strong>₿ Kripto</strong> sekmesinden Binance canli fiyatlarini ve emir duvarlarini hemen izleyebilirsin.
-            </div>
+            <h3>APEX PRO Verisi Bekleniyor</h3>
+            <div>GitHub Actions calistiginda <strong>ABD, Fon/ETF, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada APEX PRO v7.0 sinyalleriyle gorunecek.</div>
             <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canliya Git</button>
-          </div>
-        `;
-        document.getElementById("goCryptoBtn").onclick = () => {
-          state.market = "CRYPTO";
-          fetchCryptoWalls(false);
-          render();
-        };
+          </div>`;
+        document.getElementById("goCryptoBtn").onclick = () => { state.market = "CRYPTO"; fetchCryptoWalls(false); render(); };
         return;
       }
 
       if (sorted.length === 0) {
-        area.innerHTML = `
-          <div class="notice-box">
-            <h3>Sonuc Bulunamadi</h3>
-            <div>Bu filtreye uyan varlik su an yok. Farkli bir periyot, kategori veya piyasa secebilirsin.</div>
-          </div>
-        `;
+        area.innerHTML = `<div class="notice-box"><h3>Sonuc Bulunamadi</h3><div>Bu filtreye uyan varlik su an yok. Farkli bir sekme veya piyasa secebilirsin.</div></div>`;
         return;
       }
 
       if (state.view === "group") {
         const g1 = sortAssets(gains);
-        const g2 = [...mids].sort((a, b) => Math.abs(a[state.period]) - Math.abs(b[state.period]));
-        const g3 = [...losses].sort((a, b) => a[state.period] - b[state.period]);
-
+        const g2 = [...mids].sort((a, b) => Math.abs(a[state.period] || 0) - Math.abs(b[state.period] || 0));
+        const g3 = [...losses].sort((a, b) => (a[state.period] || 0) - (b[state.period] || 0));
         area.innerHTML = `
           <section class="group-section">
             <div class="group-head gh-gain"><span>🚀 En Cok Kazananlar</span><span>${g1.length}</span></div>
@@ -1490,8 +1577,7 @@
           <section class="group-section">
             <div class="group-head gh-loss"><span>🔻 En Cok Dusenler</span><span>${g3.length}</span></div>
             <div class="list">${g3.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
-          </section>
-        `;
+          </section>`;
       } else {
         area.innerHTML = `<div class="list">${sorted.map(cardHtml).join("")}</div>`;
       }
@@ -1508,6 +1594,25 @@
     }
 
     // ==================== OLAY DINLEYICILERI ====================
+    function syncModeButtons() {
+      document.querySelectorAll("#modeBar .mode-btn").forEach(btn => {
+        btn.classList.remove("active-spot", "active-lev");
+        if (btn.dataset.mode === state.tradeMode) {
+          btn.classList.add(state.tradeMode === "spot" ? "active-spot" : "active-lev");
+        }
+      });
+    }
+    syncModeButtons();
+
+    document.querySelectorAll("#modeBar .mode-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.tradeMode = btn.dataset.mode;
+        localStorage.setItem("gp_tmode", state.tradeMode);
+        syncModeButtons();
+        render();
+      };
+    });
+
     document.querySelectorAll("#periodBar .seg-btn").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll("#periodBar .seg-btn").forEach(b => b.classList.remove("active"));
@@ -1533,12 +1638,9 @@
         document.querySelectorAll("#catBar .filter-pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.cat = btn.dataset.c;
-        // Teknik veya ozel filtre secildiginde 3'lu gruptan otomatik Liste gorunumune gec
         if (state.view === "group" && state.cat !== "all") {
           state.view = "list";
-          document.querySelectorAll("#viewBar .seg-btn").forEach(b => {
-            b.classList.toggle("active", b.dataset.v === "list");
-          });
+          document.querySelectorAll("#viewBar .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.v === "list"));
         }
         render();
       };
@@ -1546,11 +1648,11 @@
 
     function updateSortButtons() {
       const arrow = state.sortMode === "desc" ? "↓" : (state.sortMode === "asc" ? "↑" : "⚖️");
-      const modeNames = state.sortField === "rsi"
-        ? { desc: "En Yuksek RSI", asc: "En Dusuk RSI (Dip)", mid: "Dengeli RSI (50)" }
+      const modeNames = state.sortField === "sc"
+        ? { desc: "En Guclu Boga (A+)", asc: "En Sert Ayi", mid: "Dengeli (0)" }
         : { desc: "Yukselen", asc: "Dusen", mid: "En Dengeli" };
       document.getElementById("sortModeLbl").textContent = modeNames[state.sortMode];
-      const labels = { c24: "24S", c1w: "1H", c1m: "1A", c3m: "3A", rsi: "RSI" };
+      const labels = { c24: "1G", c1w: "1H", c1m: "1A", c3m: "3A", c6m: "6A", c12m: "12A", sc: "APEX" };
       document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
         const s = btn.dataset.s;
         if (s === state.sortField) {
@@ -1570,7 +1672,7 @@
           state.sortMode = state.sortMode === "desc" ? "asc" : (state.sortMode === "asc" ? "mid" : "desc");
         } else {
           state.sortField = s;
-          state.sortMode = s === "rsi" ? "asc" : "desc";
+          state.sortMode = "desc";
         }
         updateSortButtons();
         render();
@@ -1595,9 +1697,7 @@
       const icon = document.getElementById("refreshIcon");
       icon.classList.add("spin");
       await Promise.all([fetchYahooJson(), fetchBinanceLive()]);
-      if (state.market === "CRYPTO" || state.market === "FAV") {
-        await fetchCryptoWalls(true);
-      }
+      if (state.market === "CRYPTO" || state.market === "FAV") await fetchCryptoWalls(true);
       updateHeaderStatus();
       render();
       setTimeout(() => icon.classList.remove("spin"), 450);
@@ -1607,7 +1707,7 @@
 
     // Baslangic
     refreshAll();
-    setInterval(fetchBinanceLive, 30000);
+    setInterval(fetchBinanceLive, 45000);
     setInterval(async () => {
       await fetchYahooJson();
       updateHeaderStatus();
