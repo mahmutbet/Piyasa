@@ -3,6 +3,7 @@
 GlobalPiyasa - Kurumsal Masa APEX PRO [v7.0] Veri & Karar Motoru
 RSI/EMA yok: Yapısal Havuzlar + Akıllı Flip + FRVP (VAH/VAL/POC/nPOC)
 + Welford VWAP (±1σ-2σ) + A+ OB/Breaker + CLV Akış/VCP + Evrensel RS + CVaR
++ Periyot Bazlı LTF/CLV Alım-Satış Baskısı (1G / 1H / 1A / 3A / 6A / 12A)
 """
 
 import json
@@ -165,8 +166,7 @@ ASSETS = [
     ("EXS1.DE", "EXS1", "iShares Core DAX ETF", "Almanya DAX", "ETF", "€", "XETR:EXS1"),
     ("SXRV.DE", "SXRV", "iShares NASDAQ 100 EU", "Avrupa / Nasdaq", "ETF", "€", "XETR:SXRV"),
     ("SXR8.DE", "SXR8", "iShares Core S&P 500 EU", "Avrupa / S&P500", "ETF", "€", "XETR:SXR8"),
-
-    # ==================== BIST 100 (TURKIYE - 95 HISSE) ====================
+        # ==================== BIST 100 (TURKIYE - 95 HISSE) ====================
     ("THYAO.IS", "THYAO", "Turk Hava Yollari", "Havacilik", "BIST", "₺", "BIST:THYAO"),
     ("ASELS.IS", "ASELS", "Aselsan", "Savunma", "BIST", "₺", "BIST:ASELS"),
     ("GARAN.IS", "GARAN", "Garanti BBVA", "Bankacilik", "BIST", "₺", "BIST:GARAN"),
@@ -400,11 +400,7 @@ ASSETS = [
     ("CSL.AX", "CSL", "CSL Limited", "Biyoteknoloji", "ASIA", "A$", "ASX:CSL"),
     ("MQG.AX", "MACQUARIE", "Macquarie Group", "Finans", "ASIA", "A$", "ASX:MQG"),
     ("RIO.AX", "RIO.AX", "Rio Tinto (ASX)", "Madencilik", "ASIA", "A$", "ASX:RIO"),
-]
-# === PARCA 1 SONU ===
-# === PARCA 2 BASLANGICI: APEX PRO v7.0 MOTORU ===
-
-
+] 
 def calc_pct(series: pd.Series, days: int) -> float:
     """Son kapanisa gore belirtilen gun sayisi kadar gerideki fiyattan yuzde degisim."""
     if series is None or len(series) < 2:
@@ -423,7 +419,7 @@ def calc_pct(series: pd.Series, days: int) -> float:
     return round(((last_val - prev_val) / prev_val) * 100.0, 2)
 
 
-def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool) -> pd.DataFrame | None:
+def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 5) -> pd.DataFrame | None:
     if df is None or df.empty:
         return None
     try:
@@ -444,9 +440,87 @@ def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool) -> pd.DataFrame 
         sub = sub.dropna(subset=["Close"]).sort_index()
         if getattr(sub.index, "tz", None) is not None:
             sub.index = sub.index.tz_localize(None)
-        return sub if len(sub) >= 5 else None
+        return sub if len(sub) >= min_rows else None
     except Exception:
         return None
+
+
+def calc_clv_buy_pct(h: np.ndarray, l: np.ndarray, c: np.ndarray, o: np.ndarray, v: np.ndarray) -> int | None:
+    """Dolar/hacim agirlikli kurumsal CLV alim yuzdesi (0-100)."""
+    if len(c) == 0:
+        return None
+    vol = np.where(np.isfinite(v) & (v > 0), v, 0.0)
+    if float(np.sum(vol)) <= 0.0:
+        return None
+    rng = np.maximum(h - l, 1e-9)
+    clv = np.where(h > l, np.clip((c - l) / rng, 0.0, 1.0), np.where(c > o, 1.0, np.where(c < o, 0.0, 0.5)))
+    hlc3 = np.maximum((h + l + c) / 3.0, 1e-9)
+    flow = vol * hlc3
+    tot = float(np.sum(flow))
+    if tot <= 0.0:
+        return None
+    buy = float(np.sum(flow * clv))
+    return int(max(0, min(100, round((buy / tot) * 100.0))))
+
+
+def calc_period_buy_sell(sub: pd.DataFrame, sub_intra: pd.DataFrame | None, price_scale: float, market: str):
+    """1G, 1H, 1A, 3A, 6A, 12A icin gercek hacim tabanli Alim/Satis yuzdeleri."""
+    if market == "FX" or sub is None or "Volume" not in sub.columns:
+        return None, "none"
+
+    c = sub["Close"].values.astype(float) * price_scale
+    o = (sub["Open"].values.astype(float) if "Open" in sub.columns else sub["Close"].values.astype(float)) * price_scale
+    h = (sub["High"].values.astype(float) if "High" in sub.columns else sub["Close"].values.astype(float)) * price_scale
+    l = (sub["Low"].values.astype(float) if "Low" in sub.columns else sub["Close"].values.astype(float)) * price_scale
+    v = sub["Volume"].fillna(0.0).values.astype(float)
+    dates = sub.index
+
+    if float(np.count_nonzero(v[-20:])) < 10 or float(np.sum(v[-20:])) <= 0:
+        return None, "none"
+
+    bs = {}
+    used_ltf = False
+
+    # 1G ve 1H icin once 60dk LTF verisi dene (TradingView LTF hassasiyeti)
+    if sub_intra is not None and "Volume" in sub_intra.columns and len(sub_intra) >= 2:
+        ic = sub_intra["Close"].values.astype(float) * price_scale
+        io = (sub_intra["Open"].values.astype(float) if "Open" in sub_intra.columns else sub_intra["Close"].values.astype(float)) * price_scale
+        ih = (sub_intra["High"].values.astype(float) if "High" in sub_intra.columns else sub_intra["Close"].values.astype(float)) * price_scale
+        il = (sub_intra["Low"].values.astype(float) if "Low" in sub_intra.columns else sub_intra["Close"].values.astype(float)) * price_scale
+        iv = sub_intra["Volume"].fillna(0.0).values.astype(float)
+
+        last_day = sub_intra.index[-1].date()
+        day_mask = np.array([dt.date() == last_day for dt in sub_intra.index])
+        if int(np.sum(day_mask)) >= 2:
+            b1d = calc_clv_buy_pct(ih[day_mask], il[day_mask], ic[day_mask], io[day_mask], iv[day_mask])
+            if b1d is not None:
+                bs["c24"] = b1d
+                used_ltf = True
+
+        if len(ic) >= 5:
+            b1w = calc_clv_buy_pct(ih, il, ic, io, iv)
+            if b1w is not None:
+                bs["c1w"] = b1w
+
+    # 1G yedek (gunluk son hacimli bar)
+    if "c24" not in bs:
+        idx = len(c) - 1
+        if v[idx] <= 0 and idx >= 1 and v[idx - 1] > 0:
+            idx = idx - 1
+        bs["c24"] = calc_clv_buy_pct(h[idx:idx + 1], l[idx:idx + 1], c[idx:idx + 1], o[idx:idx + 1], v[idx:idx + 1])
+
+    # 1H (yedek), 1A, 3A, 6A, 12A gunluk pencereler
+    last_dt = dates[-1]
+    for key, days in (("c1w", 7), ("c1m", 30), ("c3m", 90), ("c6m", 180), ("c12m", 365)):
+        if key in bs:
+            continue
+        mask = dates > (last_dt - pd.Timedelta(days=days))
+        if int(np.sum(mask)) == 0:
+            mask = np.zeros(len(dates), dtype=bool)
+            mask[-1] = True
+        bs[key] = calc_clv_buy_pct(h[mask], l[mask], c[mask], o[mask], v[mask])
+
+    return bs, ("ltf" if used_ltf else "clv")
 
 
 def calc_frvp(h, l, c, o, v, has_vol: bool, rows: int = 100, va_pct: float = 0.70):
@@ -781,10 +855,9 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
     bulls = sorted([x for x in obs if x["d"] == 1], key=lambda z: z["sc"], reverse=True)[:3]
     bears = sorted([x for x in obs if x["d"] == -1], key=lambda z: z["sc"], reverse=True)[:3]
     return bulls + bears
-
-
-def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: str,
-                 bench_series: pd.Series | None, bench_lbl: str) -> dict:
+                      def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: str,
+                 bench_series: pd.Series | None, bench_lbl: str,
+                 sub_intra: pd.DataFrame | None = None) -> dict:
     """Kurumsal Masa APEX PRO [v7.0] Tam Analiz & Cift Modlu Karar Motoru."""
     c = (sub["Close"].values.astype(float)) * price_scale
     o = (sub["Open"].values.astype(float) if "Open" in sub.columns else sub["Close"].values.astype(float)) * price_scale
@@ -822,6 +895,9 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
     dn_20 = pd.Series(bar_dn_v).rolling(20, min_periods=5).sum()
     ud_ratio = float(up_20.iloc[-1] / dn_20.iloc[-1]) if (has_vol and dn_20.iloc[-1] > 0) else (2.0 if (has_vol and up_20.iloc[-1] > 0) else 1.0)
     delta_20_s = ((up_20 - dn_20) / (up_20 + dn_20).replace(0, np.nan) * 100.0).fillna(0.0).values
+
+    # Periyot bazli Alim/Satis oranlari (60dk LTF + Gunluk CLV)
+    bs_ratios, bs_type = calc_period_buy_sell(sub, sub_intra, price_scale, market)
 
     # ATR 14 & VCP
     prev_c_arr = np.roll(c, 1)
@@ -905,7 +981,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
 
     for tf in ("12A", "6A", "3A", "1A"):
         cs, ce, ps, pe = bounds[tf]
-        # Donem acilisi
         co = float(o[cs])
         curr_opens[tf] = co
         opn_cnt += 1
@@ -916,7 +991,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
             opn_sum -= 1
         all_levels.append((co, f"{tf} Ac.", tf in ("12A", "6A", "3A")))
 
-        # Guncel FRVP
         poc, vah, val, dlt, ilvn, psh = calc_frvp(h[cs:ce + 1], l[cs:ce + 1], c[cs:ce + 1], o[cs:ce + 1], v[cs:ce + 1], has_vol, rows=90)
         is_touch = abs(close - poc) <= max(touch_tol, poc * 0.003) or (low <= poc <= high)
         if not is_touch:
@@ -939,7 +1013,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
         if tf == "3A":
             anc_vah, anc_val, anc_delta, anc_lvn, anc_psh = vah, val, dlt, ilvn, psh
 
-        # Onceki Donem FRVP (Sabit nPOC / VAH / VAL) & Yapisal Likidite Havuzlari + Akilli Flip
         if ps is not None and pe is not None and pe >= ps + 2:
             ppoc, pvah, pval, _, _, _ = calc_frvp(h[ps:pe + 1], l[ps:pe + 1], c[ps:pe + 1], o[ps:pe + 1], v[ps:pe + 1], has_vol, rows=90)
             if tf == "12A":
@@ -949,7 +1022,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
             anchor_ob_lvls.append((pval, f"{tf} O.VAL", 1))
             anchor_ob_lvls.append((pvah, f"{tf} O.VAH", -1))
 
-            # Bakir nPOC kontrolu
             cur_seg_h, cur_seg_l = h[cs:], l[cs:]
             if len(cur_seg_h) >= 2:
                 touched_prev = bool(np.any((cur_seg_l[:-1] <= ppoc) & (cur_seg_h[:-1] >= ppoc)))
@@ -959,7 +1031,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                     else:
                         all_levels.append((ppoc, f"O.{tf} POC", True))
 
-            # Onceki Donem Yapisal Havuzlar (Ust Fitil / Orta / Alt Fitil + Akilli Flip)
             po, pc = float(o[ps]), float(c[pe])
             ph, pl_ = float(np.max(h[ps:pe + 1])), float(np.min(l[ps:pe + 1]))
             bt, bb = max(po, pc), min(po, pc)
@@ -1016,7 +1087,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                 rs_new_high = (r_hi > 0) and (float(ratio.iloc[-1]) >= r_hi * 0.995)
                 rs_early_bo = rs_new_high and (p_hi > 0) and (close < p_hi * 0.985)
 
-            # Benchmark 3A / 1A acilislari
             b_last = float(b_aligned.iloc[-1])
             b_3m_s = b_aligned[b_aligned.index >= dates[bounds["3A"][0]]]
             b_1m_s = b_aligned[b_aligned.index >= dates[bounds["1A"][0]]]
@@ -1026,7 +1096,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                 bench_bull = (b_last >= b_o3) and (b_last >= b_o1)
                 bench_bear = (b_last < b_o3) and (b_last < b_o1)
 
-            # Asimetrik Beta (60 bar)
             if not is_fx and len(b_aligned) >= 35:
                 br_s = b_aligned.pct_change().iloc[-60:].values * 100.0
                 ar_s = a_aligned.pct_change().iloc[-60:].values * 100.0
@@ -1209,7 +1278,6 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
         elif lk < close * 0.999 and (n_sup_e is None or lk > n_sup_e):
             n_sup_e, n_sup_s, n_sup_nm = lk, lk, lnm
 
-    # VWAP ±2σ SFP ek kontrolu
     if lower_b2[-1] > 0 and low < lower_b2[-1] and close > lower_b2[-1]:
         b_sfp = True
     if upper_b2[-1] > 0 and high > upper_b2[-1] and close < upper_b2[-1]:
@@ -1370,6 +1438,8 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
         "rnm": t_res_nm or "Acik Alan",
         "sp_v": sp_v, "sp_a": sp_a, "sp_g": sp_g, "sp_r": sp_r, "sp_s": sp_s, "sp_b": sp_b,
         "lv_v": lv_v, "lv_a": lv_a, "lv_g": lv_g, "lv_r": lv_r, "lv_s": lv_s, "lv_b": lv_b,
+        "bs": bs_ratios,
+        "bs_t": bs_type,
     }
 
 
@@ -1448,7 +1518,26 @@ def main():
             print(f"Indirme hatasi (Grup {i // chunk_size + 1}): {e}")
             continue
 
+        # 1G ve 1H yuksek hassasiyetli LTF (60dk) alim/satis hacim verisi (FX haric)
+        df_intra = None
+        non_fx_chunk = [t for t in chunk if meta_map[t][4] != "FX"]
+        if non_fx_chunk:
+            try:
+                df_intra = yf.download(
+                    tickers=non_fx_chunk,
+                    period="5d",
+                    interval="60m",
+                    group_by="ticker",
+                    auto_adjust=True,
+                    threads=True,
+                    progress=False,
+                )
+            except Exception as e:
+                print(f"60dk LTF uyarisi (Grup {i // chunk_size + 1}, gunluk CLV kullanilacak): {e}")
+                df_intra = None
+
         single = len(chunk) == 1
+        single_intra = len(non_fx_chunk) == 1
         for ysym in chunk:
             sub = extract_sub_df(df, ysym, single)
             if sub is None:
@@ -1466,13 +1555,14 @@ def main():
 
             bm_sym, bm_lbl = BENCHMARK_MAP.get(market, ("SPY", "SPY"))
             bm_series = None if ysym == bm_sym else benchmarks.get(bm_sym)
+            sub_intra = extract_sub_df(df_intra, ysym, single_intra, min_rows=2) if (df_intra is not None and market != "FX") else None
 
             try:
-                apex = run_apex_pro(sub, price_scale, decimals, market, bm_series, bm_lbl)
+                apex = run_apex_pro(sub, price_scale, decimals, market, bm_series, bm_lbl, sub_intra=sub_intra)
             except Exception as e:
                 print(f"APEX analiz uyarisi ({disp_sym}): {e}")
                 apex = {"sc": 0, "fg": 1, "sp_v": "DENGE 0·B", "sp_a": "⚖ DENGE·BEKLE", "sp_g": "neu",
-                        "lv_v": "DENGE 0·B", "lv_a": "⚖ DENGE·BEKLE", "lv_g": "neu"}
+                        "lv_v": "DENGE 0·B", "lv_a": "⚖ DENGE·BEKLE", "lv_g": "neu", "bs": None, "bs_t": "none"}
 
             item = {
                 "s": disp_sym,
