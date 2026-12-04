@@ -261,16 +261,77 @@
     .p-lbl { font-size: 8.5px; color: var(--muted); display: block; font-weight: 700; }
     .p-val { font-size: 9.5px; font-weight: 700; }
 
+    /* Alim / Satis Oran Bari */
+    .bs-wrap { margin-top: 6px; }
+    .bs-bar {
+      position: relative;
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .bs-fill {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      gap: 2px;
+    }
+    .bs-buy {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #34d399);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .bs-sell {
+      height: 100%;
+      background: linear-gradient(90deg, #e11d48, #ef4444);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .bs-labels {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    .bs-lbl-l { color: #052e16; text-shadow: 0 0 6px rgba(52,211,153,0.45); }
+    .bs-lbl-r { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+    .bs-bar.bs-low-buy .bs-lbl-l { color: #f8fafc; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+    .bs-bar.bs-low-sell .bs-lbl-r { color: #052e16; text-shadow: 0 0 6px rgba(52,211,153,0.45); }
+    .bs-empty {
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.75);
+      border: 1px dashed rgba(255,255,255,0.08);
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     /* APEX PRO Mini-Kokpit */
     .card-apex {
-      margin-top: 8px; padding-top: 8px;
-      border-top: 1px dashed rgba(255,255,255,0.08);
-      display: flex; flex-direction: column; gap: 6px;
+      margin-top: 6px; padding-top: 0;
+      border-top: none;
+      display: flex; flex-direction: column; gap: 5px;
     }
     .apex-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .act-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 7px;
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 800; padding: 2.5px 7px; border-radius: 6px;
     }
     .act-bull { background: rgba(34,197,94,0.17); color: #4ade80; border: 1px solid rgba(34,197,94,0.34); }
     .act-bear { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.34); }
@@ -278,7 +339,7 @@
     .act-neu  { background: var(--bg-elev); color: #cbd5e1; border: 1px solid var(--border); }
 
     .verd-pill {
-      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px;
+      font-size: 9.5px; font-weight: 800; padding: 2.5px 6px; border-radius: 5px;
       font-variant-numeric: tabular-nums;
     }
     .v-bull { background: var(--green-soft); color: #34d399; }
@@ -648,10 +709,7 @@
       if (v < -0.001) return "neg";
       return "neu";
     }
-    // === PARCA 1 SONU ===
-    // === PARCA 2 BASLANGICI: APEX PRO v7.0 JS MOTORU & ARAYUZ ===
-
-    function getModeData(a) {
+        function getModeData(a) {
       const isLev = state.tradeMode === "lev";
       return {
         verd: isLev ? (a.lv_v || "DENGE") : (a.sp_v || "DENGE"),
@@ -1009,7 +1067,7 @@
       let vaMig = 0;
       if (ancVah && ancVal && pancVah && pancVal) {
         if (ancVal > pancVah || (ancVah > pancVah && ancVal > pancVal && close > pancVah)) vaMig = 1;
-        else if (ancVah < pancVal || (ancVal < pancVal && ancVah < pancVah && close < pancVal)) vaMig = -1;
+        else if (ancVah < pancVal || (ancVal < pancVal && ancVah < pancVal && close < pancVal)) vaMig = -1;
       }
       const lvnIc = (ancLvn ? "🕳" : "") + (vaMig === 1 ? "↗" : (vaMig === -1 ? "↘" : ""));
       let vaS = "VA·D" + lvnIc, vaPts = 0;
@@ -1203,8 +1261,7 @@
         state.wallsLoading = false;
       }
     }
-
-    // ==================== VERI CEKME ====================
+        // ==================== VERI CEKME ====================
     async function fetchYahooJson() {
       try {
         const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
@@ -1294,11 +1351,33 @@
         const old = parseFloat(kl[idx][4]);
         return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
       };
+      const calcTakerBuyPct = (days) => {
+        const slice = kl.slice(-Math.min(kl.length, days));
+        let totQ = 0, buyQ = 0, totB = 0, buyB = 0;
+        for (const k of slice) {
+          totB += parseFloat(k[5]) || 0;
+          totQ += parseFloat(k[7]) || 0;
+          buyB += parseFloat(k[9]) || 0;
+          buyQ += parseFloat(k[10]) || 0;
+        }
+        if (totQ > 0) return Math.max(0, Math.min(100, Math.round((buyQ / totQ) * 100)));
+        if (totB > 0) return Math.max(0, Math.min(100, Math.round((buyB / totB) * 100)));
+        return null;
+      };
       target.c1w  = calc(7);
       target.c1m  = calc(30);
       target.c3m  = calc(90);
       target.c6m  = calc(180);
       target.c12m = calc(365);
+      target.bs = {
+        c24:  calcTakerBuyPct(1),
+        c1w:  calcTakerBuyPct(7),
+        c1m:  calcTakerBuyPct(30),
+        c3m:  calcTakerBuyPct(90),
+        c6m:  calcTakerBuyPct(180),
+        c12m: calcTakerBuyPct(365)
+      };
+      target.bs_t = "taker";
       Object.assign(target, calcCryptoApex(kl, btcMap, target.s));
     }
 
@@ -1444,6 +1523,40 @@
       `;
     }
 
+    function buySellBarHtml(a) {
+      const pKey = state.period;
+      const buyRaw = a.bs ? a.bs[pKey] : null;
+      if (buyRaw === null || buyRaw === undefined || isNaN(buyRaw)) {
+        if (a.m === "FX") {
+          return `<div class="bs-wrap"><div class="bs-empty">Merkezi hacim akışı yok (FX)</div></div>`;
+        }
+        return "";
+      }
+      const buy = Math.max(0, Math.min(100, Math.round(Number(buyRaw))));
+      const sell = 100 - buy;
+      const lowCls = buy < 24 ? "bs-low-buy" : (sell < 24 ? "bs-low-sell" : "");
+      const srcTxt = a.bs_t === "taker"
+        ? "Binance Gerçek Taker Emir Akışı"
+        : (a.bs_t === "ltf" && (pKey === "c24" || pKey === "c1w")
+            ? "60dk LTF CLV Hacim Baskısı"
+            : "CLV Hacim Baskısı");
+      const tip = `${PERIOD_LABELS[pKey] || pKey} • ${srcTxt}: Alım %${buy} / Satış %${sell}`;
+      return `
+        <div class="bs-wrap" title="${tip}">
+          <div class="bs-bar ${lowCls}">
+            <div class="bs-fill">
+              ${buy > 0 ? `<div class="bs-buy" style="width:${buy}%"></div>` : ""}
+              ${sell > 0 ? `<div class="bs-sell" style="width:${sell}%"></div>` : ""}
+            </div>
+            <div class="bs-labels">
+              <span class="bs-lbl-l">ALIM %${buy}</span>
+              <span class="bs-lbl-r">%${sell} SATIŞ</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function cardHtml(a) {
       const isFav = state.favs.includes(a.s);
       const val = Number(a[state.period] || 0);
@@ -1487,6 +1600,7 @@
           </div>
           <div class="perf-wrap">
             <div class="perf-strip-6">${stripHtml}</div>
+            ${buySellBarHtml(a)}
           </div>
           ${apexStripHtml(a)}
         </article>
