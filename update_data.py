@@ -855,7 +855,7 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
     bulls = sorted([x for x in obs if x["d"] == 1], key=lambda z: z["sc"], reverse=True)[:3]
     bears = sorted([x for x in obs if x["d"] == -1], key=lambda z: z["sc"], reverse=True)[:3]
     return bulls + bears
-                      def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: str,
+def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: str,
                  bench_series: pd.Series | None, bench_lbl: str,
                  sub_intra: pd.DataFrame | None = None) -> dict:
     """Kurumsal Masa APEX PRO [v7.0] Tam Analiz & Cift Modlu Karar Motoru."""
