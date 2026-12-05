@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GlobalPiyasa" />
   <meta name="theme-color" content="#0b101b" />
-  <title>GlobalPiyasa APEX PRO</title>
+  <title>GlobalPiyasa APEX PRO v7.1</title>
 
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
   <link id="favicon-link" rel="icon" type="image/png" href="" />
@@ -423,12 +423,12 @@
         <div class="brand-text">
           <div class="brand-row">
             <span class="brand-title">GlobalPiyasa</span>
-            <span class="apex-tag">APEX v7</span>
+            <span class="apex-tag">APEX v7.1</span>
             <span id="statusBadge" class="status-pill status-wait">
               <span class="dot"></span><span id="statusText">YUKLENIYOR</span>
             </span>
           </div>
-          <div id="subInfo" class="brand-sub">APEX PRO v7.0 • Yahoo + Binance</div>
+          <div id="subInfo" class="brand-sub">APEX PRO v7.1 • Yahoo + Binance</div>
         </div>
       </div>
 
@@ -652,6 +652,8 @@
       yahooUpdatedHM: "",
       yahooUpdatedFull: "",
       cryptoUpdatedHM: "",
+      klinesLoadedAt: 0,
+      klinesLoading: false,
       wallsLoadedAt: 0,
       wallsLoading: false
     };
@@ -709,7 +711,8 @@
       if (v < -0.001) return "neg";
       return "neu";
     }
-        function getModeData(a) {
+
+    function getModeData(a) {
       const isLev = state.tradeMode === "lev";
       return {
         verd: isLev ? (a.lv_v || "DENGE") : (a.sp_v || "DENGE"),
@@ -720,13 +723,12 @@
         boyut: isLev ? (a.lv_b || "-") : (a.sp_b || "-")
       };
     }
-
-    // ==================== KRIPTO APEX PRO v7.0 MOTORU ====================
-    function jsFrvp(h, l, c, o, v, sIdx, eIdx, rows = 60) {
+        // ==================== KRIPTO APEX PRO v7.1 YARDIMCI MOTORLAR ====================
+    function jsFrvp(h, l, c, o, v, sIdx, eIdx, rows = 60, calcShift = false) {
       const len = eIdx - sIdx + 1;
       if (len < 2) {
         const p = c[eIdx] || 0;
-        return { poc: p, vah: p, val: p, delta: 0, lvn: false };
+        return { poc: p, vah: p, val: p, delta: 0, lvn: false, pShift: 0 };
       }
       let pHi = -Infinity, pLo = Infinity;
       for (let i = sIdx; i <= eIdx; i++) {
@@ -734,7 +736,7 @@
         if (l[i] < pLo) pLo = l[i];
       }
       const span = pHi - pLo;
-      if (span <= 1e-12) return { poc: pLo, vah: pHi, val: pLo, delta: 0, lvn: false };
+      if (span <= 1e-12) return { poc: pLo, vah: pHi, val: pLo, delta: 0, lvn: false, pShift: 0 };
       const rh = span / rows;
       const uv = new Float64Array(rows);
       const dv = new Float64Array(rows);
@@ -761,7 +763,7 @@
         }
         totV += ev; sumU += ev * uf; sumD += ev * df;
       }
-      if (totV <= 0) return { poc: (pHi + pLo) * 0.5, vah: pHi, val: pLo, delta: 0, lvn: false };
+      if (totV <= 0) return { poc: (pHi + pLo) * 0.5, vah: pHi, val: pLo, delta: 0, lvn: false, pShift: 0 };
 
       let pocI = 0, maxRv = -1;
       for (let r = 0; r < rows; r++) {
@@ -786,18 +788,27 @@
           if (acc < targ && li - 1 >= 0) { li--; acc += d2; }
         }
       }
+      const pocP = pLo + (pocI + 0.5) * rh;
       const cr = Math.max(0, Math.min(rows - 1, Math.floor((c[eIdx] - pLo) / rh)));
       let lvSum = 0, lvCnt = 0;
       for (let r = Math.max(0, cr - 1); r <= Math.min(rows - 1, cr + 1); r++) {
         lvSum += uv[r] + dv[r]; lvCnt++;
       }
       const avgRv = totV / rows;
+      let pShift = 0;
+      if (calcShift && len >= 12) {
+        const cutE = sIdx + Math.max(3, Math.floor(len * 0.70)) - 1;
+        const ef = jsFrvp(h, l, c, o, v, sIdx, cutE, rows, false);
+        const diffR = (pocP - ef.poc) / rh;
+        pShift = diffR >= 2 ? 1 : (diffR <= -2 ? -1 : 0);
+      }
       return {
-        poc: pLo + (pocI + 0.5) * rh,
+        poc: pocP,
         vah: pLo + (ui + 1) * rh,
         val: pLo + li * rh,
         delta: ((sumU - sumD) / totV) * 100,
-        lvn: lvCnt > 0 && (lvSum / lvCnt) > 0 && (lvSum / lvCnt) <= avgRv * 0.45
+        lvn: lvCnt > 0 && (lvSum / lvCnt) > 0 && (lvSum / lvCnt) <= avgRv * 0.45,
+        pShift
       };
     }
 
@@ -819,7 +830,180 @@
       return { means, stds };
     }
 
-    function calcCryptoApex(kl, btcMap, sym) {
+    function jsScanApexObs(h, l, c, o, v, clvArr, atr, volSma, anchorLevels, vwLb1, vwUb1, vwLb2, vwUb2, vwStart, pools, minScore = 6) {
+      const n = c.length;
+      if (n < 25) return [];
+      const close = c[n - 1], obs = [], scanStart = Math.max(21, n - 150);
+
+      const inPool = (ct, cb, d) => {
+        for (const pl of pools) {
+          if (pl.d === d || pl.d === 0) {
+            const pad = (pl.t - pl.b) * 0.15 + cb * 0.004;
+            if (cb <= pl.t + pad && ct >= pl.b - pad) return true;
+          }
+        }
+        return false;
+      };
+      const isMit50 = (idx, ct, cb, isBull) => {
+        if (idx + 2 >= n) return false;
+        const mid = (ct + cb) * 0.5;
+        let left = isBull ? (c[idx + 1] > ct) : (c[idx + 1] < cb);
+        for (let m = idx + 2; m < n; m++) {
+          if (isBull) { if (l[m] > ct) left = true; else if (left && l[m] <= mid) return true; }
+          else { if (h[m] < cb) left = true; else if (left && h[m] >= mid) return true; }
+        }
+        return false;
+      };
+      const rangeMax = (arr, s, e) => { let mx = -Infinity; for (let i = s; i < e; i++) if (arr[i] > mx) mx = arr[i]; return mx; };
+      const rangeMin = (arr, s, e) => { let mn = Infinity; for (let i = s; i < e; i++) if (arr[i] < mn) mn = arr[i]; return mn; };
+
+      for (const { lvl, nm: lNm, kd: lKd } of anchorLevels) {
+        if (!lvl || lvl <= 0) continue;
+        let bestB = null, bestBSc = -1, bestS = null, bestSSc = -1;
+        let bestBk = null, bestBkSc = -1, bestSbk = null, bestSbkSc = -1;
+
+        for (let idx = scanStart; idx < n - 1; idx++) {
+          const rI = Math.max(h[idx] - l[idx], 1e-9), atrI = atr[idx] > 0 ? atr[idx] : rI;
+          const pSh8 = rangeMax(h, idx - 8, idx), pSl8 = rangeMin(l, idx - 8, idx);
+          const pSh20 = rangeMax(h, idx - 20, idx), pSl20 = rangeMin(l, idx - 20, idx);
+          const pkV = Math.max(v[idx], v[idx + 1]);
+          const isRv = volSma[idx] > 0 && pkV >= volSma[idx] * 1.40;
+          const minAfter = rangeMin(c, idx + 1, n), maxAfter = rangeMax(c, idx + 1, n);
+
+          if (lKd === 1) {
+            const isOpp = c[idx] <= o[idx] || (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35;
+            const imp1 = c[idx + 1] > o[idx + 1] && c[idx + 1] > Math.max(o[idx], c[idx]) && clvArr[idx + 1] >= 0.58;
+            const imp2 = idx + 2 < n && c[idx + 2] > o[idx + 2] && c[idx + 2] > h[idx] && l[idx + 1] >= l[idx] && clvArr[idx + 2] >= 0.62;
+            const nearV = (l[idx] <= lvl && h[idx] >= lvl * 0.970) || c[idx] <= lvl;
+            if (isOpp && (imp1 || imp2) && nearV) {
+              const cb = l[idx];
+              let ct = c[idx] <= o[idx] ? o[idx] : Math.max(o[idx], c[idx]);
+              if (ct <= cb) ct = h[idx];
+              if ((ct - cb) > atrI * 1.6 && (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35) ct = Math.min(ct, cb + rI * 0.55);
+              const isBr = minAfter < cb, ip = inPool(ct, cb, 1);
+              const sw = (l[idx] < pSl20 && (c[idx] > pSl20 || c[idx + 1] > pSl20)) || (l[idx] < lvl * 0.9985 && (c[idx] > lvl || c[idx + 1] > lvl) && (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.28);
+              const ms = rangeMax(h, idx + 1, Math.min(n, idx + 6)) > pSh8;
+              const dp = (idx + 2 < n && l[idx + 2] > h[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] > h[idx]);
+              const sc = Math.min(10, 2 + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0));
+              if (!isBr && sc >= minScore && !isMit50(idx, ct, cb, true) && sc > bestBSc) {
+                bestBSc = sc;
+                bestB = { idx, t: ct, b: cb, d: 1, nm: `${lNm} Alim OB`, sc, prio: ip ? 3 : 2, sfp: (sw && n - 1 - idx <= 2) ? 1 : 0, brk: false, levOnly: false };
+              } else if (isBr && (ms || isRv) && sc >= minScore && sc > bestSbkSc) {
+                let brPos = -1;
+                for (let k = idx + 1; k < n; k++) if (c[k] < cb) { brPos = k; break; }
+                let reBr = false;
+                if (brPos >= 0) for (let k = brPos + 1; k < n; k++) if (c[k] > ct) { reBr = true; break; }
+                if (!reBr) {
+                  bestSbkSc = sc;
+                  bestSbk = { idx, t: ct, b: cb, d: -1, nm: `${lNm} Satis Brk`, sc, prio: 2, sfp: 0, brk: true, levOnly: true };
+                }
+              }
+            }
+          }
+          if (lKd === -1) {
+            const isOpp = c[idx] >= o[idx] || (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35;
+            const imp1 = c[idx + 1] < o[idx + 1] && c[idx + 1] < Math.min(o[idx], c[idx]) && clvArr[idx + 1] <= 0.42;
+            const imp2 = idx + 2 < n && c[idx + 2] < o[idx + 2] && c[idx + 2] < l[idx] && h[idx + 1] <= h[idx] && clvArr[idx + 2] <= 0.38;
+            const nearV = (h[idx] >= lvl && l[idx] <= lvl * 1.030) || c[idx] >= lvl;
+            if (isOpp && (imp1 || imp2) && nearV) {
+              const ct = h[idx];
+              let cb = c[idx] >= o[idx] ? o[idx] : Math.min(o[idx], c[idx]);
+              if (cb >= ct) cb = l[idx];
+              if ((ct - cb) > atrI * 1.6 && (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35) cb = Math.max(cb, ct - rI * 0.55);
+              const isBr = maxAfter > ct, ip = inPool(ct, cb, -1);
+              const sw = (h[idx] > pSh20 && (c[idx] < pSh20 || c[idx + 1] < pSh20)) || (h[idx] > lvl * 1.0015 && (c[idx] < lvl || c[idx + 1] < lvl) && (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.28);
+              const ms = rangeMin(l, idx + 1, Math.min(n, idx + 6)) < pSl8;
+              const dp = (idx + 2 < n && h[idx + 2] < l[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] < l[idx]);
+              const sc = Math.min(10, 2 + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0));
+              if (!isBr && sc >= minScore && !isMit50(idx, ct, cb, false) && sc > bestSSc) {
+                bestSSc = sc;
+                bestS = { idx, t: ct, b: cb, d: -1, nm: `${lNm} Arz OB`, sc, prio: ip ? 3 : 2, sfp: (sw && n - 1 - idx <= 2) ? -1 : 0, brk: false, levOnly: false };
+              } else if (isBr && (ms || isRv) && sc >= minScore && sc > bestBkSc) {
+                let brPos = -1;
+                for (let k = idx + 1; k < n; k++) if (c[k] > ct) { brPos = k; break; }
+                let reBr = false;
+                if (brPos >= 0) for (let k = brPos + 1; k < n; k++) if (c[k] < cb) { reBr = true; break; }
+                if (!reBr) {
+                  bestBkSc = sc;
+                  bestBk = { idx, t: ct, b: cb, d: 1, nm: `${lNm} Alim Brk`, sc, prio: 2, sfp: 0, brk: true, levOnly: false };
+                }
+              }
+            }
+          }
+        }
+        if (bestB) obs.push(bestB);
+        if (bestS) obs.push(bestS);
+        if (bestBk) obs.push(bestBk);
+        if (bestSbk) obs.push(bestSbk);
+      }
+
+      if (vwLb1.length >= 6) {
+        let vb = null, vbSc = -1, vs = null, vsSc = -1;
+        for (let k = 4; k < vwLb1.length - 1; k++) {
+          const idx = vwStart + k;
+          if (idx < 21 || idx >= n - 1) continue;
+          const rI = Math.max(h[idx] - l[idx], 1e-9), atrI = atr[idx] > 0 ? atr[idx] : rI;
+          const pSh8 = rangeMax(h, idx - 8, idx), pSl8 = rangeMin(l, idx - 8, idx);
+          const pSh20 = rangeMax(h, idx - 20, idx), pSl20 = rangeMin(l, idx - 20, idx);
+          const isRv = volSma[idx] > 0 && Math.max(v[idx], v[idx + 1]) >= volSma[idx] * 1.35;
+
+          if (l[idx] <= vwLb1[k]) {
+            const isOpp = c[idx] <= o[idx] || (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35;
+            const imp1 = c[idx + 1] > o[idx + 1] && c[idx + 1] > Math.max(o[idx], c[idx]) && clvArr[idx + 1] >= 0.58;
+            const imp2 = idx + 2 < n && c[idx + 2] > o[idx + 2] && c[idx + 2] > h[idx] && l[idx + 1] >= l[idx] && clvArr[idx + 2] >= 0.62;
+            if (isOpp && (imp1 || imp2)) {
+              const cb = l[idx];
+              let ct = c[idx] <= o[idx] ? o[idx] : Math.max(o[idx], c[idx]);
+              if (ct <= cb) ct = h[idx];
+              if ((ct - cb) > atrI * 1.6 && (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35) ct = Math.min(ct, cb + rI * 0.55);
+              if (rangeMin(c, idx + 1, n) >= cb && !isMit50(idx, ct, cb, true)) {
+                const at2 = l[idx] <= vwLb2[k] * 1.005, ip = inPool(ct, cb, 1);
+                const sw = (at2 && (c[idx] >= vwLb2[k] || c[idx + 1] > vwLb2[k])) || (l[idx] < vwLb1[k] && c[idx + 1] > vwLb1[k]) || (l[idx] < pSl20 && (c[idx] > pSl20 || c[idx + 1] > pSl20));
+                const ms = rangeMax(h, idx + 1, Math.min(n, idx + 6)) > pSh8;
+                const dp = (idx + 2 < n && l[idx + 2] > h[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] > h[idx]);
+                const sc = (at2 ? 2 : 1) + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0);
+                if (sc >= minScore && sc > vbSc) {
+                  vbSc = sc;
+                  vb = { idx, t: ct, b: cb, d: 1, nm: `3A ${at2 ? "-2σ" : "-1σ"} OB`, sc, prio: at2 ? 3 : 2, sfp: 0, brk: false, levOnly: false };
+                }
+              }
+            }
+          }
+          if (h[idx] >= vwUb1[k]) {
+            const isOpp = c[idx] >= o[idx] || (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35;
+            const imp1 = c[idx + 1] < o[idx + 1] && c[idx + 1] < Math.min(o[idx], c[idx]) && clvArr[idx + 1] <= 0.42;
+            const imp2 = idx + 2 < n && c[idx + 2] < o[idx + 2] && c[idx + 2] < l[idx] && h[idx + 1] <= h[idx] && clvArr[idx + 2] <= 0.38;
+            if (isOpp && (imp1 || imp2)) {
+              const ct = h[idx];
+              let cb = c[idx] >= o[idx] ? o[idx] : Math.min(o[idx], c[idx]);
+              if (cb >= ct) cb = l[idx];
+              if ((ct - cb) > atrI * 1.6 && (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35) cb = Math.max(cb, ct - rI * 0.55);
+              if (rangeMax(c, idx + 1, n) <= ct && !isMit50(idx, ct, cb, false)) {
+                const at2 = h[idx] >= vwUb2[k] * 0.995, ip = inPool(ct, cb, -1);
+                const sw = (at2 && (c[idx] <= vwUb2[k] || c[idx + 1] < vwUb2[k])) || (h[idx] > vwUb1[k] && c[idx + 1] < vwUb1[k]) || (h[idx] > pSh20 && (c[idx] < pSh20 || c[idx + 1] < pSh20));
+                const ms = rangeMin(l, idx + 1, Math.min(n, idx + 6)) < pSl8;
+                const dp = (idx + 2 < n && h[idx + 2] < l[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] < l[idx]);
+                const sc = (at2 ? 2 : 1) + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0);
+                if (sc >= minScore && sc > vsSc) {
+                  vsSc = sc;
+                  vs = { idx, t: ct, b: cb, d: -1, nm: `3A ${at2 ? "+2σ" : "+1σ"} OB`, sc, prio: at2 ? 3 : 2, sfp: 0, brk: false, levOnly: false };
+                }
+              }
+            }
+          }
+        }
+        if (vb) obs.push(vb);
+        if (vs) obs.push(vs);
+      }
+
+      const priVal = (z) => z.sc - Math.min(2.5, (Math.abs(((z.t + z.b) * 0.5) - close) / Math.max(close, 1e-6)) * 5.0);
+      const cmp = (a, b) => (priVal(b) - priVal(a)) || (b.idx - a.idx);
+      const bulls = obs.filter(x => x.d === 1).sort(cmp).slice(0, 3);
+      const bearsStd = obs.filter(x => x.d === -1 && !x.levOnly).sort(cmp).slice(0, 3);
+      const bearsSbk = obs.filter(x => x.d === -1 && x.levOnly).sort(cmp).slice(0, 2);
+      return bulls.concat(bearsStd, bearsSbk);
+    }
+        function calcCryptoApex(kl, btcMap, sym) {
       const n = kl.length;
       const ts = kl.map(x => Number(x[0]));
       const o  = kl.map(x => parseFloat(x[1]));
@@ -831,7 +1015,7 @@
       const close = c[n - 1], open_ = o[n - 1], high = h[n - 1], low = l[n - 1];
       const confirmC = n >= 2 ? c[n - 2] : close;
 
-      // Hacim, CLV, RVOL
+      // Hacim, CLV, RVOL & 20-Bar Delta Serisi
       const volSma = new Array(n).fill(0);
       for (let i = 0; i < n; i++) {
         const s = Math.max(0, i - 20), e = i > 0 ? i : 1;
@@ -843,23 +1027,29 @@
       const highRvol = rvol >= 1.5;
 
       const clvArr = new Array(n);
+      const barUpV = new Array(n), barDnV = new Array(n);
       for (let i = 0; i < n; i++) {
         const rng = h[i] - l[i];
         clvArr[i] = rng > 0 ? Math.max(0, Math.min(1, (c[i] - l[i]) / rng)) : (c[i] >= o[i] ? 1 : 0);
+        barUpV[i] = v[i] * clvArr[i];
+        barDnV[i] = v[i] * (1 - clvArr[i]);
       }
       const clv = clvArr[n - 1];
       const instAccum = highRvol && clv >= 0.65 && close >= open_;
       const instDist  = highRvol && clv <= 0.35 && close <= open_;
       const instAbsrb = highRvol && !instAccum && !instDist;
 
+      const delta20 = new Array(n).fill(0);
       let up20 = 0, dn20 = 0;
-      for (let i = Math.max(0, n - 20); i < n; i++) {
-        up20 += v[i] * clvArr[i];
-        dn20 += v[i] * (1 - clvArr[i]);
+      for (let i = 0; i < n; i++) {
+        up20 += barUpV[i]; dn20 += barDnV[i];
+        if (i >= 20) { up20 -= barUpV[i - 20]; dn20 -= barDnV[i - 20]; }
+        const tot20 = up20 + dn20;
+        delta20[i] = tot20 > 0 ? ((up20 - dn20) / tot20) * 100 : 0;
       }
-      const udRatio = dn20 > 0 ? up20 / dn20 : 2.0;
+      const udRatio = dn20 > 0 ? up20 / dn20 : (up20 > 0 ? 2.0 : 1.0);
 
-      // ATR 14 & VCP & Dagitim Gunleri
+      // ATR 14, VCP, Dagitim Gunleri, VDU & Pocket Pivot
       const tr = new Array(n).fill(0), atr = new Array(n).fill(0);
       for (let i = 0; i < n; i++) {
         tr[i] = i === 0 ? (h[i] - l[i]) : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
@@ -918,25 +1108,49 @@
         "1A":  boundOf(getKeys(d => d.getUTCFullYear() * 100 + d.getUTCMonth()))
       };
 
-      // Welford 3A & 12A VWAP
-      const vw3 = jsWelfordVwap(h, l, c, v, bds["3A"].cs);
-      const vwapVal = vw3.means[vw3.means.length - 1];
-      const stdev   = vw3.stds[vw3.stds.length - 1];
+      // Welford 3A VWAP (±1σ, ±2σ) & 12A VWAP
+      const s3m = bds["3A"].cs;
+      const vw3 = jsWelfordVwap(h, l, c, v, s3m);
+      const vwLen = vw3.means.length;
+      const vwapVal = vw3.means[vwLen - 1];
+      const stdev   = vw3.stds[vwLen - 1];
       const vwapZ   = stdev > 0 ? (close - vwapVal) / stdev : 0;
-      const vwPrev  = vw3.means[Math.max(0, vw3.means.length - 5)];
+      const vwPrev  = vw3.means[Math.max(0, vwLen - 5)];
       const vwSlp   = vwPrev > 0 ? ((vwapVal - vwPrev) / vwPrev) * 100 : 0;
-      const ub1 = vwapVal + stdev, lb1 = vwapVal - stdev;
-      const ub2 = vwapVal + 2 * stdev, lb2 = vwapVal - 2 * stdev;
+      const vwUb1 = vw3.means.map((m, i) => m + vw3.stds[i]);
+      const vwLb1 = vw3.means.map((m, i) => m - vw3.stds[i]);
+      const vwUb2 = vw3.means.map((m, i) => m + 2 * vw3.stds[i]);
+      const vwLb2 = vw3.means.map((m, i) => m - 2 * vw3.stds[i]);
+      const ub1 = vwUb1[vwLen - 1], lb1 = vwLb1[vwLen - 1];
+      const ub2 = vwUb2[vwLen - 1], lb2 = vwLb2[vwLen - 1];
 
       const vw12 = jsWelfordVwap(h, l, c, v, bds["12A"].cs);
       const vwap12 = vw12.means[vw12.means.length - 1];
       const v12Prev = vw12.means[Math.max(0, vw12.means.length - 11)];
 
-      // FRVP + Havuzlar + Akilli Flip
-      let pocBull = 0, pocBear = 0, pocNeu = 0, opnUp = 0, opnCnt = 0, opnSum = 0;
-      const allLevels = [], zones = [], currOpens = {};
+      // Gizli Balina 20-Bar CLV Delta Uyumsuzlugu
+      let deltaDivBull = false, deltaDivBear = false;
+      if (n >= 21) {
+        let loC = Infinity, loP = Infinity, dlC = Infinity, dlP = Infinity;
+        let hiC = -Infinity, hiP = -Infinity, dhC = -Infinity, dhP = -Infinity;
+        for (let i = n - 10; i < n; i++) {
+          if (l[i] < loC) loC = l[i]; if (h[i] > hiC) hiC = h[i];
+          if (delta20[i] < dlC) dlC = delta20[i]; if (delta20[i] > dhC) dhC = delta20[i];
+        }
+        for (let i = n - 20; i < n - 10; i++) {
+          if (l[i] < loP) loP = l[i]; if (h[i] > hiP) hiP = h[i];
+          if (delta20[i] < dlP) dlP = delta20[i]; if (delta20[i] > dhP) dhP = delta20[i];
+        }
+        if (loC < loP * 0.995 && dlC > dlP + 4.0 && (vwapZ <= -0.4 || clv >= 0.50)) deltaDivBull = true;
+        if (hiC > hiP * 1.005 && dhC < dhP - 4.0 && (vwapZ >= 0.4 || clv <= 0.50)) deltaDivBear = true;
+      }
+
+      // FRVP + Ust/Orta/Alt Havuzlar + Akilli Flip + Bakir nPOC
+      let pocBull = 0, pocBear = 0, pocNeu = 0, opnCnt = 0, opnSum = 0;
+      const allLevels = [], pools = [], anchorObLvls = [], prevValLvls = [], prevVahLvls = [], currOpens = {};
       let v12Vah = null, v12Val = null, p12Poc = null, p12Vah = null, p12Val = null;
-      let ancVah = null, ancVal = null, pancVah = null, pancVal = null, ancDelta = 0, ancLvn = false;
+      let ancVah = null, ancVal = null, pancVah = null, pancVal = null, ancDelta = 0, ancLvn = false, ancPsh = 0;
+      let npocHitBar = false;
       const hi3 = Math.max(h[n - 1], h[Math.max(0, n - 2)], h[Math.max(0, n - 3)]);
       const lo3 = Math.min(l[n - 1], l[Math.max(0, n - 2)], l[Math.max(0, n - 3)]);
       const brLast = Math.max(high - low, 1e-9);
@@ -947,10 +1161,10 @@
         const co = o[cs];
         currOpens[tf] = co;
         opnCnt++;
-        if (close >= co) { opnUp++; opnSum++; } else opnSum--;
+        opnSum += (close >= co ? 1 : -1);
         allLevels.push({ p: co, nm: `${tf} Ac.`, mj: tf !== "1A" });
 
-        const f = jsFrvp(h, l, c, o, v, cs, ce, 60);
+        const f = jsFrvp(h, l, c, o, v, cs, ce, 60, tf === "3A");
         const touch = Math.abs(close - f.poc) <= Math.max(touchTol, f.poc * 0.003) || (low <= f.poc && high >= f.poc);
         if (!touch && confirmC > f.poc && close > f.poc) pocBull++;
         else if (!touch && confirmC < f.poc && close < f.poc) pocBear++;
@@ -958,13 +1172,27 @@
         allLevels.push({ p: f.poc, nm: `${tf} POC`, mj: true });
         allLevels.push({ p: f.vah, nm: `${tf} VAH`, mj: true });
         allLevels.push({ p: f.val, nm: `${tf} VAL`, mj: true });
+        anchorObLvls.push({ lvl: f.val, nm: `${tf} VAL`, kd: 1 });
+        anchorObLvls.push({ lvl: f.vah, nm: `${tf} VAH`, kd: -1 });
         if (tf === "12A") { v12Vah = f.vah; v12Val = f.val; }
-        if (tf === "3A")  { ancVah = f.vah; ancVal = f.val; ancDelta = f.delta; ancLvn = f.lvn; }
+        if (tf === "3A")  { ancVah = f.vah; ancVal = f.val; ancDelta = f.delta; ancLvn = f.lvn; ancPsh = f.pShift; }
 
         if (ps !== null && pe !== null && pe >= ps + 2) {
-          const pf = jsFrvp(h, l, c, o, v, ps, pe, 60);
+          const pf = jsFrvp(h, l, c, o, v, ps, pe, 60, false);
           if (tf === "12A") { p12Poc = pf.poc; p12Vah = pf.vah; p12Val = pf.val; }
           if (tf === "3A")  { pancVah = pf.vah; pancVal = pf.val; }
+          prevValLvls.push(pf.val); prevVahLvls.push(pf.vah);
+          anchorObLvls.push({ lvl: pf.val, nm: `${tf} O.VAL`, kd: 1 });
+          anchorObLvls.push({ lvl: pf.vah, nm: `${tf} O.VAH`, kd: -1 });
+
+          if (n - cs >= 2) {
+            let touchedPrev = false;
+            for (let k = cs; k < n - 1; k++) if (l[k] <= pf.poc && h[k] >= pf.poc) { touchedPrev = true; break; }
+            if (!touchedPrev) {
+              if (low <= pf.poc && high >= pf.poc) npocHitBar = true;
+              else allLevels.push({ p: pf.poc, nm: `O.${tf} POC`, mj: true });
+            }
+          }
 
           let ph = -Infinity, pl = Infinity;
           for (let k = ps; k <= pe; k++) { if (h[k] > ph) ph = h[k]; if (l[k] < pl) pl = l[k]; }
@@ -972,26 +1200,46 @@
           const mzh = Math.max((ph - pl) * 0.02, close * 0.0005);
           const ub = (ph - bt) < mzh ? (ph - mzh) : bt;
           const dt = (bb - pl) < mzh ? (pl + mzh) : bb;
-          let upFl = false, upDead = false, dnFl = false, dnDead = false;
+          const mVal = (bt + bb) * 0.5, eVal = (ph + pl) * 0.5;
+          let eTop = Math.max(mVal, eVal), eBot = Math.min(mVal, eVal);
+          if (eTop - eBot < close * 0.0002) { eTop += close * 0.0001; eBot -= close * 0.0001; }
+
+          const protectEq = tf === "12A";
+          let upFl = false, upDead = false, dnFl = false, dnDead = false, eqDead = false;
+          let runH = -Infinity, runL = Infinity;
           for (let k = cs; k < n - 1; k++) {
+            if (h[k] > runH) runH = h[k];
+            if (l[k] < runL) runL = l[k];
             if (!upDead) { if (!upFl && c[k] > ph) upFl = true; else if (upFl && c[k] < ub) upDead = true; }
             if (!dnDead) { if (!dnFl && c[k] < pl) dnFl = true; else if (dnFl && c[k] > dt) dnDead = true; }
+            if (!protectEq && !eqDead && runH > eTop && runL < eBot && (c[k] > eTop || c[k] < eBot)) eqDead = true;
           }
           if (!upDead) {
             const uRc = !upFl && hi3 >= ub && close < ub && (high > ph || (high - Math.max(open_, close)) >= brLast * 0.25);
             const uFc = upFl && lo3 <= ph && close > ph && (low < ub || (Math.min(open_, close) - low) >= brLast * 0.25);
-            zones.push({ t: ph, b: ub, d: upFl ? 1 : -1, nm: `${tf} ${upFl ? "Flip Dst" : "Direnc"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: uFc ? 1 : (uRc ? -1 : 0) });
+            pools.push({ t: ph, b: ub, d: upFl ? 1 : -1, nm: `${tf} ${upFl ? "Flip Dst" : "Direnc"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: uFc ? 1 : (uRc ? -1 : 0), levOnly: false });
+          }
+          if (!eqDead) {
+            const curH = Math.max(runH, high), curL = Math.min(runL, low);
+            const eFr = !(curL <= eTop && curH >= eBot);
+            const eDc = !eFr && lo3 <= eTop && close > eTop && (Math.min(open_, close) - low) >= brLast * 0.25;
+            const eUc = !eFr && hi3 >= eBot && close < eBot && (high - Math.max(open_, close)) >= brLast * 0.25;
+            pools.push({ t: eTop, b: eBot, d: 0, nm: `${tf} Orta`, prio: tf === "12A" ? 2 : 1, sfp: eDc ? 1 : (eUc ? -1 : 0), levOnly: false });
           }
           if (!dnDead) {
             const dRc = !dnFl && lo3 <= dt && close > dt && (low < pl || (Math.min(open_, close) - low) >= brLast * 0.25);
             const dFc = dnFl && hi3 >= pl && close < pl && (high > dt || (high - Math.max(open_, close)) >= brLast * 0.25);
-            zones.push({ t: dt, b: pl, d: dnFl ? -1 : 1, nm: `${tf} ${dnFl ? "Flip Dir" : "Talep"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: dFc ? -1 : (dRc ? 1 : 0) });
+            pools.push({ t: dt, b: pl, d: dnFl ? -1 : 1, nm: `${tf} ${dnFl ? "Flip Dir" : "Talep"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: dFc ? -1 : (dRc ? 1 : 0), levOnly: false });
           }
         }
       }
 
-      // Evrensel RS (BTC'ye karsi)
+      const obs = jsScanApexObs(h, l, c, o, v, clvArr, atr, volSma, anchorObLvls, vwLb1, vwUb1, vwLb2, vwUb2, s3m, pools, 6);
+      const zonesAll = pools.concat(obs);
+
+      // Evrensel RS (BTC'ye karsi) + Asimetrik Beta (β+ / β-)
       let rsAlpha = null, rsLeader = false, benchBull = false, benchBear = false;
+      let betaUp = null, betaDn = null;
       if (sym !== "BTC" && btcMap && btcMap.size >= 30) {
         const rat = [], pr = [];
         for (let i = Math.max(0, n - 70); i < n; i++) {
@@ -1003,19 +1251,39 @@
           for (let i = rat.length - 20; i < rat.length; i++) sm += rat[i];
           const rSma = sm / 20;
           rsAlpha = Number((((rat[rat.length - 1] - rSma) / rSma) * 100).toFixed(1));
-          const rHi = Math.max(...rat);
-          rsLeader = rat[rat.length - 1] >= rHi * 0.995;
+          const rHi = Math.max(...rat.slice(-63));
+          rsLeader = rsAlpha >= 0.5 && rHi > 0 && rat[rat.length - 1] >= rHi * 0.995;
         }
-        const bNow = btcMap.get(ts[n - 1]);
-        const b3 = btcMap.get(ts[bds["3A"].cs]);
-        const b1 = btcMap.get(ts[bds["1A"].cs]);
+        const bNow = btcMap.get(ts[n - 1]), b3 = btcMap.get(ts[bds["3A"].cs]), b1 = btcMap.get(ts[bds["1A"].cs]);
         if (bNow && b3 && b1) {
           benchBull = bNow >= b3 && bNow >= b1;
           benchBear = bNow < b3 && bNow < b1;
         }
+        let suX = 0, suY = 0, suXX = 0, suXY = 0, nu = 0;
+        let sdX = 0, sdY = 0, sdXX = 0, sdXY = 0, nd = 0;
+        for (let i = Math.max(1, n - 60); i < n; i++) {
+          const bp1 = btcMap.get(ts[i]), bp0 = btcMap.get(ts[i - 1]);
+          if (bp1 && bp0 && bp0 > 0 && c[i - 1] > 0) {
+            const bx = ((bp1 - bp0) / bp0) * 100, ay = ((c[i] - c[i - 1]) / c[i - 1]) * 100;
+            if (bx > 0) { suX += bx; suY += ay; suXX += bx * bx; suXY += bx * ay; nu++; }
+            else if (bx < 0) { sdX += bx; sdY += ay; sdXX += bx * bx; sdXY += bx * ay; nd++; }
+          }
+        }
+        if (nu >= 5) {
+          const vu = suXX - (suX * suX) / nu;
+          if (vu > 1e-4) betaUp = Math.max(-3, Math.min(5, (suXY - (suX * suY) / nu) / vu));
+        }
+        if (nd >= 5) {
+          const vd = sdXX - (sdX * sdX) / nd;
+          if (vd > 1e-4) betaDn = Math.max(-3, Math.min(5, (sdXY - (sdX * sdY) / nd) / vd));
+        }
       }
+      const hasRs = rsAlpha !== null;
+      const hasBeta = betaUp !== null && betaDn !== null;
+      const betaAsym = hasBeta ? (betaUp - betaDn) : 0;
+      const betaWeak = hasBeta && betaDn > Math.max(0.5, betaUp * 1.25);
 
-      // Portfoy Riski (Vol-Stress, %95 CVaR, Sortino, DD)
+      // Portfoy Risk Motoru (Realized Vol, %95 CVaR, Sortino, DD)
       const logR = [], simpR = [];
       for (let i = 1; i < n; i++) {
         if (c[i - 1] > 0 && c[i] > 0) {
@@ -1031,6 +1299,7 @@
       const rv20 = stdevArr(logR.slice(-20)) * Math.sqrt(365) * 100 || 40;
       const rv60 = stdevArr(logR.slice(-60)) * Math.sqrt(365) * 100 || rv20;
       const volStress = rv60 > 0.5 ? rv20 / rv60 : 1.0;
+      const volHiStrs = volStress >= 1.30, volExtStrs = volStress >= 1.50;
       const stressDamp = volStress >= 1.45 ? 0.55 : (volStress >= 1.30 ? 0.75 : 1.0);
       const spotVtPct = Math.round(Math.max(5, Math.min(100, (20 / Math.max(rv20, 1)) * 100 * stressDamp)));
 
@@ -1050,7 +1319,7 @@
       const rollPk = Math.max(...h.slice(-252));
       const ddPct = rollPk > 0 ? Number((((close - rollPk) / rollPk) * 100).toFixed(1)) : 0;
 
-      // Faz & VA & 4 Sutun Skoru
+      // Faz & VA (%80 Kurali Dahil) & 4 Sutun Skoru
       const effV12 = (vw12.means.length >= 10 || !p12Poc) ? vwap12 : p12Poc;
       const effVah12 = (vw12.means.length >= 10 || !p12Vah) ? v12Vah : p12Vah;
       const effVal12 = (vw12.means.length >= 10 || !p12Val) ? v12Val : p12Val;
@@ -1062,26 +1331,33 @@
       let fg = 1;
       if (abvV12 && abvVw && (v12Up || abvVa12 || abv12o)) fg = 2;
       else if (!abvV12 && !abvVw && (v12Dn || blwVa12 || !abv12o)) fg = 4;
-      else if (abvV12 && !abvVw) fg = 3;
+      else if ((abvV12 && !abvVw) || (!v12Up && abv12o && !abvVw)) fg = 3;
 
       let vaMig = 0;
       if (ancVah && ancVal && pancVah && pancVal) {
         if (ancVal > pancVah || (ancVah > pancVah && ancVal > pancVal && close > pancVah)) vaMig = 1;
-        else if (ancVah < pancVal || (ancVal < pancVal && ancVah < pancVal && close < pancVal)) vaMig = -1;
+        else if (ancVah < pancVal || (ancVal < pancVal && ancVah < pancVah && close < pancVal)) vaMig = -1;
       }
       const lvnIc = (ancLvn ? "🕳" : "") + (vaMig === 1 ? "↗" : (vaMig === -1 ? "↘" : ""));
       let vaS = "VA·D" + lvnIc, vaPts = 0;
-      if (abvVa12) { vaS = "VAH↑" + lvnIc; vaPts = 6; }
-      else if (blwVa12) { vaS = "VAL↓" + lvnIc; vaPts = -6; }
+      if (effVah12 && effVal12) {
+        let swCh10 = -Infinity, swCl10 = Infinity;
+        for (let i = Math.max(0, n - 11); i < n - 1; i++) { if (c[i] > swCh10) swCh10 = c[i]; if (c[i] < swCl10) swCl10 = c[i]; }
+        if (abvVa12) { vaS = "VAH↑" + lvnIc; vaPts = 6; }
+        else if (blwVa12) { vaS = "VAL↓" + lvnIc; vaPts = -6; }
+        else if (swCl10 < effVal12 && confirmC > effVal12) { vaS = "80%↑" + lvnIc; vaPts = 5; }
+        else if (swCh10 > effVah12 && confirmC < effVah12) { vaS = "80%↓" + lvnIc; vaPts = -5; }
+      }
 
-      const pVal = Math.max(-25, Math.min(25, ((pocBull - pocBear) / Math.max(1, pocBull + pocBear + pocNeu)) * 6 + vaMig * 3 + vaPts + (abvVw ? (5 + (vwSlp > 0.12 ? 1.5 : 0)) : (-5 - (vwSlp < -0.12 ? 1.5 : 0))) + (opnSum / Math.max(1, opnCnt)) * 1.5));
+      const pVal = Math.max(-25, Math.min(25, ((pocBull - pocBear) / Math.max(1, pocBull + pocBear + pocNeu)) * 6 + ancPsh * 2 + vaMig * 3 + vaPts + (abvVw ? (5 + (vwSlp > 0.12 ? 1.5 : 0)) : (-5 - (vwSlp < -0.12 ? 1.5 : 0))) + (opnSum / Math.max(1, opnCnt)) * 1.5));
       const udPts = udRatio >= 1 ? Math.min(8, (udRatio - 1) * 16) : Math.max(-8, -((1 / Math.max(udRatio, 0.1)) - 1) * 16);
       const dlPts = Math.max(-8, Math.min(8, (ancDelta / 8) * 8));
       const brFlw = instAccum ? 5 : (instDist ? -5 : (instAbsrb ? (clv >= 0.55 ? 2.5 : (clv <= 0.45 ? -2.5 : 0)) : 0));
-      const pFlow = Math.max(-25, Math.min(25, udPts + dlPts + brFlw - (distHeavyD ? 4 : (distWarnD ? 2 : 0))));
-      const hasRs = rsAlpha !== null;
-      const pRs = hasRs ? Math.max(-25, Math.min(25, rsLeader ? 18 : (rsAlpha / 3) * 18)) : 0;
-      const pRisk = Math.max(-25, Math.min(25, (sortino !== null ? Math.max(-12, Math.min(12, sortino * 5)) : 0) + (volStress >= 1.5 ? -7 : (volStress >= 1.3 ? -4 : 3)) + (ddPct >= -10 ? 4 : (ddPct <= -30 ? -4 : 0)) + (benchBull ? 4 : (benchBear ? -4 : 0))));
+      const pFlow = Math.max(-25, Math.min(25, udPts + dlPts + brFlw + (deltaDivBull ? 3 : (deltaDivBear ? -3 : 0)) - (distHeavyD ? 4 : (distWarnD ? 2 : 0))));
+      const pRsBase = hasRs ? (rsLeader ? 17 : Math.max(-17, Math.min(17, (rsAlpha / 3) * 17))) : 0;
+      const pBeta = (hasRs && hasBeta) ? Math.max(-8, Math.min(8, betaAsym * 12)) : 0;
+      const pRs = hasRs ? Math.max(-25, Math.min(25, pRsBase + pBeta)) : 0;
+      const pRisk = Math.max(-25, Math.min(25, (sortino !== null ? Math.max(-12, Math.min(12, sortino * 5)) : 0) + (volExtStrs ? -7 : (volHiStrs ? -4 : (volStress <= 0.95 ? 4 : 1))) + (ddPct >= -10 ? 4 : (ddPct <= -30 ? -4 : 0)) + (benchBull ? 4 : (benchBear ? -4 : 0))));
 
       const actMax = 75 + (hasRs ? 25 : 0);
       const netPts = ((pVal + pFlow + pRs + pRisk) / actMax) * 100;
@@ -1091,72 +1367,108 @@
       const arw = x => x >= 6 ? "▲" : (x <= -6 ? "▼" : "·");
       const pil = `D${arw(pVal)} A${arw(pFlow)} R${hasRs ? arw(pRs) : "-"} K${arw(pRisk)}`;
 
-      // Destek / Hedef / SFP / R:R
+      // Dis SFP (VWAP ±2σ + O.VAL / O.VAH + Onceki Bar Devam Onayi)
+      let extSfpB = (lb2 > 0 && low < lb2 && close > lb2) || prevValLvls.some(pv => low < pv * 0.998 && close > pv);
+      let extSfpS = (ub2 > 0 && high > ub2 && close < ub2) || prevVahLvls.some(pv => high > pv * 1.002 && close < pv);
+      if (n >= 2) {
+        const lb2P1 = vwLen >= 2 ? vwLb2[vwLen - 2] : 0, ub2P1 = vwLen >= 2 ? vwUb2[vwLen - 2] : 0;
+        const extBP1 = (lb2P1 > 0 && l[n - 2] < lb2P1 && c[n - 2] > lb2P1) || prevValLvls.some(pv => l[n - 2] < pv * 0.998 && c[n - 2] > pv);
+        const extSP1 = (ub2P1 > 0 && h[n - 2] > ub2P1 && c[n - 2] < ub2P1) || prevVahLvls.some(pv => h[n - 2] > pv * 1.002 && c[n - 2] < pv);
+        if (extBP1 && close >= l[n - 2]) extSfpB = true;
+        if (extSP1 && close <= h[n - 2]) extSfpS = true;
+      }
+
       const minTgtD = Math.min(Math.max(atr14 * 0.55, close * 0.018), close * 0.045);
-      let tRes = null, tResNm = "", immRes = null, nSup = null, nSupNm = "", nSupS = null, immSup = null;
-      let inSup = false, inSupB = null, inRes = false, inResT = null, bSfp = false, sSfp = false;
-
-      for (const z of zones) {
-        if (z.sfp === 1) bSfp = true; else if (z.sfp === -1) sSfp = true;
-        if (close >= z.b && close <= z.t) {
-          if (z.d === 1) { inSup = true; inSupB = inSupB === null ? z.b : Math.max(inSupB, z.b); }
-          else if (z.d === -1) { inRes = true; inResT = inResT === null ? z.t : Math.min(inResT, z.t); }
-        } else if (z.b > close && (z.d <= 0 || confirmC < z.b)) {
-          if (immRes === null || z.b < immRes) immRes = z.b;
-          if ((z.b - close) >= minTgtD && (tRes === null || z.b < tRes)) { tRes = z.b; tResNm = z.nm; }
-        } else if (z.t < close && (z.d >= 0 || confirmC > z.t)) {
-          if (immSup === null || z.t > immSup) immSup = z.t;
-          if (nSup === null || z.t > nSup) { nSup = z.t; nSupS = z.b; nSupNm = z.nm; }
-        }
-      }
-      for (const lv of allLevels) {
-        if (lv.p > close * 1.0015 && lv.mj) {
-          if (immRes === null || lv.p < immRes) immRes = lv.p;
-          if ((lv.p - close) >= minTgtD && (tRes === null || lv.p < tRes)) { tRes = lv.p; tResNm = lv.nm; }
-        } else if (lv.p < close * 0.999 && (nSup === null || lv.p > nSup)) {
-          nSup = lv.p; nSupS = lv.p; nSupNm = lv.nm;
-        }
-      }
-      if (lb2 > 0 && low < lb2 && close > lb2) bSfp = true;
-      if (ub2 > 0 && high > ub2 && close < ub2) sSfp = true;
-
+      const supProx = Math.max(atr14 * 0.35, close * 0.008);
       const sBuf = Math.max(atr14 * 0.40, close * 0.008);
-      const atSup = inSup || (nSup !== null && (close - nSup) <= Math.max(atr14 * 0.75, close * 0.012)) || (close >= vwapVal - atr14 * 0.5 && close <= vwapVal + atr14 * 0.75) || (low <= lb1 * 1.004 && close >= open_);
-      const atRes = inRes || (immRes !== null && (immRes - close) <= Math.max(atr14 * 0.75, close * 0.012)) || (high >= ub1 * 0.996 && close <= open_);
-      const nrRes = inRes || (immRes !== null && (immRes - close) <= atr14 * 0.55);
-      const nrSup = inSup || (immSup !== null && (close - immSup) <= atr14 * 0.55);
+      const maxSlD = Math.max(atr14 * 2.2, close * 0.08);
       const bearReg = bDir === -1 || fg === 4;
-      const mktCaut = (benchBear && !rsLeader) || volStress >= 1.5;
-      const shCaut  = (benchBull && (rsAlpha === null || rsAlpha > -1)) || volStress >= 1.5;
-
-      const vcpBo    = !bearReg && netPts >= 22 && vwapZ < 2 && close > boHi15 && close > open_ && clv >= 0.65 && rvol >= 1.45 && (vcpCoiled || abvVa12);
-      const pktBuy   = !bearReg && isPocketPivot && (atSup || vduRecent || vwapZ <= 0.3) && !nrRes && vwapZ < 1.5;
-      const absrbBuy = !bearReg && (vwapZ <= -1.6 || atSup) && highRvol && clv >= 0.60 && close >= open_ && !nrRes;
-      const distWarn = (sSfp && (atRes || vwapZ >= 1)) || (instDist && (atRes || vwapZ >= 1.3)) || (distHeavyD && vwapZ >= 0.5);
-      const trimZone = vwapZ >= 2.0 || (inRes && vwapZ >= 1.6 && clv <= 0.6);
+      const riskBlk = volExtStrs || (betaWeak && !rsLeader);
+      const mktCaut = (benchBear && !rsLeader) || riskBlk;
+      const shCaut  = (benchBull && (rsAlpha === null || rsAlpha > -1)) || volExtStrs;
 
       const evalMode = (isLev) => {
+        const zList = isLev ? zonesAll : zonesAll.filter(z => !z.levOnly);
+        let tRes = null, tResNm = "", immRes = null, nResS = null;
+        let nSup = null, nSupNm = "", nSupS = null, immSup = null;
+        let kaleSupB = null, kaleResT = null;
+        let inSup = false, inSupB = null, inRes = false, inResT = null;
+        let bSfp = extSfpB, sSfp = extSfpS;
+        let onSup = false, onSlL = null, onRwall = false, onRsL = null;
+
+        for (const z of zList) {
+          if (z.sfp === 1) bSfp = true; else if (z.sfp === -1) sSfp = true;
+          const canR = z.d <= 0 || confirmC < z.b;
+          const canS = z.d >= 0 || confirmC > z.t;
+          if (close >= z.b && close <= z.t) {
+            if (z.d === 1 || (z.d === 0 && confirmC > z.t)) { inSup = true; inSupB = inSupB === null ? z.b : Math.max(inSupB, z.b); }
+            else if (z.d === -1 || (z.d === 0 && confirmC < z.b)) { inRes = true; inResT = inResT === null ? z.t : Math.min(inResT, z.t); }
+          } else if (z.b > close && canR) {
+            if (immRes === null || z.b < immRes) { immRes = z.b; nResS = z.t; }
+            if (z.prio >= 2 && (z.b - close) <= atr14 * 2.5 && (kaleResT === null || z.t < kaleResT)) kaleResT = z.t;
+            if ((z.b - close) >= minTgtD && (tRes === null || z.b < tRes)) { tRes = z.b; tResNm = z.nm; }
+          } else if (z.t < close && canS) {
+            if (immSup === null || z.t > immSup) immSup = z.t;
+            if (z.prio >= 2 && (close - z.t) <= atr14 * 2.5 && (kaleSupB === null || z.b > kaleSupB)) kaleSupB = z.b;
+            if (nSup === null || z.t > nSup) { nSup = z.t; nSupS = z.b; nSupNm = z.nm; }
+          }
+        }
+        for (const lv of allLevels) {
+          if (Math.abs(close - lv.p) <= supProx && lv.p <= close * 1.003 && (confirmC >= lv.p * 0.995 || close > open_)) {
+            onSup = true; onSlL = onSlL === null ? lv.p : Math.max(onSlL, lv.p);
+          }
+          if (Math.abs(close - lv.p) <= supProx && lv.p >= close * 0.997 && lv.mj && (confirmC <= lv.p * 1.005 || close < open_)) {
+            onRsL = onRsL === null ? lv.p : Math.min(onRsL, lv.p);
+          }
+          if (Math.abs(close - lv.p) <= close * 0.002 && confirmC < lv.p * 0.998 && lv.mj) onRwall = true;
+          if (lv.p > close * 1.0015 && lv.mj) {
+            if (immRes === null || lv.p < immRes) { immRes = lv.p; nResS = lv.p; }
+            if ((lv.p - close) >= minTgtD && (tRes === null || lv.p < tRes)) { tRes = lv.p; tResNm = lv.nm; }
+          } else if (lv.p < close * 0.999 && (nSup === null || lv.p > nSup)) {
+            nSup = lv.p; nSupS = lv.p; nSupNm = lv.nm;
+          }
+        }
+
+        const atSup = inSup || onSup || (nSup !== null && (close - nSup) <= Math.max(atr14 * 0.75, close * 0.012)) || (close >= vwapVal - atr14 * 0.5 && close <= vwapVal + atr14 * 0.75) || (low <= lb1 * 1.004 && close >= open_);
+        const atRes = inRes || onRwall || onRsL !== null || (immRes !== null && (immRes - close) <= Math.max(atr14 * 0.75, close * 0.012)) || (high >= ub1 * 0.996 && close <= open_);
+        const nrRes = inRes || onRwall || (immRes !== null && (immRes - close) <= atr14 * 0.55);
+        const nrSup = inSup || onSup || (immSup !== null && (close - immSup) <= atr14 * 0.55);
+
+        const vcpBo    = !bearReg && netPts >= 22 && vwapZ < 2 && close > boHi15 && close > open_ && clv >= 0.65 && rvol >= 1.45 && (!hasRs || rsLeader || rsAlpha >= 0.5) && (vcpCoiled || abvVa12);
+        const pktBuy   = !bearReg && isPocketPivot && (atSup || vduRecent || vwapZ <= 0.3) && !nrRes && vwapZ < 1.5;
+        const absrbBuy = !bearReg && (vwapZ <= -1.6 || inSup || atSup) && highRvol && clv >= 0.60 && close >= open_ && !nrRes;
+        const whaleBuy = !bearReg && deltaDivBull && (atSup || vwapZ <= -1.0);
+        const distWarn = (sSfp && (inRes || nrRes || vwapZ >= 1.0 || rvol >= 1.2)) || (instDist && (inRes || nrRes || vwapZ >= 1.3)) || (deltaDivBear && (inRes || vwapZ >= 1.4)) || (distHeavyD && vwapZ >= 0.5);
+        const trimZone = vwapZ >= 2.0 || (inRes && vwapZ >= 1.60 && clv <= 0.60) || (npocHitBar && vwapZ >= 1.35 && clv <= 0.55);
+
         const cashOff = !isLev && bearReg;
         const shortReg = isLev && (bearReg || (fg === 3 && netPts <= -15));
         let rrV = null, stopPct = null, openSp = false;
+
         if (shortReg) {
-          const slL = inRes ? (inResT + sBuf) : (immRes ? (immRes + sBuf) : (close + atr14 * 1.5));
-          const sTgt = (nSup && (close - nSup) >= minTgtD) ? nSup : null;
+          const slLvl = onRsL !== null ? (onRsL + sBuf) : (nResS !== null ? (nResS + sBuf) : null);
+          const slZone = inRes ? (inResT + sBuf) : (kaleResT !== null ? (kaleResT + sBuf) : null);
+          let slL = (slZone && (slZone - close) <= maxSlD) ? slZone : ((slLvl && (slLvl - close) <= maxSlD) ? slLvl : (slZone || (close + atr14 * 1.5)));
+          const sTgt = (nSup !== null && (close - nSup) >= minTgtD) ? nSup : null;
           openSp = !sTgt;
-          if (slL > close) {
+          if (slL > close && (slL - close) > close * 0.002) {
             stopPct = Number((((slL - close) / close) * 100).toFixed(1));
-            if (sTgt) rrV = Number(((close - sTgt) / (slL - close)).toFixed(1));
+            if (sTgt && sTgt < close) rrV = Number(((close - sTgt) / (slL - close)).toFixed(1));
           }
         } else if (!cashOff) {
-          const slL = inSup ? (inSupB - sBuf) : (nSupS ? (nSupS - sBuf) : (close - atr14 * 1.5));
-          openSp = !tRes;
-          if (close > slL) {
+          const slKale = (kaleSupB !== null && (close - kaleSupB) <= maxSlD) ? (kaleSupB - sBuf) : null;
+          const slLvl = (onSup && onSlL !== null) ? (onSlL - sBuf) : (nSupS !== null ? (nSupS - sBuf) : null);
+          const slZone = (inSup && inSupB !== null) ? (inSupB - sBuf) : slKale;
+          let slL = (slZone && (close - slZone) <= maxSlD) ? slZone : ((slLvl && (close - slLvl) <= maxSlD) ? slLvl : (slZone || slLvl || (close - atr14 * 1.5)));
+          openSp = tRes === null;
+          if (close > slL && (close - slL) > close * 0.002) {
             stopPct = Number((((close - slL) / close) * 100).toFixed(1));
-            if (tRes) rrV = Number(((tRes - close) / (close - slL)).toFixed(1));
+            if (tRes && tRes > close) rrV = Number(((tRes - close) / (close - slL)).toFixed(1));
           }
         }
+
         const rrOk = openSp || (rrV !== null && rrV >= 2.0);
-        const halfSz = (shortReg ? shCaut : mktCaut) || volStress >= 1.3 || atrRatio >= 1.35 || bDir === 0 || distWarnD || (stopPct > 10);
+        const halfSz = (shortReg ? shCaut : mktCaut) || volHiStrs || atrRatio >= 1.35 || bDir === 0 || distWarnD || (stopPct !== null && stopPct > 10);
         const shortBd = shortReg && !abvVw && vwapZ > -2 && close < boLo15 && close < open_ && clv <= 0.35 && rvol >= 1.35;
 
         let act = "⚖ DENGE·BEKLE", grp = "neu";
@@ -1177,13 +1489,16 @@
           else if (vcpBo) { act = mktCaut ? "🚀 KIR·RISK⚠" : "🚀 KIRILIM ALIM"; grp = "bull"; }
           else if (pktBuy) { act = mktCaut ? "⚡ PKT·RISK⚠" : "⚡ POCKET PIVOT"; grp = "bull"; }
           else if (atSup && rrOk && !nrRes) { act = mktCaut ? "⚠ A+·RISK⚠" : "✅ A+ DESTEK ALIM"; grp = "bull"; }
+          else if (whaleBuy) { act = mktCaut ? "⚡ BAL·RISK⚠" : "⚡ BALINA TOPLAMA"; grp = "bull"; }
           else if (nrRes) { act = "⚠ DIRENCTE·BEKLE"; grp = "wait"; }
+          else if (atSup) { act = "⏳ R:R DUSUK"; grp = "wait"; }
           else { act = "⏳ CEKILME BEKLE"; grp = "wait"; }
         } else {
           if (vcpBo) { act = mktCaut ? "🚀 KIR·RISK⚠" : "🚀 KIRILIM ALIM"; grp = "bull"; }
           else if (bSfp) { act = mktCaut ? "🎯 SFP·RISK⚠" : "🎯 DIP SFP ALIM"; grp = "bull"; }
           else if (pktBuy) { act = mktCaut ? "⚡ PKT·RISK⚠" : "⚡ POCKET PIVOT"; grp = "bull"; }
           else if (absrbBuy) { act = mktCaut ? "💎 EMIL·RISK⚠" : "💎 EMILIM ALIM"; grp = "bull"; }
+          else if (whaleBuy) { act = mktCaut ? "⚡ BAL·RISK⚠" : "⚡ BALINA TOPLAMA"; grp = "bull"; }
         }
 
         const verd = netPts >= 65 ? `GUCLU BOGA ${absSc}·A+` : (netPts >= 30 ? `BOGA ${absSc}·A` : (netPts <= -65 ? (isLev ? `GUCLU AYI ${absSc}` : `AYI·RISK OFF ${absSc}`) : (netPts <= -30 ? (isLev ? `AYI·SHORT ${absSc}` : `ZAYIF·NAKIT ${absSc}`) : `DENGE ${absSc}·B`)));
@@ -1198,7 +1513,7 @@
             boyut = `Spot %${ew}${halfSz ? " [½]" : ""}`;
           }
         }
-        return { v: verd, a: act, g: grp, r: rrV, s: stopPct, b: boyut };
+        return { v: verd, a: act, g: grp, r: rrV, s: stopPct, b: boyut, sup: nSup, snm: nSupNm, res: tRes, rnm: tResNm };
       };
 
       const sp = evalMode(false), lv = evalMode(true);
@@ -1206,16 +1521,16 @@
       return {
         sc, fg, mtf: `12${abvV12 ? "▲" : "▼"} 3${abvVw ? "▲" : "▼"} 1${abv1o ? "▲" : "▼"}`,
         vz: Number(vwapZ.toFixed(1)), vs: vwSlp > 0.12 ? "↗" : (vwSlp < -0.12 ? "↘" : "→"),
-        va: vaS, pil, rv: rvol, flw, dd: distDays, dw: distWarnD ? 1 : 0, div: 0,
+        va: vaS, pil, rv: rvol, flw, dd: distDays, dw: distWarnD ? 1 : 0,
+        div: deltaDivBull ? 1 : (deltaDivBear ? -1 : 0),
         rs: rsAlpha, rsl: hasRs ? "BTC" : "", rsh: rsLeader ? 1 : 0,
         srt: sortino, cv: cvar95, dr: ddPct,
-        sup: nSup, snm: nSupNm || "Destek", res: tRes, rnm: tResNm || "Acik Alan",
+        sup: sp.sup, snm: sp.snm || "Destek", res: sp.res, rnm: sp.rnm || "Acik Alan",
         sp_v: sp.v, sp_a: sp.a, sp_g: sp.g, sp_r: sp.r, sp_s: sp.s, sp_b: sp.b,
         lv_v: lv.v, lv_a: lv.a, lv_g: lv.g, lv_r: lv.r, lv_s: lv.s, lv_b: lv.b
       };
     }
-
-    // ==================== CANLI BINANCE EMIR DUVARLARI ====================
+        // ==================== CANLI BINANCE EMIR DUVARLARI (90sn Korumali) ====================
     function findBiggestWall(levels, refPrice) {
       if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
       const step = refPrice * 0.0025;
@@ -1235,7 +1550,7 @@
 
     async function fetchCryptoWalls(force = false) {
       if (state.wallsLoading) return;
-      if (!force && Date.now() - state.wallsLoadedAt < 25000) return;
+      if (!force && Date.now() - state.wallsLoadedAt < 90000) return;
       if (!state.cryptoAssets.length) return;
       state.wallsLoading = true;
       try {
@@ -1261,7 +1576,8 @@
         state.wallsLoading = false;
       }
     }
-        // ==================== VERI CEKME ====================
+
+    // ==================== VERI CEKME (AKILLI PIL / API AYIRIMI) ====================
     async function fetchYahooJson() {
       try {
         const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
@@ -1281,8 +1597,9 @@
       return false;
     }
 
-    async function fetchBinanceLive() {
+    async function fetchBinanceLive(forceKlines = false) {
       try {
+        // 1. Hafif Canli Fiyat & 24s Degisim (Tek istek - 45 sn'de bir)
         const syms = encodeURIComponent(JSON.stringify(CRYPTO_LIST.map(c => c.b)));
         let r24 = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`);
         if (!r24.ok) r24 = await fetch("https://api.binance.com/api/v3/ticker/24hr");
@@ -1311,35 +1628,45 @@
         updateHeaderStatus();
         render();
 
-        // Once BTC 500 gunluk mumunu cek (Altcoin Evrensel RS icin benchmark)
-        const btcMap = new Map();
-        try {
-          const rb = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500");
-          if (rb.ok) {
-            const bkl = await rb.json();
-            if (Array.isArray(bkl) && bkl.length >= 20) {
-              bkl.forEach(k => btcMap.set(Number(k[0]), parseFloat(k[4])));
-              const btcAsset = state.cryptoAssets.find(a => a.s === "BTC");
-              if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMap);
-            }
-          }
-        } catch (_) {}
-
-        const rest = CRYPTO_LIST.filter(c => c.s !== "BTC");
-        for (let i = 0; i < rest.length; i += 7) {
-          const batch = rest.slice(i, i + 7);
-          await Promise.all(batch.map(async (c) => {
-            const target = state.cryptoAssets.find(a => a.s === c.s);
-            if (!target) return;
+        // 2. Agir 500 Gunluk APEX v7.1 Analizi (Acilis, Yenile veya 5 dk'da bir)
+        const needKlines = forceKlines || state.klinesLoadedAt === 0 || (Date.now() - state.klinesLoadedAt >= 300000);
+        if (needKlines && !state.klinesLoading) {
+          state.klinesLoading = true;
+          try {
+            const btcMap = new Map();
             try {
-              const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=500`);
-              if (!rk.ok) return;
-              const kl = await rk.json();
-              if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMap);
+              const rb = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500");
+              if (rb.ok) {
+                const bkl = await rb.json();
+                if (Array.isArray(bkl) && bkl.length >= 20) {
+                  bkl.forEach(k => btcMap.set(Number(k[0]), parseFloat(k[4])));
+                  const btcAsset = state.cryptoAssets.find(a => a.s === "BTC");
+                  if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMap);
+                }
+              }
             } catch (_) {}
-          }));
+
+            const rest = CRYPTO_LIST.filter(c => c.s !== "BTC");
+            for (let i = 0; i < rest.length; i += 7) {
+              const batch = rest.slice(i, i + 7);
+              await Promise.all(batch.map(async (c) => {
+                const target = state.cryptoAssets.find(a => a.s === c.s);
+                if (!target) return;
+                try {
+                  const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=500`);
+                  if (!rk.ok) return;
+                  const kl = await rk.json();
+                  if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMap);
+                } catch (_) {}
+              }));
+            }
+            state.klinesLoadedAt = Date.now();
+            render();
+          } finally {
+            state.klinesLoading = false;
+          }
         }
-        render();
+
         if (state.market === "CRYPTO" || state.market === "FAV") fetchCryptoWalls(false);
       } catch (e) {}
     }
@@ -1389,7 +1716,7 @@
       if (state.yahooLoaded) {
         badge.className = "status-pill status-live";
         txt.textContent = `CANLI ${state.yahooUpdatedHM}`;
-        sub.textContent = `APEX PRO v7.0 • ${state.yahooUpdatedFull}`;
+        sub.textContent = `APEX PRO v7.1 • ${state.yahooUpdatedFull}`;
       } else if (state.cryptoAssets.length > 0) {
         badge.className = "status-pill status-wait";
         txt.textContent = "KRIPTO CANLI";
@@ -1397,7 +1724,7 @@
       } else {
         badge.className = "status-pill status-wait";
         txt.textContent = "BEKLENIYOR";
-        sub.textContent = "APEX PRO verileri yukleniyor...";
+        sub.textContent = "APEX PRO v7.1 verileri yukleniyor...";
       }
     }
 
@@ -1635,7 +1962,7 @@
 
       const b = getBand(state.market === "FAV" ? "US" : state.market, state.period);
       if (state.cat === "bull") {
-        document.getElementById("bandText").innerHTML = `APEX PRO: <strong>SFP / Emilim / VCP Kirilim / Pocket Pivot / A+ OB</strong>`;
+        document.getElementById("bandText").innerHTML = `APEX PRO v7.1: <strong>SFP / Emilim / VCP / Pocket Pivot / Balina / A+ OB</strong>`;
       } else if (state.cat === "bear") {
         document.getElementById("bandText").innerHTML = state.tradeMode === "lev"
           ? `APEX Kaldiracli: <strong>Tepe SFP / Dagitim / Kirilim Short</strong>`
@@ -1663,7 +1990,7 @@
         area.innerHTML = `
           <div class="notice-box">
             <h3>APEX PRO Verisi Bekleniyor</h3>
-            <div>GitHub Actions calistiginda <strong>ABD, Fon/ETF, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada APEX PRO v7.0 sinyalleriyle gorunecek.</div>
+            <div>GitHub Actions calistiginda <strong>ABD, Fon/ETF, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada APEX PRO v7.1 sinyalleriyle gorunecek.</div>
             <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canliya Git</button>
           </div>`;
         document.getElementById("goCryptoBtn").onclick = () => { state.market = "CRYPTO"; fetchCryptoWalls(false); render(); };
@@ -1810,7 +2137,7 @@
     async function refreshAll() {
       const icon = document.getElementById("refreshIcon");
       icon.classList.add("spin");
-      await Promise.all([fetchYahooJson(), fetchBinanceLive()]);
+      await Promise.all([fetchYahooJson(), fetchBinanceLive(true)]);
       if (state.market === "CRYPTO" || state.market === "FAV") await fetchCryptoWalls(true);
       updateHeaderStatus();
       render();
@@ -1819,9 +2146,9 @@
 
     document.getElementById("refreshBtn").onclick = refreshAll;
 
-    // Baslangic
+    // Baslangic & Akilli Yenileme (Canli fiyat 45sn · Agir APEX & Yahoo 5dk)
     refreshAll();
-    setInterval(fetchBinanceLive, 45000);
+    setInterval(() => fetchBinanceLive(false), 45000);
     setInterval(async () => {
       await fetchYahooJson();
       updateHeaderStatus();
@@ -1830,3 +2157,4 @@
   </script>
 </body>
 </html>
+    
