@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-GlobalPiyasa - Kurumsal Masa APEX PRO [v7.0] Veri & Karar Motoru
-RSI/EMA yok: Yapısal Havuzlar + Akıllı Flip + FRVP (VAH/VAL/POC/nPOC)
+GlobalPiyasa - Kurumsal Masa APEX PRO [v7.1] Veri & Karar Motoru
+RSI/EMA yok: Yapısal Havuzlar (Üst-Orta-Alt) + Akıllı Flip + FRVP (VAH/VAL/POC/nPOC)
 + Welford VWAP (±1σ-2σ) + A+ OB/Breaker + CLV Akış/VCP + Evrensel RS + CVaR
 + Periyot Bazlı LTF/CLV Alım-Satış Baskısı (1G / 1H / 1A / 3A / 6A / 12A)
 """
@@ -24,7 +24,7 @@ COMPASS_SYMBOLS = [
     ("DX-Y.NYB", "DXY", "Dolar Endeksi"),
 ]
 
-# Evrensel RS & Benchmark Haritası (Her piyasa kendi lideriyle ölçülür)
+# Evrensel RS & Benchmark Haritası (Her piyasa ve bölge kendi lideriyle ölçülür)
 BENCHMARK_MAP = {
     "US": ("SPY", "SPY"),
     "ETF": ("SPY", "SPY"),
@@ -33,6 +33,17 @@ BENCHMARK_MAP = {
     "EU": ("^STOXX50E", "SX5E"),
     "ASIA": ("^N225", "N225"),
     "FX": ("DX-Y.NYB", "DXY"),
+}
+
+# Borsa Uzantısına Göre Yerel Endeks Haritası (TradingView v7.1 ile %100 Eşit)
+SUFFIX_BENCHMARK_MAP = {
+    ".L": ("^FTSE", "UKX"),
+    ".SW": ("^SSMI", "SMI"),
+    ".HK": ("^HSI", "HSI"),
+    ".TW": ("^TWII", "TWII"),
+    ".KS": ("^KS11", "KS11"),
+    ".NS": ("^NSEI", "NIFTY"),
+    ".AX": ("^AXJO", "ASX"),
 }
 
 # (Yahoo Sembol, Ekranda Gorunen Sembol, Ad, Sektor, Piyasa, Para Birimi, TradingView Sembol)
@@ -166,7 +177,8 @@ ASSETS = [
     ("EXS1.DE", "EXS1", "iShares Core DAX ETF", "Almanya DAX", "ETF", "€", "XETR:EXS1"),
     ("SXRV.DE", "SXRV", "iShares NASDAQ 100 EU", "Avrupa / Nasdaq", "ETF", "€", "XETR:SXRV"),
     ("SXR8.DE", "SXR8", "iShares Core S&P 500 EU", "Avrupa / S&P500", "ETF", "€", "XETR:SXR8"),
-        # ==================== BIST 100 (TURKIYE - 95 HISSE) ====================
+
+    # ==================== BIST 100 (TURKIYE - 95 HISSE) ====================
     ("THYAO.IS", "THYAO", "Turk Hava Yollari", "Havacilik", "BIST", "₺", "BIST:THYAO"),
     ("ASELS.IS", "ASELS", "Aselsan", "Savunma", "BIST", "₺", "BIST:ASELS"),
     ("GARAN.IS", "GARAN", "Garanti BBVA", "Bankacilik", "BIST", "₺", "BIST:GARAN"),
@@ -400,7 +412,50 @@ ASSETS = [
     ("CSL.AX", "CSL", "CSL Limited", "Biyoteknoloji", "ASIA", "A$", "ASX:CSL"),
     ("MQG.AX", "MACQUARIE", "Macquarie Group", "Finans", "ASIA", "A$", "ASX:MQG"),
     ("RIO.AX", "RIO.AX", "Rio Tinto (ASX)", "Madencilik", "ASIA", "A$", "ASX:RIO"),
-] 
+]
+def sanitize_json(obj):
+    """NaN / Inf degerlerin data.json dosyasini bozmasini engeller."""
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, np.floating):
+        val = float(obj)
+        return None if (math.isnan(val) or math.isinf(val)) else val
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, dict):
+        return {k: sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [sanitize_json(x) for x in obj]
+    return obj
+
+
+def resolve_benchmark(ysym: str, market: str, currency: str, benchmarks: dict):
+    """TradingView v7.1 ile %100 esit benchmark ve Forex RS modu cozumleyici."""
+    if market == "FX":
+        if ysym == "DX-Y.NYB":
+            return None, "", "self"
+        if ysym.endswith("USD=X"):
+            return benchmarks.get("DX-Y.NYB"), "DXY", "usd_q"
+        if ysym.startswith("USD"):
+            return benchmarks.get("DX-Y.NYB"), "DXY", "usd_b"
+        return None, "", "cross"
+
+    for suf, (bsym, blbl) in SUFFIX_BENCHMARK_MAP.items():
+        if ysym.endswith(suf):
+            if ysym == bsym:
+                return None, "", "self"
+            if bsym in benchmarks:
+                return benchmarks[bsym], blbl, "std"
+
+    if market == "ETF" and currency == "€" and "^STOXX50E" in benchmarks:
+        return benchmarks["^STOXX50E"], "SX5E", "std"
+
+    bm_sym, bm_lbl = BENCHMARK_MAP.get(market, ("SPY", "SPY"))
+    if ysym == bm_sym:
+        return None, "", "self"
+    return benchmarks.get(bm_sym), bm_lbl, "std"
+
+
 def calc_pct(series: pd.Series, days: int) -> float:
     """Son kapanisa gore belirtilen gun sayisi kadar gerideki fiyattan yuzde degisim."""
     if series is None or len(series) < 2:
@@ -475,7 +530,9 @@ def calc_period_buy_sell(sub: pd.DataFrame, sub_intra: pd.DataFrame | None, pric
     v = sub["Volume"].fillna(0.0).values.astype(float)
     dates = sub.index
 
-    if float(np.count_nonzero(v[-20:])) < 10 or float(np.sum(v[-20:])) <= 0:
+    v_tail = v[-min(20, len(v)):]
+    min_req = min(10, max(3, int(len(v_tail) * 0.5)))
+    if float(np.count_nonzero(v_tail)) < min_req or float(np.sum(v_tail)) <= 0:
         return None, "none"
 
     bs = {}
@@ -523,8 +580,8 @@ def calc_period_buy_sell(sub: pd.DataFrame, sub_intra: pd.DataFrame | None, pric
     return bs, ("ltf" if used_ltf else "clv")
 
 
-def calc_frvp(h, l, c, o, v, has_vol: bool, rows: int = 100, va_pct: float = 0.70):
-    """CME %70 Deger Alani + CLV Emilim Hacim Dagitimi (POC, VAH, VAL, Delta%, LVN)."""
+def calc_frvp(h, l, c, o, v, has_vol: bool, rows: int = 90, va_pct: float = 0.70, calc_shift: bool = False):
+    """CME %70 Deger Alani + CLV Emilim Hacim Dagitimi (Tek Gecisli · Sifir Oz-Yineleme Sikismasi)."""
     n = len(c)
     if n < 2:
         p = float(c[-1]) if n == 1 else 0.0
@@ -609,11 +666,11 @@ def calc_frvp(h, l, c, o, v, has_vol: bool, rows: int = 100, va_pct: float = 0.7
     lv_avg = float(np.mean(tot_arr[max(0, cr - 1):min(rows, cr + 2)]))
     in_lvn = (lv_avg > 0) and (lv_avg <= avg_rv * 0.45)
 
-    # POC gocu (son %30 bar haric erken POC ile kiyas)
+    # POC gocu (yalnizca calc_shift=True istendiginde tek seferlik calisir)
     p_shift = 0
-    if n >= 12:
+    if calc_shift and n >= 12:
         cut = max(3, int(n * 0.70))
-        e_poc, _, _, _, _, _ = calc_frvp(h[:cut], l[:cut], c[:cut], o[:cut], v[:cut], has_vol, rows=rows, va_pct=va_pct)
+        e_poc, _, _, _, _, _ = calc_frvp(h[:cut], l[:cut], c[:cut], o[:cut], v[:cut], has_vol, rows=rows, va_pct=va_pct, calc_shift=False)
         diff_rows = (poc_p - e_poc) / rh
         p_shift = 1 if diff_rows >= 2.0 else (-1 if diff_rows <= -2.0 else 0)
 
@@ -671,10 +728,11 @@ def calc_welford_vwap(hlc3, vols, start_idx: int):
 def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
                   anchor_levels: list, vw_lb1, vw_ub1, vw_lb2, vw_ub2, vw_start: int,
                   pools: list, min_score: int = 6):
-    """VA Disi (VAL/VAH) & VWAP ±1σ-2σ A+ Kurumsal OB ve Cift Yonlu Breaker Tarayici."""
+    """v7.1 Kesin Dis Koridor (VAL Alti/VAH Ustu & VWAP ±1σ-2σ) + Yakinlik Oncelikli A+ OB/Breaker Tarayici."""
     n = len(c)
     if n < 25:
         return []
+    close = float(c[-1])
     obs = []
     scan_start = max(21, n - 150)
 
@@ -704,7 +762,7 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
                     return True
         return False
 
-    # 1. VAL / VAH Seviyelerinden OB & Breaker
+    # 1. VAL / VAH Seviyelerinden OB & Breaker (Kesin Dis Sinir)
     for lvl, l_nm, l_kd in anchor_levels:
         if lvl is None or lvl <= 0:
             continue
@@ -716,21 +774,21 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
         for idx in range(scan_start, n - 1):
             r_i = max(float(h[idx] - l[idx]), 1e-6)
             atr_i = float(atr_arr[idx]) if atr_arr[idx] > 0 else r_i
-            p_sh8 = float(np.max(h[max(0, idx - 8):idx]))
-            p_sl8 = float(np.min(l[max(0, idx - 8):idx]))
-            p_sh20 = float(np.max(h[max(0, idx - 20):idx]))
-            p_sl20 = float(np.min(l[max(0, idx - 20):idx]))
+            p_sh8 = float(np.max(h[idx - 8:idx]))
+            p_sl8 = float(np.min(l[idx - 8:idx]))
+            p_sh20 = float(np.max(h[idx - 20:idx]))
+            p_sl20 = float(np.min(l[idx - 20:idx]))
             loc_v = float(vol_sma_arr[idx])
             pk_v = max(float(v[idx]), float(v[idx + 1]))
             is_rv = has_vol and loc_v > 0 and pk_v >= loc_v * 1.40
             after_c = c[idx + 1:]
 
-            # Alim OB & Satis Breaker (VAL)
+            # Alim OB & Satis Breaker (Kesin VAL Alti)
             if l_kd == 1:
                 is_opp = (c[idx] <= o[idx]) or ((min(o[idx], c[idx]) - l[idx]) >= r_i * 0.35)
                 imp1 = (c[idx + 1] > o[idx + 1]) and (c[idx + 1] > max(o[idx], c[idx])) and (clv_arr[idx + 1] >= 0.58)
                 imp2 = (idx + 2 < n) and (c[idx + 2] > o[idx + 2]) and (c[idx + 2] > h[idx]) and (l[idx + 1] >= l[idx]) and (clv_arr[idx + 2] >= 0.62)
-                near_v = (l[idx] <= lvl * 1.005 and h[idx] >= lvl * 0.970) or (c[idx] <= lvl)
+                near_v = (l[idx] <= lvl and h[idx] >= lvl * 0.970) or (c[idx] <= lvl)
                 if is_opp and (imp1 or imp2) and near_v:
                     cb = float(l[idx])
                     ct = float(o[idx]) if c[idx] <= o[idx] else float(max(o[idx], c[idx]))
@@ -740,27 +798,27 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
                         ct = min(ct, cb + r_i * 0.55)
                     is_br = bool(np.min(after_c) < cb)
                     ip = in_pool(ct, cb, 1)
-                    sw = (l[idx] < p_sl20 and (c[idx] > p_sl20 or c[idx + 1] > p_sl20)) or (l[idx] < lvl * 0.9985 and (c[idx] > lvl or c[idx + 1] > lvl))
+                    sw = (l[idx] < p_sl20 and (c[idx] > p_sl20 or c[idx + 1] > p_sl20)) or (l[idx] < lvl * 0.9985 and (c[idx] > lvl or c[idx + 1] > lvl) and (min(o[idx], c[idx]) - l[idx]) >= r_i * 0.28)
                     ms = bool(np.max(h[idx + 1:min(n, idx + 6)]) > p_sh8)
                     fg = (idx + 2 < n and l[idx + 2] > h[idx])
                     dp = fg or (abs(c[idx + 1] - o[idx + 1]) > r_i * 1.25 and c[idx + 1] > h[idx])
                     sc = min(10, 2 + (2 if ip else 0) + (2 if sw else 0) + (2 if dp else 0) + (1 if is_rv else 0) + (1 if ms else 0))
                     if not is_br and sc >= min_score and not is_mitigated_50(idx, ct, cb, True) and sc > best_b_sc:
                         best_b_sc = sc
-                        best_b = {"t": ct, "b": cb, "d": 1, "nm": f"{l_nm} Alim OB", "sc": sc, "prio": 3 if ip else 2, "sfp": 1 if (sw and n - 1 - idx <= 2) else 0, "brk": False}
+                        best_b = {"idx": idx, "t": ct, "b": cb, "d": 1, "nm": f"{l_nm} Alim OB", "sc": sc, "prio": 3 if ip else 2, "sfp": 1 if (sw and n - 1 - idx <= 2) else 0, "brk": False, "lev_only": False}
                     elif is_br and (ms or is_rv) and sc >= min_score and sc > best_sbk_sc:
                         br_pos = int(np.argmax(after_c < cb))
                         re_br = bool(np.any(after_c[br_pos + 1:] > ct)) if br_pos + 1 < len(after_c) else False
                         if not re_br:
                             best_sbk_sc = sc
-                            best_sbk = {"t": ct, "b": cb, "d": -1, "nm": f"{l_nm} Satis Brk", "sc": sc, "prio": 2, "sfp": 0, "brk": True}
+                            best_sbk = {"idx": idx, "t": ct, "b": cb, "d": -1, "nm": f"{l_nm} Satis Brk", "sc": sc, "prio": 2, "sfp": 0, "brk": True, "lev_only": True}
 
-            # Ust Arz OB & Alim Breaker (VAH)
+            # Ust Arz OB & Alim Breaker (Kesin VAH Ustu)
             if l_kd == -1:
                 is_opp = (c[idx] >= o[idx]) or ((h[idx] - max(o[idx], c[idx])) >= r_i * 0.35)
                 imp1 = (c[idx + 1] < o[idx + 1]) and (c[idx + 1] < min(o[idx], c[idx])) and (clv_arr[idx + 1] <= 0.42)
                 imp2 = (idx + 2 < n) and (c[idx + 2] < o[idx + 2]) and (c[idx + 2] < l[idx]) and (h[idx + 1] <= h[idx]) and (clv_arr[idx + 2] <= 0.38)
-                near_v = (h[idx] >= lvl * 0.995 and l[idx] <= lvl * 1.030) or (c[idx] >= lvl)
+                near_v = (h[idx] >= lvl and l[idx] <= lvl * 1.030) or (c[idx] >= lvl)
                 if is_opp and (imp1 or imp2) and near_v:
                     ct = float(h[idx])
                     cb = float(o[idx]) if c[idx] >= o[idx] else float(min(o[idx], c[idx]))
@@ -770,26 +828,26 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
                         cb = max(cb, ct - r_i * 0.55)
                     is_br = bool(np.max(after_c) > ct)
                     ip = in_pool(ct, cb, -1)
-                    sw = (h[idx] > p_sh20 and (c[idx] < p_sh20 or c[idx + 1] < p_sh20)) or (h[idx] > lvl * 1.0015 and (c[idx] < lvl or c[idx + 1] < lvl))
+                    sw = (h[idx] > p_sh20 and (c[idx] < p_sh20 or c[idx + 1] < p_sh20)) or (h[idx] > lvl * 1.0015 and (c[idx] < lvl or c[idx + 1] < lvl) and (h[idx] - max(o[idx], c[idx])) >= r_i * 0.28)
                     ms = bool(np.min(l[idx + 1:min(n, idx + 6)]) < p_sl8)
                     fg = (idx + 2 < n and h[idx + 2] < l[idx])
                     dp = fg or (abs(c[idx + 1] - o[idx + 1]) > r_i * 1.25 and c[idx + 1] < l[idx])
                     sc = min(10, 2 + (2 if ip else 0) + (2 if sw else 0) + (2 if dp else 0) + (1 if is_rv else 0) + (1 if ms else 0))
                     if not is_br and sc >= min_score and not is_mitigated_50(idx, ct, cb, False) and sc > best_s_sc:
                         best_s_sc = sc
-                        best_s = {"t": ct, "b": cb, "d": -1, "nm": f"{l_nm} Arz OB", "sc": sc, "prio": 3 if ip else 2, "sfp": -1 if (sw and n - 1 - idx <= 2) else 0, "brk": False}
+                        best_s = {"idx": idx, "t": ct, "b": cb, "d": -1, "nm": f"{l_nm} Arz OB", "sc": sc, "prio": 3 if ip else 2, "sfp": -1 if (sw and n - 1 - idx <= 2) else 0, "brk": False, "lev_only": False}
                     elif is_br and (ms or is_rv) and sc >= min_score and sc > best_bk_sc:
                         br_pos = int(np.argmax(after_c > ct))
                         re_br = bool(np.any(after_c[br_pos + 1:] < cb)) if br_pos + 1 < len(after_c) else False
                         if not re_br:
                             best_bk_sc = sc
-                            best_bk = {"t": ct, "b": cb, "d": 1, "nm": f"{l_nm} Alim Brk", "sc": sc, "prio": 2, "sfp": 0, "brk": True}
+                            best_bk = {"idx": idx, "t": ct, "b": cb, "d": 1, "nm": f"{l_nm} Alim Brk", "sc": sc, "prio": 2, "sfp": 0, "brk": True, "lev_only": False}
 
         for cand in (best_b, best_s, best_bk, best_sbk):
             if cand is not None:
                 obs.append(cand)
 
-    # 2. VWAP ±1σ-2σ Koridor OB Taramasi
+    # 2. VWAP ±1σ-2σ Koridor OB Taramasi (Kesin Dis Sinir + 1-2 Bar Kopus)
     vw_len = len(vw_lb1)
     if vw_len >= 6:
         vb, vb_sc = None, -1
@@ -799,6 +857,7 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
             if idx < 21 or idx >= n - 1:
                 continue
             r_i = max(float(h[idx] - l[idx]), 1e-6)
+            atr_i = float(atr_arr[idx]) if atr_arr[idx] > 0 else r_i
             p_sh8 = float(np.max(h[idx - 8:idx]))
             p_sl8 = float(np.min(l[idx - 8:idx]))
             p_sh20 = float(np.max(h[idx - 20:idx]))
@@ -808,57 +867,70 @@ def scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol: bool,
             is_rv = has_vol and loc_v > 0 and pk_v >= loc_v * 1.35
             after_c = c[idx + 1:]
 
-            if l[idx] <= vw_lb1[k] * 1.003:
+            if l[idx] <= vw_lb1[k]:
                 is_opp = (c[idx] <= o[idx]) or ((min(o[idx], c[idx]) - l[idx]) >= r_i * 0.35)
-                imp = (c[idx + 1] > o[idx + 1] and c[idx + 1] > max(o[idx], c[idx]) and clv_arr[idx + 1] >= 0.58)
-                if is_opp and imp:
+                imp1 = (c[idx + 1] > o[idx + 1]) and (c[idx + 1] > max(o[idx], c[idx])) and (clv_arr[idx + 1] >= 0.58)
+                imp2 = (idx + 2 < n) and (c[idx + 2] > o[idx + 2]) and (c[idx + 2] > h[idx]) and (l[idx + 1] >= l[idx]) and (clv_arr[idx + 2] >= 0.62)
+                if is_opp and (imp1 or imp2):
                     cb = float(l[idx])
                     ct = float(o[idx]) if c[idx] <= o[idx] else float(max(o[idx], c[idx]))
                     if ct <= cb:
                         ct = float(h[idx])
+                    if (ct - cb) > atr_i * 1.6 and (min(o[idx], c[idx]) - l[idx]) >= r_i * 0.35:
+                        ct = min(ct, cb + r_i * 0.55)
                     if float(np.min(after_c)) >= cb and not is_mitigated_50(idx, ct, cb, True):
                         at2 = l[idx] <= vw_lb2[k] * 1.005
                         ip = in_pool(ct, cb, 1)
-                        sw = (l[idx] < p_sl20 and c[idx + 1] > p_sl20) or (l[idx] < vw_lb1[k] and c[idx + 1] > vw_lb1[k])
+                        sw = (at2 and (c[idx] >= vw_lb2[k] or c[idx + 1] > vw_lb2[k])) or (l[idx] < vw_lb1[k] and c[idx + 1] > vw_lb1[k]) or (l[idx] < p_sl20 and (c[idx] > p_sl20 or c[idx + 1] > p_sl20))
                         ms = bool(np.max(h[idx + 1:min(n, idx + 6)]) > p_sh8)
                         dp = (idx + 2 < n and l[idx + 2] > h[idx]) or (abs(c[idx + 1] - o[idx + 1]) > r_i * 1.25 and c[idx + 1] > h[idx])
                         sc = (2 if at2 else 1) + (2 if ip else 0) + (2 if sw else 0) + (2 if dp else 0) + (1 if is_rv else 0) + (1 if ms else 0)
                         if sc >= min_score and sc > vb_sc:
                             vb_sc = sc
-                            vb = {"t": ct, "b": cb, "d": 1, "nm": f"3A {'-2σ' if at2 else '-1σ'} OB", "sc": sc, "prio": 3 if at2 else 2, "sfp": 0, "brk": False}
+                            vb = {"idx": idx, "t": ct, "b": cb, "d": 1, "nm": f"3A {'-2σ' if at2 else '-1σ'} OB", "sc": sc, "prio": 3 if at2 else 2, "sfp": 0, "brk": False, "lev_only": False}
 
-            if h[idx] >= vw_ub1[k] * 0.997:
+            if h[idx] >= vw_ub1[k]:
                 is_opp = (c[idx] >= o[idx]) or ((h[idx] - max(o[idx], c[idx])) >= r_i * 0.35)
-                imp = (c[idx + 1] < o[idx + 1] and c[idx + 1] < min(o[idx], c[idx]) and clv_arr[idx + 1] <= 0.42)
-                if is_opp and imp:
+                imp1 = (c[idx + 1] < o[idx + 1]) and (c[idx + 1] < min(o[idx], c[idx])) and (clv_arr[idx + 1] <= 0.42)
+                imp2 = (idx + 2 < n) and (c[idx + 2] < o[idx + 2]) and (c[idx + 2] < l[idx]) and (h[idx + 1] <= h[idx]) and (clv_arr[idx + 2] <= 0.38)
+                if is_opp and (imp1 or imp2):
                     ct = float(h[idx])
                     cb = float(o[idx]) if c[idx] >= o[idx] else float(min(o[idx], c[idx]))
                     if cb >= ct:
                         cb = float(l[idx])
+                    if (ct - cb) > atr_i * 1.6 and (h[idx] - max(o[idx], c[idx])) >= r_i * 0.35:
+                        cb = max(cb, ct - r_i * 0.55)
                     if float(np.max(after_c)) <= ct and not is_mitigated_50(idx, ct, cb, False):
                         at2 = h[idx] >= vw_ub2[k] * 0.995
                         ip = in_pool(ct, cb, -1)
-                        sw = (h[idx] > p_sh20 and c[idx + 1] < p_sh20) or (h[idx] > vw_ub1[k] and c[idx + 1] < vw_ub1[k])
+                        sw = (at2 and (c[idx] <= vw_ub2[k] or c[idx + 1] < vw_ub2[k])) or (h[idx] > vw_ub1[k] and c[idx + 1] < vw_ub1[k]) or (h[idx] > p_sh20 and (c[idx] < p_sh20 or c[idx + 1] < p_sh20))
                         ms = bool(np.min(l[idx + 1:min(n, idx + 6)]) < p_sl8)
                         dp = (idx + 2 < n and h[idx + 2] < l[idx]) or (abs(c[idx + 1] - o[idx + 1]) > r_i * 1.25 and c[idx + 1] < l[idx])
                         sc = (2 if at2 else 1) + (2 if ip else 0) + (2 if sw else 0) + (2 if dp else 0) + (1 if is_rv else 0) + (1 if ms else 0)
                         if sc >= min_score and sc > vs_sc:
                             vs_sc = sc
-                            vs = {"t": ct, "b": cb, "d": -1, "nm": f"3A {'+2σ' if at2 else '+1σ'} OB", "sc": sc, "prio": 3 if at2 else 2, "sfp": 0, "brk": False}
+                            vs = {"idx": idx, "t": ct, "b": cb, "d": -1, "nm": f"3A {'+2σ' if at2 else '+1σ'} OB", "sc": sc, "prio": 3 if at2 else 2, "sfp": 0, "brk": False, "lev_only": False}
 
         if vb:
             obs.append(vb)
         if vs:
             obs.append(vs)
 
-    # Ust / Alt kota: En yuksek skorlu maks 3'er OB
-    bulls = sorted([x for x in obs if x["d"] == 1], key=lambda z: z["sc"], reverse=True)[:3]
-    bears = sorted([x for x in obs if x["d"] == -1], key=lambda z: z["sc"], reverse=True)[:3]
-    return bulls + bears
+    # Ust / Alt kota: TradingView v7.1 yakinlik + skor oncelikli maks 3'er OB
+    def pri_key(z):
+        mid = (z["t"] + z["b"]) * 0.5
+        return (z["sc"] - min(2.5, (abs(mid - close) / max(close, 1e-6)) * 5.0), z["idx"])
+
+    bulls = sorted([x for x in obs if x["d"] == 1], key=pri_key, reverse=True)[:3]
+    bears_std = sorted([x for x in obs if x["d"] == -1 and not x["lev_only"]], key=pri_key, reverse=True)[:3]
+    bears_sbk = sorted([x for x in obs if x["d"] == -1 and x["lev_only"]], key=pri_key, reverse=True)[:2]
+    return bulls + bears_std + bears_sbk
+
+
 def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: str,
-                 bench_series: pd.Series | None, bench_lbl: str,
+                 bench_series: pd.Series | None, bench_lbl: str, fx_mode: str = "std",
                  sub_intra: pd.DataFrame | None = None) -> dict:
-    """Kurumsal Masa APEX PRO [v7.0] Tam Analiz & Cift Modlu Karar Motoru."""
+    """Kurumsal Masa APEX PRO [v7.1] Tam Analiz & Cift Modlu Karar Motoru."""
     c = (sub["Close"].values.astype(float)) * price_scale
     o = (sub["Open"].values.astype(float) if "Open" in sub.columns else sub["Close"].values.astype(float)) * price_scale
     h = (sub["High"].values.astype(float) if "High" in sub.columns else sub["Close"].values.astype(float)) * price_scale
@@ -873,12 +945,14 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
     low = float(l[-1])
     confirm_c = float(c[-2]) if n >= 2 else close
 
-    # Hacim & CLV & RVOL
+    # Hacim & CLV & RVOL (Kisa gecmis / yeni halka arz korumali)
     vol_s = pd.Series(v)
     vol_sma_s = vol_s.rolling(20, min_periods=5).mean().shift(1).fillna(vol_s.rolling(20, min_periods=1).mean())
     vol_sma_arr = vol_sma_s.fillna(0.0).values
     vol_sma = float(vol_sma_arr[-1])
-    has_vol = (market != "FX") and (vol_sma > 0) and (float(np.count_nonzero(v[-20:])) >= 10)
+    v_tail = v[-min(20, n):]
+    min_v_req = min(10, max(3, int(len(v_tail) * 0.5)))
+    has_vol = (market != "FX") and (vol_sma > 0) and (float(np.count_nonzero(v_tail)) >= min_v_req)
     rvol = round(float(v[-1]) / vol_sma, 2) if has_vol else 1.0
     high_rvol = has_vol and rvol >= 1.5
 
@@ -963,11 +1037,13 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
         if np.max(h[-10:]) > np.max(h[-20:-10]) * 1.005 and np.max(delta_20_s[-10:]) < np.max(delta_20_s[-20:-10]) - 4.0 and (vwap_z >= 0.4 or clv <= 0.50):
             delta_div_bear = True
 
-    # FRVP (12A, 6A, 3A, 1A) + Onceki Donem Sabit Seviyeler & Bakir nPOC
+    # FRVP (12A, 6A, 3A, 1A) + Ust-Orta-Alt Havuzlar + Onceki Sabit Seviyeler & Bakir nPOC
     poc_bull_cnt, poc_bear_cnt, poc_neu_cnt = 0, 0, 0
     all_levels = []
     anchor_ob_lvls = []
     pools = []
+    prev_val_lvls = []
+    prev_vah_lvls = []
     v12_vah, v12_val, p12_poc, p12_vah, p12_val = None, None, None, None, None
     anc_vah, anc_val, panc_vah, panc_val = None, None, None, None
     anc_delta, anc_lvn, anc_psh = 0.0, False, 0
@@ -991,7 +1067,10 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
             opn_sum -= 1
         all_levels.append((co, f"{tf} Ac.", tf in ("12A", "6A", "3A")))
 
-        poc, vah, val, dlt, ilvn, psh = calc_frvp(h[cs:ce + 1], l[cs:ce + 1], c[cs:ce + 1], o[cs:ce + 1], v[cs:ce + 1], has_vol, rows=90)
+        poc, vah, val, dlt, ilvn, psh = calc_frvp(
+            h[cs:ce + 1], l[cs:ce + 1], c[cs:ce + 1], o[cs:ce + 1], v[cs:ce + 1],
+            has_vol, rows=90, calc_shift=(tf == "3A")
+        )
         is_touch = abs(close - poc) <= max(touch_tol, poc * 0.003) or (low <= poc <= high)
         if not is_touch:
             if confirm_c > poc and close > poc:
@@ -1014,11 +1093,16 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
             anc_vah, anc_val, anc_delta, anc_lvn, anc_psh = vah, val, dlt, ilvn, psh
 
         if ps is not None and pe is not None and pe >= ps + 2:
-            ppoc, pvah, pval, _, _, _ = calc_frvp(h[ps:pe + 1], l[ps:pe + 1], c[ps:pe + 1], o[ps:pe + 1], v[ps:pe + 1], has_vol, rows=90)
+            ppoc, pvah, pval, _, _, _ = calc_frvp(
+                h[ps:pe + 1], l[ps:pe + 1], c[ps:pe + 1], o[ps:pe + 1], v[ps:pe + 1],
+                has_vol, rows=90, calc_shift=False
+            )
             if tf == "12A":
                 p12_poc, p12_vah, p12_val = ppoc, pvah, pval
             if tf == "3A":
                 panc_vah, panc_val = pvah, pval
+            prev_val_lvls.append(pval)
+            prev_vah_lvls.append(pvah)
             anchor_ob_lvls.append((pval, f"{tf} O.VAL", 1))
             anchor_ob_lvls.append((pvah, f"{tf} O.VAH", -1))
 
@@ -1038,9 +1122,19 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
             mzh = max(prng * 0.02, close * 0.0005)
             ub = (ph - mzh) if (ph - bt) < mzh else bt
             dt = (pl_ + mzh) if (bb - pl_) < mzh else bb
-            up_fl, up_dead, dn_fl, dn_dead = False, False, False, False
+            m_val, e_val = (bt + bb) * 0.5, (ph + pl_) * 0.5
+            e_top, e_bot = max(m_val, e_val), min(m_val, e_val)
+            if e_top - e_bot < close * 0.0002:
+                e_top += close * 0.0001
+                e_bot -= close * 0.0001
+
+            protect_eq = (tf == "12A")
+            up_fl, up_dead, dn_fl, dn_dead, eq_dead = False, False, False, False, False
+            run_h, run_l = -1e18, 1e18
             for k in range(cs, n - 1):
                 ck = float(c[k])
+                run_h = max(run_h, float(h[k]))
+                run_l = min(run_l, float(l[k]))
                 if not up_dead:
                     if not up_fl and ck > ph:
                         up_fl = True
@@ -1051,32 +1145,41 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                         dn_fl = True
                     elif dn_fl and ck > dt:
                         dn_dead = True
+                if (not protect_eq) and (not eq_dead):
+                    if (run_h > e_top and run_l < e_bot) and (ck > e_top or ck < e_bot):
+                        eq_dead = True
 
             if not up_dead:
                 u_rc = (not up_fl) and hi3 >= ub and close < ub and (high > ph or (high - max(open_, close)) >= br_last * 0.25)
                 u_fc = up_fl and lo3 <= ph and close > ph and (low < ub or (min(open_, close) - low) >= br_last * 0.25)
-                pools.append({"t": ph, "b": ub, "d": 1 if up_fl else -1, "nm": f"{tf} {'Flip Dst' if up_fl else 'Direnc'}", "prio": 2 if tf in ("12A", "6A") else 1, "sfp": 1 if u_fc else (-1 if u_rc else 0)})
+                pools.append({"t": ph, "b": ub, "d": 1 if up_fl else -1, "nm": f"{tf} {'Flip Dst' if up_fl else 'Direnc'}", "prio": 2 if tf in ("12A", "6A") else 1, "sfp": 1 if u_fc else (-1 if u_rc else 0), "lev_only": False})
+            if not eq_dead:
+                e_fr = not (float(np.min(l[cs:])) <= e_top and float(np.max(h[cs:])) >= e_bot)
+                e_dc = (not e_fr) and lo3 <= e_top and close > e_top and (min(open_, close) - low) >= br_last * 0.25
+                e_uc = (not e_fr) and hi3 >= e_bot and close < e_bot and (high - max(open_, close)) >= br_last * 0.25
+                pools.append({"t": e_top, "b": e_bot, "d": 0, "nm": f"{tf} Orta", "prio": 2 if tf == "12A" else 1, "sfp": 1 if e_dc else (-1 if e_uc else 0), "lev_only": False})
             if not dn_dead:
                 d_rc = (not dn_fl) and lo3 <= dt and close > dt and (low < pl_ or (min(open_, close) - low) >= br_last * 0.25)
                 d_fc = dn_fl and hi3 >= pl_ and close < pl_ and (high > dt or (high - max(open_, close)) >= br_last * 0.25)
-                pools.append({"t": dt, "b": pl_, "d": -1 if dn_fl else 1, "nm": f"{tf} {'Flip Dir' if dn_fl else 'Talep'}", "prio": 2 if tf in ("12A", "6A") else 1, "sfp": -1 if d_fc else (1 if d_rc else 0)})
+                pools.append({"t": dt, "b": pl_, "d": -1 if dn_fl else 1, "nm": f"{tf} {'Flip Dir' if dn_fl else 'Talep'}", "prio": 2 if tf in ("12A", "6A") else 1, "sfp": -1 if d_fc else (1 if d_rc else 0), "lev_only": False})
 
-    # A+ Kurumsal OB / Breaker Taramasi
+    # A+ Kurumsal OB / Breaker Taramasi (v7.1)
     obs = scan_apex_obs(h, l, c, o, v, clv_arr, atr_arr, vol_sma_arr, has_vol,
                         anchor_ob_lvls, lower_b1, upper_b1, lower_b2, upper_b2, s_3m, pools, min_score=6)
-    zones = pools + obs
+    zones_all = pools + obs
 
-    # Evrensel RS, Benchmark Trendi & Asimetrik Beta
+    # Evrensel RS, Benchmark Trendi & Asimetrik Beta (TradingView v7.1 ile %100 Esit)
     rs_alpha, rs_new_high, rs_early_bo = None, False, False
     bench_bull, bench_bear = False, False
     beta_up, beta_dn = None, None
     is_fx = (market == "FX")
 
-    if bench_series is not None and len(bench_series) >= 30:
+    if bench_series is not None and fx_mode not in ("cross", "self") and len(bench_series) >= 30:
         b_aligned = bench_series.reindex(dates, method="ffill").dropna()
         if len(b_aligned) >= 25:
             a_aligned = pd.Series(c, index=dates).reindex(b_aligned.index)
-            ratio = (a_aligned / b_aligned).replace([np.inf, -np.inf], np.nan).dropna()
+            ratio_raw = (a_aligned * b_aligned) if fx_mode == "usd_q" else (a_aligned / b_aligned)
+            ratio = ratio_raw.replace([np.inf, -np.inf], np.nan).dropna()
             if len(ratio) >= 22:
                 rs_sma = float(ratio.iloc[-20:].mean())
                 if rs_sma > 0:
@@ -1084,7 +1187,7 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                 lb_rs = min(63, len(ratio))
                 r_hi = float(ratio.iloc[-lb_rs:].max())
                 p_hi = float(a_aligned.iloc[-lb_rs:].max())
-                rs_new_high = (r_hi > 0) and (float(ratio.iloc[-1]) >= r_hi * 0.995)
+                rs_new_high = (rs_alpha is not None and rs_alpha >= 0.5) and (r_hi > 0) and (float(ratio.iloc[-1]) >= r_hi * 0.995)
                 rs_early_bo = rs_new_high and (p_hi > 0) and (close < p_hi * 0.985)
 
             b_last = float(b_aligned.iloc[-1])
@@ -1222,87 +1325,96 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
         return "▲" if x >= 6 else ("▼" if x <= -6 else "·")
     pil_tx = f"D{arw(p_val)} A{'-' if not has_vol else arw(p_flow)} R{'-' if not has_rs else arw(p_rs)} K{arw(p_risk)}"
 
-    # Oncelikli Destek / Hedef / SFP / R:R Motoru
+    # Dis SFP Tespiti (VWAP ±2σ + O.VAL / O.VAH + Onceki Bar Devam Onayi)
+    ext_sfp_b = (lower_b2[-1] > 0 and low < lower_b2[-1] and close > lower_b2[-1]) or any(low < pv * 0.998 and close > pv for pv in prev_val_lvls)
+    ext_sfp_s = (upper_b2[-1] > 0 and high > upper_b2[-1] and close < upper_b2[-1]) or any(high > pv * 1.002 and close < pv for pv in prev_vah_lvls)
+    if n >= 2:
+        lb2_p1 = float(lower_b2[-2]) if len(lower_b2) >= 2 else 0.0
+        ub2_p1 = float(upper_b2[-2]) if len(upper_b2) >= 2 else 0.0
+        ext_b_p1 = (lb2_p1 > 0 and l[-2] < lb2_p1 and c[-2] > lb2_p1) or any(l[-2] < pv * 0.998 and c[-2] > pv for pv in prev_val_lvls)
+        ext_s_p1 = (ub2_p1 > 0 and h[-2] > ub2_p1 and c[-2] < ub2_p1) or any(h[-2] > pv * 1.002 and c[-2] < pv for pv in prev_vah_lvls)
+        if ext_b_p1 and close >= l[-2]:
+            ext_sfp_b = True
+        if ext_s_p1 and close <= h[-2]:
+            ext_sfp_s = True
+
     min_tgt_d = min(max(atr14 * 0.55, close * 0.018), close * 0.045)
-    imm_res_e, t_res_e, n_res_s, t_res_nm = None, None, None, ""
-    imm_sup_e, n_sup_e, n_sup_s, n_sup_nm = None, None, None, ""
-    kale_sup_b, kale_res_t = None, None
-    in_sup, in_sup_b, in_res, in_res_t = False, None, False, None
-    b_sfp, s_sfp = False, False
-    on_sup, on_sl_l, on_rwall, on_rs_l = False, None, False, None
-
-    for z in zones:
-        pt, pb, pd_, sn, ppr = z["t"], z["b"], z["d"], z["nm"], z["prio"]
-        if z["sfp"] == 1:
-            b_sfp = True
-        elif z["sfp"] == -1:
-            s_sfp = True
-        can_r = (pd_ <= 0) or (confirm_c < pb)
-        can_s = (pd_ >= 0) or (confirm_c > pt)
-        if pb <= close <= pt:
-            if pd_ == 1 or (pd_ == 0 and confirm_c > pt):
-                in_sup = True
-                in_sup_b = pb if in_sup_b is None else max(in_sup_b, pb)
-            elif pd_ == -1 or (pd_ == 0 and confirm_c < pb):
-                in_res = True
-                in_res_t = pt if in_res_t is None else min(in_res_t, pt)
-        elif pb > close and can_r:
-            if imm_res_e is None or pb < imm_res_e:
-                imm_res_e, n_res_s = pb, pt
-            if ppr >= 2 and (pb - close) <= atr14 * 2.5 and (kale_res_t is None or pt < kale_res_t):
-                kale_res_t = pt
-            if (pb - close) >= min_tgt_d and (t_res_e is None or pb < t_res_e):
-                t_res_e, t_res_nm = pb, sn
-        elif pt < close and can_s:
-            if imm_sup_e is None or pt > imm_sup_e:
-                imm_sup_e = pt
-            if ppr >= 2 and (close - pt) <= atr14 * 2.5 and (kale_sup_b is None or pb > kale_sup_b):
-                kale_sup_b = pb
-            if n_sup_e is None or pt > n_sup_e:
-                n_sup_e, n_sup_s, n_sup_nm = pt, pb, sn
-
     sup_prox = max(atr14 * 0.35, close * 0.008)
-    for lk, lnm, is_mj in all_levels:
-        if abs(close - lk) <= sup_prox and lk <= close * 1.003 and (confirm_c >= lk * 0.995 or close > open_):
-            on_sup = True
-            on_sl_l = lk if on_sl_l is None else max(on_sl_l, lk)
-        if abs(close - lk) <= sup_prox and lk >= close * 0.997 and is_mj and (confirm_c <= lk * 1.005 or close < open_):
-            on_rs_l = lk if on_rs_l is None else min(on_rs_l, lk)
-        if abs(close - lk) <= close * 0.002 and confirm_c < lk * 0.998 and is_mj:
-            on_rwall = True
-        if lk > close * 1.0015 and is_mj:
-            if imm_res_e is None or lk < imm_res_e:
-                imm_res_e, n_res_s = lk, lk
-            if (lk - close) >= min_tgt_d and (t_res_e is None or lk < t_res_e):
-                t_res_e, t_res_nm = lk, lnm
-        elif lk < close * 0.999 and (n_sup_e is None or lk > n_sup_e):
-            n_sup_e, n_sup_s, n_sup_nm = lk, lk, lnm
-
-    if lower_b2[-1] > 0 and low < lower_b2[-1] and close > lower_b2[-1]:
-        b_sfp = True
-    if upper_b2[-1] > 0 and high > upper_b2[-1] and close < upper_b2[-1]:
-        s_sfp = True
-
     s_buf = max(atr14 * 0.40, close * 0.008)
     max_sl_d = max(atr14 * 2.2, close * 0.08)
-    at_sup = in_sup or on_sup or (n_sup_e is not None and (close - n_sup_e) <= max(atr14 * 0.75, close * 0.012)) or (vwap_val - atr14 * 0.5 <= close <= vwap_val + atr14 * 0.75) or (low <= lower_b1[-1] * 1.004 and close >= open_)
-    at_res = in_res or on_rwall or (on_rs_l is not None) or (imm_res_e is not None and (imm_res_e - close) <= max(atr14 * 0.75, close * 0.012)) or (high >= upper_b1[-1] * 0.996 and close <= open_)
-    nr_res = in_res or on_rwall or (imm_res_e is not None and (imm_res_e - close) <= atr14 * 0.55)
-    nr_sup = in_sup or on_sup or (imm_sup_e is not None and (close - imm_sup_e) <= atr14 * 0.55)
-
     rs_leader = rs_early_bo or rs_new_high
     risk_blk = vol_ext_strs or (beta_weak and not rs_leader)
     mkt_caution = (bench_bear and not is_fx and not rs_leader) or risk_blk
     sh_caution = (bench_bull and not is_fx and (rs_alpha is None or rs_alpha > -1.0)) or vol_ext_strs
-
     bear_reg = (b_dir == -1) or (inst_stage == 4)
-    vcp_bo = (not bear_reg) and (net_pts >= 22) and (vwap_z < 2.0) and (close > bo_hi15) and (close > open_) and (clv >= 0.65) and (not has_vol or rvol >= 1.45) and (not has_rs or rs_leader or rs_alpha >= 0.5) and (vcp_coiled or abv_va12)
-    pkt_buy = (not bear_reg) and is_pocket_pivot and (at_sup or vdu_recent or vwap_z <= 0.3) and (not nr_res) and (vwap_z < 1.5)
-    absrb_buy = (not bear_reg) and (vwap_z <= -1.6 or in_sup or at_sup) and high_rvol and (clv >= 0.60) and (close >= open_) and (not nr_res)
-    dist_warn = (s_sfp and (in_res or nr_res or vwap_z >= 1.0 or (has_vol and rvol >= 1.2))) or (inst_dist and (in_res or nr_res or vwap_z >= 1.3)) or (delta_div_bear and (in_res or vwap_z >= 1.4)) or (dist_heavy_d and vwap_z >= 0.5)
-    trim_zone = (vwap_z >= 2.0) or (in_res and vwap_z >= 1.60 and clv <= 0.60) or (npoc_hit_bar and vwap_z >= 1.35 and clv <= 0.55)
 
     def eval_mode(is_lev: bool):
+        z_list = zones_all if is_lev else [z for z in zones_all if not z.get("lev_only")]
+        imm_res_e, t_res_e, n_res_s, t_res_nm = None, None, None, ""
+        imm_sup_e, n_sup_e, n_sup_s, n_sup_nm = None, None, None, ""
+        kale_sup_b, kale_res_t = None, None
+        in_sup, in_sup_b, in_res, in_res_t = False, None, False, None
+        b_sfp, s_sfp = ext_sfp_b, ext_sfp_s
+        on_sup, on_sl_l, on_rwall, on_rs_l = False, None, False, None
+
+        for z in z_list:
+            pt, pb, pd_, sn, ppr = z["t"], z["b"], z["d"], z["nm"], z["prio"]
+            if z["sfp"] == 1:
+                b_sfp = True
+            elif z["sfp"] == -1:
+                s_sfp = True
+            can_r = (pd_ <= 0) or (confirm_c < pb)
+            can_s = (pd_ >= 0) or (confirm_c > pt)
+            if pb <= close <= pt:
+                if pd_ == 1 or (pd_ == 0 and confirm_c > pt):
+                    in_sup = True
+                    in_sup_b = pb if in_sup_b is None else max(in_sup_b, pb)
+                elif pd_ == -1 or (pd_ == 0 and confirm_c < pb):
+                    in_res = True
+                    in_res_t = pt if in_res_t is None else min(in_res_t, pt)
+            elif pb > close and can_r:
+                if imm_res_e is None or pb < imm_res_e:
+                    imm_res_e, n_res_s = pb, pt
+                if ppr >= 2 and (pb - close) <= atr14 * 2.5 and (kale_res_t is None or pt < kale_res_t):
+                    kale_res_t = pt
+                if (pb - close) >= min_tgt_d and (t_res_e is None or pb < t_res_e):
+                    t_res_e, t_res_nm = pb, sn
+            elif pt < close and can_s:
+                if imm_sup_e is None or pt > imm_sup_e:
+                    imm_sup_e = pt
+                if ppr >= 2 and (close - pt) <= atr14 * 2.5 and (kale_sup_b is None or pb > kale_sup_b):
+                    kale_sup_b = pb
+                if n_sup_e is None or pt > n_sup_e:
+                    n_sup_e, n_sup_s, n_sup_nm = pt, pb, sn
+
+        for lk, lnm, is_mj in all_levels:
+            if abs(close - lk) <= sup_prox and lk <= close * 1.003 and (confirm_c >= lk * 0.995 or close > open_):
+                on_sup = True
+                on_sl_l = lk if on_sl_l is None else max(on_sl_l, lk)
+            if abs(close - lk) <= sup_prox and lk >= close * 0.997 and is_mj and (confirm_c <= lk * 1.005 or close < open_):
+                on_rs_l = lk if on_rs_l is None else min(on_rs_l, lk)
+            if abs(close - lk) <= close * 0.002 and confirm_c < lk * 0.998 and is_mj:
+                on_rwall = True
+            if lk > close * 1.0015 and is_mj:
+                if imm_res_e is None or lk < imm_res_e:
+                    imm_res_e, n_res_s = lk, lk
+                if (lk - close) >= min_tgt_d and (t_res_e is None or lk < t_res_e):
+                    t_res_e, t_res_nm = lk, lnm
+            elif lk < close * 0.999 and (n_sup_e is None or lk > n_sup_e):
+                n_sup_e, n_sup_s, n_sup_nm = lk, lk, lnm
+
+        at_sup = in_sup or on_sup or (n_sup_e is not None and (close - n_sup_e) <= max(atr14 * 0.75, close * 0.012)) or (vwap_val - atr14 * 0.5 <= close <= vwap_val + atr14 * 0.75) or (low <= lower_b1[-1] * 1.004 and close >= open_)
+        at_res = in_res or on_rwall or (on_rs_l is not None) or (imm_res_e is not None and (imm_res_e - close) <= max(atr14 * 0.75, close * 0.012)) or (high >= upper_b1[-1] * 0.996 and close <= open_)
+        nr_res = in_res or on_rwall or (imm_res_e is not None and (imm_res_e - close) <= atr14 * 0.55)
+        nr_sup = in_sup or on_sup or (imm_sup_e is not None and (close - imm_sup_e) <= atr14 * 0.55)
+
+        vcp_bo = (not bear_reg) and (net_pts >= 22) and (vwap_z < 2.0) and (close > bo_hi15) and (close > open_) and (clv >= 0.65) and (not has_vol or rvol >= 1.45) and (not has_rs or rs_leader or rs_alpha >= 0.5) and (vcp_coiled or abv_va12)
+        pkt_buy = (not bear_reg) and is_pocket_pivot and (at_sup or vdu_recent or vwap_z <= 0.3) and (not nr_res) and (vwap_z < 1.5)
+        absrb_buy = (not bear_reg) and (vwap_z <= -1.6 or in_sup or at_sup) and high_rvol and (clv >= 0.60) and (close >= open_) and (not nr_res)
+        whale_buy = (not bear_reg) and delta_div_bull and (at_sup or vwap_z <= -1.0)
+        dist_warn = (s_sfp and (in_res or nr_res or vwap_z >= 1.0 or (has_vol and rvol >= 1.2))) or (inst_dist and (in_res or nr_res or vwap_z >= 1.3)) or (delta_div_bear and (in_res or vwap_z >= 1.4)) or (dist_heavy_d and vwap_z >= 0.5)
+        trim_zone = (vwap_z >= 2.0) or (in_res and vwap_z >= 1.60 and clv <= 0.60) or (npoc_hit_bar and vwap_z >= 1.35 and clv <= 0.55)
+
         cash_off = (not is_lev) and bear_reg
         short_reg = is_lev and (bear_reg or (inst_stage == 3 and net_pts <= -15))
         rr_v, stop_pct, open_sp = None, None, False
@@ -1373,6 +1485,8 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                 act, grp = ("⚡ PKT·RISK⚠" if mkt_caution else "⚡ POCKET PIVOT"), "bull"
             elif at_sup and rr_ok and not nr_res:
                 act, grp = ("⚠ A+·RISK⚠" if mkt_caution else "✅ A+ DESTEK ALIM"), "bull"
+            elif whale_buy:
+                act, grp = ("⚡ BAL·RISK⚠" if mkt_caution else "⚡ BALINA TOPLAMA"), "bull"
             elif nr_res:
                 act, grp = "⚠ DIRENCTE·BEKLE", "wait"
             elif at_sup:
@@ -1388,8 +1502,8 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
                 act, grp = ("⚡ PKT·RISK⚠" if mkt_caution else "⚡ POCKET PIVOT"), "bull"
             elif absrb_buy:
                 act, grp = ("💎 EMIL·RISK⚠" if mkt_caution else "💎 EMILIM ALIM"), "bull"
-            elif delta_div_bull and (at_sup or vwap_z <= -1.0):
-                act, grp = "⚡ BALINA TOPLAMA", "bull"
+            elif whale_buy:
+                act, grp = ("⚡ BAL·RISK⚠" if mkt_caution else "⚡ BALINA TOPLAMA"), "bull"
 
         verd = (f"GUCLU BOGA {abs_sc}·A+" if net_pts >= 65 else
                 (f"BOGA {abs_sc}·A" if net_pts >= 30 else
@@ -1406,10 +1520,10 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
             eff_w = int(round(max(5.0, spot_vt_pct * (0.5 if half_sz else 1.0))))
             boyut = f"Spot %{eff_w}" + (" [½]" if half_sz else "")
 
-        return verd, act, grp, rr_v, stop_pct, boyut
+        return verd, act, grp, rr_v, stop_pct, boyut, n_sup_e, n_sup_nm, t_res_e, t_res_nm
 
-    sp_v, sp_a, sp_g, sp_r, sp_s, sp_b = eval_mode(False)
-    lv_v, lv_a, lv_g, lv_r, lv_s, lv_b = eval_mode(True)
+    sp_v, sp_a, sp_g, sp_r, sp_s, sp_b, sup_p, sup_nm, res_p, res_nm = eval_mode(False)
+    lv_v, lv_a, lv_g, lv_r, lv_s, lv_b, _, _, _, _ = eval_mode(True)
 
     flw_lbl = "-" if not has_vol else ("Birk" if inst_accum else ("Dagt" if inst_dist else ("Emil" if inst_absrb else ("Nrm" if rvol >= 0.9 else "Zyf"))))
 
@@ -1432,10 +1546,10 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
         "srt": sortino_val,
         "cv": cvar_95,
         "dr": dd_pct,
-        "sup": round(n_sup_e, decimals) if n_sup_e is not None else None,
-        "snm": n_sup_nm or "Destek",
-        "res": round(t_res_e, decimals) if t_res_e is not None else None,
-        "rnm": t_res_nm or "Acik Alan",
+        "sup": round(sup_p, decimals) if sup_p is not None else None,
+        "snm": sup_nm or "Destek",
+        "res": round(res_p, decimals) if res_p is not None else None,
+        "rnm": res_nm or "Acik Alan",
         "sp_v": sp_v, "sp_a": sp_a, "sp_g": sp_g, "sp_r": sp_r, "sp_s": sp_s, "sp_b": sp_b,
         "lv_v": lv_v, "lv_a": lv_a, "lv_g": lv_g, "lv_r": lv_r, "lv_s": lv_s, "lv_b": lv_b,
         "bs": bs_ratios,
@@ -1444,9 +1558,10 @@ def run_apex_pro(sub: pd.DataFrame, price_scale: float, decimals: int, market: s
 
 
 def build_compass_and_benchmarks():
-    """Hem Piyasa Pusulasini hem Evrensel RS Benchmark serilerini tek seferde ceker."""
+    """Hem Piyasa Pusulasini hem Tum Bolgesel Evrensel RS Benchmark serilerini ceker."""
     comp_tickers = [x[0] for x in COMPASS_SYMBOLS]
-    bm_tickers = sorted(list(set(comp_tickers + [v[0] for v in BENCHMARK_MAP.values()])))
+    all_bm = comp_tickers + [v[0] for v in BENCHMARK_MAP.values()] + [v[0] for v in SUFFIX_BENCHMARK_MAP.values()]
+    bm_tickers = sorted(list(set(all_bm)))
     benchmarks = {}
     items = []
     vix_val, spy_chg = 18.0, 0.0
@@ -1497,10 +1612,10 @@ def main():
     chunk_size = 40
     results = []
 
-    print("Piyasa Pusulasi ve Evrensel RS Benchmarklari cekiliyor...")
+    print("Piyasa Pusulasi ve Tum Bolgesel Evrensel RS Benchmarklari cekiliyor...")
     compass_data, benchmarks = build_compass_and_benchmarks()
 
-    print(f"Toplam {len(all_tickers)} varlik icin 2 yillik APEX PRO v7.0 verisi cekiliyor...")
+    print(f"Toplam {len(all_tickers)} varlik icin 2 yillik APEX PRO v7.1 verisi cekiliyor...")
     for i in range(0, len(all_tickers), chunk_size):
         chunk = all_tickers[i : i + chunk_size]
         print(f"Grup {i // chunk_size + 1}: {len(chunk)} sembol isleniyor...")
@@ -1553,16 +1668,20 @@ def main():
             series = close_raw * price_scale
             decimals = 4 if (market == "FX" and last_price < 10) else (3 if market == "FX" else 2)
 
-            bm_sym, bm_lbl = BENCHMARK_MAP.get(market, ("SPY", "SPY"))
-            bm_series = None if ysym == bm_sym else benchmarks.get(bm_sym)
+            bm_series, bm_lbl, fx_mode = resolve_benchmark(ysym, market, currency, benchmarks)
             sub_intra = extract_sub_df(df_intra, ysym, single_intra, min_rows=2) if (df_intra is not None and market != "FX") else None
 
             try:
-                apex = run_apex_pro(sub, price_scale, decimals, market, bm_series, bm_lbl, sub_intra=sub_intra)
+                apex = run_apex_pro(
+                    sub, price_scale, decimals, market, bm_series, bm_lbl,
+                    fx_mode=fx_mode, sub_intra=sub_intra
+                )
             except Exception as e:
                 print(f"APEX analiz uyarisi ({disp_sym}): {e}")
-                apex = {"sc": 0, "fg": 1, "sp_v": "DENGE 0·B", "sp_a": "⚖ DENGE·BEKLE", "sp_g": "neu",
-                        "lv_v": "DENGE 0·B", "lv_a": "⚖ DENGE·BEKLE", "lv_g": "neu", "bs": None, "bs_t": "none"}
+                apex = {
+                    "sc": 0, "fg": 1, "sp_v": "DENGE 0·B", "sp_a": "⚖ DENGE·BEKLE", "sp_g": "neu",
+                    "lv_v": "DENGE 0·B", "lv_a": "⚖ DENGE·BEKLE", "lv_g": "neu", "bs": None, "bs_t": "none"
+                }
 
             item = {
                 "s": disp_sym,
@@ -1584,7 +1703,7 @@ def main():
 
         time.sleep(1.2)
 
-    print(f"APEX PRO v7.0 tamamlandi: {len(results)} / {len(all_tickers)} varlik.")
+    print(f"APEX PRO v7.1 tamamlandi: {len(results)} / {len(all_tickers)} varlik.")
     if len(results) < 20:
         print("UYARI: Cok az veri cekilebildi, mevcut data.json korunuyor.")
         return
@@ -1595,13 +1714,13 @@ def main():
         "updated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "updated_tr": now_tr.strftime("%d.%m.%Y %H:%M"),
         "updated_hm": now_tr.strftime("%H:%M"),
-        "source": "APEX PRO v7.0 • Yahoo Finance",
+        "source": "APEX PRO v7.1 • Yahoo Finance",
         "count": len(results),
         "compass": compass_data,
         "assets": results,
     }
     with open("data.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(sanitize_json(payload), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     print(f"data.json basariyla yazildi ({now_tr.strftime('%d.%m.%Y %H:%M')} TSI).")
 
 
