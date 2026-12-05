@@ -225,6 +225,11 @@
     .card.card-bull { border-color: rgba(34, 197, 94, 0.42); }
     .card.card-bear { border-color: rgba(239, 68, 68, 0.38); }
     .card.card-wait { border-color: rgba(245, 158, 11, 0.32); }
+    .filter-pill.f-sell.active { border-color: #f97316; color: #fb923c; background: rgba(249,115,22,0.16); }
+    .card.card-sell { border-color: rgba(249, 115, 22, 0.42); }
+    .why-line { font-size: 10px; font-weight: 700; padding: 3.5px 7px; border-radius: 6px; }
+    .why-wait { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.28); }
+    .why-sell { background: rgba(249,115,22,0.13); color: #fb923c; border: 1px solid rgba(249,115,22,0.32); }
 
     .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .card-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -481,12 +486,11 @@
 
     <div class="filter-row" id="catBar">
       <button class="filter-pill active" data-c="all">Tumu <span id="cntAll" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-bull" data-c="bull">🔥 Alim Sinyali <span id="cntBull" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-bear" data-c="bear">⚠️ Risk / Satis <span id="cntBear" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-bull" data-c="buy">🔥 Net Alim <span id="cntBuy" class="tab-cnt">0</span></button>
       <button class="filter-pill f-wait" data-c="wait">⏳ Aday / Takip <span id="cntWait" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-gain" data-c="gain">🚀 Kazananlar <span id="cntGain" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-mid" data-c="mid">⚖️ Orta Dengeli <span id="cntMid" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-loss" data-c="loss">🔻 Dusenler <span id="cntLoss" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-mid" data-c="mid">⚖️ Orta Denge <span id="cntMid" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-sell" data-c="sell">💰 Satis / Dagitim <span id="cntSell" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-bear" data-c="risk"><span id="lblRisk">🛑 Risk / Uzak Dur</span> <span id="cntRisk" class="tab-cnt">0</span></button>
     </div>
 
     <div class="band-bar">
@@ -1778,7 +1782,64 @@
       });
     }
 
-    function apexStripHtml(a) {
+        function classifyApexBucket(a) {
+      if (a.sc === undefined || a.sc === null) return { cat: "mid", why: "" };
+      const md = getModeData(a);
+      const isLev = state.tradeMode === "lev";
+      const act = md.act || "";
+      const hasRisk = /R[Iİ]SK/i.test(act);
+      const isCashOff = md.boyut === "Nakit %0" || /NAK[Iİ]T/i.test(act);
+      const buyRaw = a.bs ? a.bs[state.period] : null;
+      const buyPct = (buyRaw !== null && buyRaw !== undefined && !isNaN(buyRaw)) ? Math.round(Number(buyRaw)) : null;
+      const isShortAct = isLev && (/SHORT/i.test(act) || act.includes("S·RISK") || /TEPK[Iİ] BEKLE/i.test(act));
+
+      // 1. RISK / UZAK DUR (Kaldiracli modda: Short / Risk)
+      if (a.fg === 4 || a.sc <= -30 || isCashOff || isShortAct) {
+        return { cat: "risk", why: "" };
+      }
+
+      // 2. SATIS / DAGITIM (+2σ Kar Al, Dag D:4+, Balina Dag, Saticili F3)
+      const sellReasons = [];
+      if (/KAR AL/i.test(act) || (a.vz !== undefined && a.vz >= 2.0)) {
+        sellReasons.push(a.vz >= 2.0 ? `VWAP +${a.vz}σ Kar Al` : "Kar Al Bolgesi");
+      }
+      if (/DAGITIM|DAĞITIM/i.test(act)) sellReasons.push("Dagitim Riski");
+      if (a.dw || (a.dd !== undefined && a.dd >= 4)) sellReasons.push(`Dag D:${a.dd}`);
+      if (a.div === -1) sellReasons.push("Balina Dag");
+      if (a.fg === 3 && (a.sc < 0 || (buyPct !== null && buyPct < 45))) sellReasons.push("F3 Yorgunluk");
+      if (sellReasons.length > 0) {
+        return { cat: "sell", why: sellReasons.slice(0, 2).join(" · ") };
+      }
+
+      // 3. NET ALIM (Sifir Kirmizi Bayrak + F2 + Boga >=30 + Risksiz Tetik + R:R >=1.8/Acik + ALIM %50+)
+      const isOpenSpace = !a.res && md.stop !== null && md.stop !== undefined && !isCashOff;
+      const rrNum = (md.rr !== null && md.rr !== undefined && !isNaN(md.rr)) ? Number(md.rr) : null;
+      const rrOk = isOpenSpace || (rrNum !== null && rrNum >= 1.8);
+      const buyOk = a.m === "FX" || buyPct === null || buyPct >= 50;
+      const hasTrigger = md.grp === "bull";
+
+      if (a.fg === 2 && a.sc >= 30 && hasTrigger && !hasRisk && rrOk && buyOk) {
+        return { cat: "buy", why: "" };
+      }
+
+      // 4. ADAY / TAKIP (Guclu F2 veya pozitif F1 — eksik sebebi gosterilir)
+      const isCandidate = (a.fg === 2 && a.sc >= 15) || (a.fg === 1 && (a.sc >= 30 || (hasTrigger && !hasRisk)));
+      if (isCandidate) {
+        const miss = [];
+        if (a.fg !== 2) miss.push(`Faz F${a.fg}`);
+        if (a.sc < 30) miss.push(`Skor ${a.sc} < 30`);
+        if (!hasTrigger) miss.push("Alim Tetigi Yok");
+        if (hasRisk) miss.push("Piyasa Riski⚠");
+        if (!rrOk) miss.push(rrNum !== null ? `R:R ${rrNum} < 1.8` : "R:R Belirsiz");
+        if (!buyOk) miss.push(`ALIM %${buyPct} < %50`);
+        return { cat: "wait", why: miss.slice(0, 2).join(" · ") };
+      }
+
+      // 5. ORTA DENGE (Yapisal yatay / kararsiz bolge)
+      return { cat: "mid", why: "" };
+    }
+
+    function apexStripHtml(a, cls) {
       if (a.sc === undefined || a.sc === null) return "";
       const md = getModeData(a);
       const actCls = md.grp === "bull" ? "act-bull" : (md.grp === "bear" ? "act-bear" : (md.grp === "wait" ? "act-wait" : "act-neu"));
@@ -1792,6 +1853,12 @@
       const srtPill  = (a.srt !== undefined && a.srt !== null) ? `<span class="t-pill">Srt <b class="${a.srt >= 1.2 ? "pos" : (a.srt < 0 ? "neg" : "neu")}">${a.srt}</b></span>` : "";
       const pilPill  = a.pil ? `<span class="t-pill">${a.pil}</span>` : "";
       const divPill  = a.div === 1 ? `<span class="t-pill hot">⚡Balina Top</span>` : (a.div === -1 ? `<span class="t-pill warn-b">⚡Balina Dag</span>` : "");
+
+      const whyHtml = (cls && cls.why)
+        ? (cls.cat === "wait"
+            ? `<div class="why-line why-wait">⏳ Aday • Eksik: ${cls.why}</div>`
+            : (cls.cat === "sell" ? `<div class="why-line why-sell">💰 Satis / Dagitim • ${cls.why}</div>` : ""))
+        : "";
 
       const supDist = (a.sup && a.p) ? ` ${fmtPctCompact(((a.sup - a.p) / a.p) * 100)}` : "";
       const resDist = (a.res && a.p) ? ` ${fmtPctCompact(((a.res - a.p) / a.p) * 100)}` : "";
@@ -1835,6 +1902,7 @@
             <span class="act-pill ${actCls}">${md.act}</span>
             <span class="verd-pill ${verdCls}">${md.verd}</span>
           </div>
+          ${whyHtml}
           <div class="tech-pills">
             <span class="t-pill">3A VWAP <b class="${vwCls}">${vwStr}</b></span>
             <span class="t-pill">VA <b>${a.va || "-"}</b></span>
@@ -1887,8 +1955,8 @@
     function cardHtml(a) {
       const isFav = state.favs.includes(a.s);
       const val = Number(a[state.period] || 0);
-      const md = getModeData(a);
-      const cardAccent = md.grp === "bull" ? "card-bull" : (md.grp === "bear" ? "card-bear" : (md.grp === "wait" ? "card-wait" : ""));
+      const cls = classifyApexBucket(a);
+      const cardAccent = cls.cat === "buy" ? "card-bull" : (cls.cat === "wait" ? "card-wait" : (cls.cat === "sell" ? "card-sell" : (cls.cat === "risk" ? "card-bear" : "")));
       const fazBadge = a.fg ? `<span class="faz-badge faz-${a.fg}">F${a.fg}</span>` : "";
       const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
 
@@ -1929,7 +1997,7 @@
             <div class="perf-strip-6">${stripHtml}</div>
             ${buySellBarHtml(a)}
           </div>
-          ${apexStripHtml(a)}
+          ${apexStripHtml(a, cls)}
         </article>
       `;
     }
@@ -1945,43 +2013,39 @@
         a.sec.toLowerCase().includes(q)
       ) : getMarketAssets(state.market);
 
-      const bulls  = base.filter(a => getModeData(a).grp === "bull");
-      const bears  = base.filter(a => getModeData(a).grp === "bear");
-      const waits  = base.filter(a => getModeData(a).grp === "wait");
-      const gains  = base.filter(a => classify(a[state.period], a.m, state.period) === "gain");
-      const mids   = base.filter(a => classify(a[state.period], a.m, state.period) === "mid");
-      const losses = base.filter(a => classify(a[state.period], a.m, state.period) === "loss");
+      const buckets = { buy: [], wait: [], mid: [], sell: [], risk: [] };
+      base.forEach(a => {
+        const c = classifyApexBucket(a).cat;
+        (buckets[c] || buckets.mid).push(a);
+      });
 
       document.getElementById("cntAll").textContent  = base.length;
-      document.getElementById("cntBull").textContent = bulls.length;
-      document.getElementById("cntBear").textContent = bears.length;
-      document.getElementById("cntWait").textContent = waits.length;
-      document.getElementById("cntGain").textContent = gains.length;
-      document.getElementById("cntMid").textContent  = mids.length;
-      document.getElementById("cntLoss").textContent = losses.length;
+      document.getElementById("cntBuy").textContent  = buckets.buy.length;
+      document.getElementById("cntWait").textContent = buckets.wait.length;
+      document.getElementById("cntMid").textContent  = buckets.mid.length;
+      document.getElementById("cntSell").textContent = buckets.sell.length;
+      document.getElementById("cntRisk").textContent = buckets.risk.length;
 
-      const b = getBand(state.market === "FAV" ? "US" : state.market, state.period);
-      if (state.cat === "bull") {
-        document.getElementById("bandText").innerHTML = `APEX PRO v7.1: <strong>SFP / Emilim / VCP / Pocket Pivot / Balina / A+ OB</strong>`;
-      } else if (state.cat === "bear") {
-        document.getElementById("bandText").innerHTML = state.tradeMode === "lev"
-          ? `APEX Kaldiracli: <strong>Tepe SFP / Dagitim / Kirilim Short</strong>`
-          : `APEX Spot Koruma: <strong>Faz 4 Nakit / Dagitim / +2σ Kar Al</strong>`;
+      const lblRisk = document.getElementById("lblRisk");
+      if (lblRisk) lblRisk.textContent = state.tradeMode === "lev" ? "🔻 Short / Risk" : "🛑 Risk / Uzak Dur";
+
+      if (state.cat === "buy") {
+        document.getElementById("bandText").innerHTML = `🔥 Net Alim: <strong>F2 · Boga ≥30 · Risksiz Tetik · R:R ≥1.8/Acik · ALIM %50+</strong>`;
       } else if (state.cat === "wait") {
-        document.getElementById("bandText").innerHTML = `APEX Takip: <strong>Guclu Faz 2 Cekilme / Direnc / Aday</strong>`;
+        document.getElementById("bandText").innerHTML = `⏳ Aday / Takip: <strong>Guclu F2/F1 • Eksik sart kartin icinde yazili</strong>`;
+      } else if (state.cat === "mid") {
+        document.getElementById("bandText").innerHTML = `⚖️ Orta Denge: <strong>Yapisal Yatay (-29 / +29) • Dagitim/Cokus Yok</strong>`;
+      } else if (state.cat === "sell") {
+        document.getElementById("bandText").innerHTML = `💰 Satis / Dagitim: <strong>+2σ Kar Al · Dag D:4+ · Balina Dag · F3 Yorgunluk</strong>`;
+      } else if (state.cat === "risk") {
+        document.getElementById("bandText").innerHTML = state.tradeMode === "lev"
+          ? `🔻 Short / Risk: <strong>F4 / Ayi ≤-30 / Aktif Short Sinyalleri</strong>`
+          : `🛑 Risk / Uzak Dur: <strong>F4 Dusus Trendi / Ayi ≤-30 • Spot Kesin Nakit</strong>`;
       } else {
-        document.getElementById("bandText").innerHTML =
-          `Orta Dengeli (${PERIOD_LABELS[state.period]}): <strong>-${b}% / +${b}%</strong>`;
+        document.getElementById("bandText").innerHTML = `APEX PRO v7.1: <strong>5'li Keskin Siniflandirma (${PERIOD_LABELS[state.period]})</strong>`;
       }
 
-      let filtered = base;
-      if (state.cat === "bull") filtered = bulls;
-      else if (state.cat === "bear") filtered = bears;
-      else if (state.cat === "wait") filtered = waits;
-      else if (state.cat === "gain") filtered = gains;
-      else if (state.cat === "mid") filtered = mids;
-      else if (state.cat === "loss") filtered = losses;
-
+      const filtered = state.cat === "all" ? base : (buckets[state.cat] || base);
       const sorted = sortAssets(filtered);
       document.getElementById("visibleCount").textContent = `${sorted.length} varlik`;
 
@@ -1998,14 +2062,17 @@
       }
 
       if (sorted.length === 0) {
-        area.innerHTML = `<div class="notice-box"><h3>Sonuc Bulunamadi</h3><div>Bu filtreye uyan varlik su an yok. Farkli bir sekme veya piyasa secebilirsin.</div></div>`;
+        const emptyMsg = state.cat === "buy"
+          ? "Su an tum sert sartlari (F2, risksiz tetik, R:R ≥1.8, ALIM %50+, sifir dagitim) gecen net alim yok — nakdi koruma zamani."
+          : "Bu filtreye uyan varlik su an yok. Farkli bir sekme veya piyasa secebilirsin.";
+        area.innerHTML = `<div class="notice-box"><h3>Sonuc Bulunamadi</h3><div>${emptyMsg}</div></div>`;
         return;
       }
 
       if (state.view === "group") {
-        const g1 = sortAssets(gains);
-        const g2 = [...mids].sort((a, b) => Math.abs(a[state.period] || 0) - Math.abs(b[state.period] || 0));
-        const g3 = [...losses].sort((a, b) => (a[state.period] || 0) - (b[state.period] || 0));
+        const g1 = sortAssets(base.filter(a => classify(a[state.period], a.m, state.period) === "gain"));
+        const g2 = [...base.filter(a => classify(a[state.period], a.m, state.period) === "mid")].sort((a, b) => Math.abs(a[state.period] || 0) - Math.abs(b[state.period] || 0));
+        const g3 = [...base.filter(a => classify(a[state.period], a.m, state.period) === "loss")].sort((a, b) => (a[state.period] || 0) - (b[state.period] || 0));
         area.innerHTML = `
           <section class="group-section">
             <div class="group-head gh-gain"><span>🚀 En Cok Kazananlar</span><span>${g1.length}</span></div>
@@ -2079,6 +2146,13 @@
         document.querySelectorAll("#catBar .filter-pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.cat = btn.dataset.c;
+        if (state.cat === "buy" || state.cat === "wait") {
+          state.sortField = "sc"; state.sortMode = "desc"; updateSortButtons();
+        } else if (state.cat === "risk") {
+          state.sortField = "sc"; state.sortMode = "asc"; updateSortButtons();
+        } else if (state.cat === "mid") {
+          state.sortField = "sc"; state.sortMode = "mid"; updateSortButtons();
+        }
         if (state.view === "group" && state.cat !== "all") {
           state.view = "list";
           document.querySelectorAll("#viewBar .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.v === "list"));
