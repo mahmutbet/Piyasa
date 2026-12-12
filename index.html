@@ -6,8 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GlobalPiyasa" />
-  <meta name="theme-color" content="#0b101b" />
-  <title>GlobalPiyasa APEX PRO v7.1</title>
+  <meta name="theme-color" content="#070a10" />
+  <title>GlobalPiyasa • Kurumsal Masa PRO v4.2</title>
 
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
   <link id="favicon-link" rel="icon" type="image/png" href="" />
@@ -15,22 +15,31 @@
 
   <style>
     :root {
-      --bg: #0b101b;
-      --bg-card: #121929;
-      --bg-elev: #192235;
-      --border: #233049;
-      --text: #f1f5f9;
-      --muted: #8b9bb4;
-      --accent: #0ea5e9;
-      --accent-soft: rgba(14, 165, 233, 0.16);
+      --bg: #070a10;
+      --bg-panel: #0d121c;
+      --bg-card: #101622;
+      --bg-elev: #161f30;
+      --bg-cell: #0a0f18;
+      --border: #1e2a3f;
+      --border-hi: #2e3f5e;
+      --text: #eef2f8;
+      --text-soft: #cbd5e1;
+      --muted: #7f8fa8;
+      --amber: #f59e0b;
+      --amber-hi: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
       --green: #10b981;
+      --green-hi: #34d399;
+      --green-bright: #00c853;
       --green-soft: rgba(16, 185, 129, 0.14);
       --red: #ef4444;
+      --red-hi: #f87171;
+      --red-deep: #b71c1c;
       --red-soft: rgba(239, 68, 68, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.15);
-      --purple: #a855f7;
-      --purple-soft: rgba(168, 85, 247, 0.16);
+      --orange: #f97316;
+      --orange-soft: rgba(249, 115, 22, 0.15);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -41,372 +50,355 @@
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
       overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
     }
 
     .app {
-      max-width: 540px;
+      max-width: 580px;
       margin: 0 auto;
-      padding: calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 28px);
+      padding: calc(var(--safe-top) + 10px) 11px calc(var(--safe-bottom) + 30px);
       min-height: 100vh;
     }
 
-    /* Header */
+    /* Header — Bloomberg Terminal Ust Bar */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
     }
     .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .logo-box {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(145deg, #162238, #0d1424);
-      border: 1px solid var(--border);
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(145deg, #141d2e, #0a0f18);
+      border: 1px solid var(--border-hi);
       display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      flex-shrink: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     }
     .brand-text { min-width: 0; }
     .brand-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; }
-    .apex-tag {
-      font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 5px;
-      background: var(--purple-soft); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.35);
-      letter-spacing: 0.3px;
+    .brand-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.25px; white-space: nowrap; }
+    .pro-tag {
+      font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+      background: var(--amber-soft); color: var(--amber-hi);
+      border: 1px solid rgba(245, 158, 11, 0.4); letter-spacing: 0.4px;
     }
     .status-pill {
-      font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+      font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
       display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-      border: 1px solid transparent;
+      border: 1px solid transparent; letter-spacing: 0.2px;
     }
-    .status-live { background: var(--green-soft); color: #34d399; border-color: rgba(16,185,129,0.35); }
-    .status-wait { background: var(--amber-soft); color: #fbbf24; border-color: rgba(245,158,11,0.35); }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-live { background: var(--green-soft); color: var(--green-hi); border-color: rgba(16, 185, 129, 0.35); }
+    .status-wait { background: var(--amber-soft); color: var(--amber-hi); border-color: rgba(245, 158, 11, 0.35); }
+    .dot { width: 5.5px; height: 5.5px; border-radius: 50%; background: currentColor; }
     .brand-sub {
-      font-size: 11px; color: var(--muted); margin-top: 2px;
+      font-size: 10.5px; color: var(--muted); margin-top: 2px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
     .icon-btn {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      color: var(--text); display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      color: var(--amber-hi); display: flex; align-items: center; justify-content: center;
       cursor: pointer; flex-shrink: 0;
     }
     .icon-btn:active { transform: scale(0.95); background: var(--bg-elev); }
     .spin { animation: spin 0.9s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Market Compass */
+    /* Piyasa Pusulasi */
     .compass-box {
-      background: linear-gradient(180deg, rgba(25,34,53,0.9), rgba(18,25,41,0.95));
-      border: 1px solid var(--border); border-radius: 13px;
-      padding: 9px 10px; margin-bottom: 9px; display: none;
+      background: linear-gradient(180deg, #111827, #0c111b);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 8px 9px; margin-bottom: 8px; display: none;
     }
-    .compass-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-    .compass-title { font-size: 11.5px; font-weight: 700; color: #cbd5e1; display: inline-flex; align-items: center; gap: 5px; }
-    .mood-pill { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-    .mood-bull { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
-    .mood-neutral { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
-    .mood-bear { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    .compass-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .compass-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .compass-title { font-size: 11px; font-weight: 800; color: var(--amber-hi); letter-spacing: 0.3px; text-transform: uppercase; }
+    .mood-pill { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .mood-bull { background: var(--green-soft); color: var(--green-hi); border: 1px solid rgba(16, 185, 129, 0.32); }
+    .mood-neutral { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.32); }
+    .mood-bear { background: var(--red-soft); color: var(--red-hi); border: 1px solid rgba(239, 68, 68, 0.32); }
+    .compass-scroll { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
     .compass-scroll::-webkit-scrollbar { display: none; }
     .c-chip {
-      background: var(--bg); border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 9px; padding: 5px 8px; min-width: 92px; flex-shrink: 0;
+      background: var(--bg-cell); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 8px; min-width: 94px; flex-shrink: 0;
     }
-    .c-lbl { font-size: 9.5px; color: var(--muted); font-weight: 700; display: block; }
+    .c-lbl { font-size: 9px; color: var(--muted); font-weight: 700; display: block; letter-spacing: 0.2px; }
     .c-row { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .c-val { font-size: 11.5px; font-weight: 700; color: var(--text); }
-    .c-chg { font-size: 10.5px; font-weight: 700; }
+    .c-val { font-size: 11px; font-weight: 800; color: var(--text); }
+    .c-chg { font-size: 10px; font-weight: 800; }
 
-    /* Trade Mode Toggle (Spot / Kaldiracli) */
-    .mode-bar {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 4px; margin-bottom: 9px;
-    }
-    .mode-btn {
-      background: transparent; border: none; color: var(--muted);
-      padding: 7px 6px; border-radius: 9px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: background 0.15s, color 0.15s;
-    }
-    .mode-btn.active-spot { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
-    .mode-btn.active-lev { background: var(--purple-soft); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
-
-    /* Search */
-    .search-wrap { position: relative; margin-bottom: 9px; }
-    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    /* Arama */
+    .search-wrap { position: relative; margin-bottom: 8px; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
     .search-input {
-      width: 100%; background: var(--bg-card); border: 1px solid var(--border);
-      color: var(--text); border-radius: 12px; padding: 10px 36px 10px 36px; font-size: 14px; outline: none;
+      width: 100%; background: var(--bg-panel); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 9px 34px 9px 34px; font-size: 13.5px; outline: none;
     }
-    .search-input:focus { border-color: var(--accent); }
+    .search-input:focus { border-color: var(--amber); }
     .search-clear {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
       background: var(--bg-elev); color: var(--muted); border: none;
-      width: 22px; height: 22px; border-radius: 50%; font-size: 12px; cursor: pointer; display: none;
+      width: 21px; height: 21px; border-radius: 50%; font-size: 11px; cursor: pointer; display: none;
     }
 
-    /* Market Tabs */
-    .tabs-scroll { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
+    /* Piyasa Sekmeleri */
+    .tabs-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; margin-bottom: 8px; scrollbar-width: none; }
     .tabs-scroll::-webkit-scrollbar { display: none; }
     .market-tab {
-      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
-      padding: 8px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      background: var(--bg-panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
-    .market-tab.active { background: var(--accent-soft); border-color: var(--accent); color: #ffffff; }
-    .tab-cnt { font-size: 10.5px; background: rgba(255,255,255,0.08); padding: 1px 6px; border-radius: 999px; color: inherit; }
+    .market-tab.active { background: var(--amber-soft); border-color: var(--amber); color: #ffffff; }
+    .tab-cnt { font-size: 10px; background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 999px; color: inherit; font-variant-numeric: tabular-nums; }
 
-    /* Segmented Controls */
-    .seg-grid-6 {
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 4px; margin-bottom: 8px;
+    /* ANA ZAMAN DILIMI SALTERI (SADECE 1G / 1H / 1A) */
+    .tf-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+      background: var(--bg-panel); border: 1px solid var(--border-hi);
+      border-radius: 11px; padding: 4px; margin-bottom: 7px;
     }
+    .tf-btn {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 8px 4px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tf-btn small { font-size: 8.5px; font-weight: 700; opacity: 0.78; letter-spacing: 0.2px; }
+    .tf-btn.active {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.12));
+      border-color: var(--amber); color: #ffffff;
+    }
+    .tf-btn.active small { color: var(--amber-hi); opacity: 1; }
+
+    /* Gorunum Modu (Liste / 3'lu Grup) */
     .seg-grid-2 {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 4px; margin-bottom: 8px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; margin-bottom: 7px;
     }
     .seg-btn {
       background: transparent; border: none; color: var(--muted);
-      padding: 8px 2px; border-radius: 9px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: background 0.15s, color 0.15s;
+      padding: 7px 4px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
-    .seg-btn.active { background: var(--accent); color: #04131c; font-weight: 800; }
+    .seg-btn.active { background: var(--bg-elev); color: #ffffff; border: 1px solid var(--border-hi); }
 
-    /* Filter Pills */
-    .filter-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
+    /* 6'li Kurumsal Filtre Haplari */
+    .filter-row { display: flex; gap: 5px; overflow-x: auto; margin-bottom: 7px; scrollbar-width: none; }
     .filter-row::-webkit-scrollbar { display: none; }
     .filter-pill {
-      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
-      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      background: var(--bg-panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 6.5px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
       display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
-    .filter-pill.active { background: var(--bg-elev); border-color: #475569; color: #fff; }
-    .filter-pill.f-bull.active { border-color: #22c55e; color: #4ade80; background: rgba(34,197,94,0.16); }
-    .filter-pill.f-bear.active { border-color: var(--red); color: #f87171; background: var(--red-soft); }
-    .filter-pill.f-wait.active { border-color: var(--amber); color: #fbbf24; background: var(--amber-soft); }
-    .filter-pill.f-gain.active { border-color: var(--green); color: #34d399; background: var(--green-soft); }
-    .filter-pill.f-mid.active { border-color: var(--accent); color: #38bdf8; background: var(--accent-soft); }
-    .filter-pill.f-loss.active { border-color: var(--red); color: #f87171; background: var(--red-soft); }
+    .filter-pill.active { background: var(--bg-elev); border-color: var(--border-hi); color: #fff; }
+    .filter-pill.f-buy.active  { border-color: #22c55e; color: #4ade80; background: rgba(34, 197, 94, 0.16); }
+    .filter-pill.f-pot.active  { border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.16); }
+    .filter-pill.f-wait.active { border-color: var(--amber); color: var(--amber-hi); background: var(--amber-soft); }
+    .filter-pill.f-trim.active { border-color: var(--orange); color: #fdba74; background: var(--orange-soft); }
+    .filter-pill.f-sell.active { border-color: var(--red); color: var(--red-hi); background: var(--red-soft); }
 
-    /* Band Info & Sort Bar */
-    .band-bar {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
-      padding: 8px 10px; margin-bottom: 8px; font-size: 11px; color: var(--muted);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .band-bar strong { color: #38bdf8; }
-
+    /* Sade Tek Satir Siralama & Durum Bari */
     .sort-bar {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 8px 10px; margin-bottom: 10px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 9px; margin-bottom: 9px;
     }
-    .sort-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-bottom: 7px; }
-    .sort-btns { display: grid; grid-template-columns: repeat(6, 1fr) 1.45fr; gap: 4px; }
+    .sort-meta {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 10px; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums;
+    }
+    .sort-meta strong { color: var(--amber-hi); }
+    .sort-btns { display: grid; grid-template-columns: 1.45fr repeat(6, 1fr); gap: 4px; }
     .sort-btn {
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-      border-radius: 8px; padding: 7px 2px; font-size: 10px; font-weight: 700;
-      cursor: pointer; white-space: nowrap;
+      background: var(--bg-cell); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 7px; padding: 6.5px 2px; font-size: 10px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
-    .sort-btn.active { border-color: var(--green); color: #34d399; background: rgba(16,185,129,0.1); }
-    .sort-btn.s-apex.active { border-color: var(--purple); color: #d8b4fe; background: var(--purple-soft); }
+    .sort-btn.active { border-color: var(--amber); color: var(--amber-hi); background: var(--amber-soft); }
+    .sort-btn.s-score.active { border-color: var(--green); color: var(--green-hi); background: var(--green-soft); }
 
-    /* Asset Card */
+    /* Bloomberg Kurumsal Varlik Karti */
     .list { display: flex; flex-direction: column; gap: 9px; }
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 11px 12px;
+      border-radius: 12px; padding: 10px 11px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
     }
-    .card.card-bull { border-color: rgba(34, 197, 94, 0.42); }
-    .card.card-bear { border-color: rgba(239, 68, 68, 0.38); }
-    .card.card-wait { border-color: rgba(245, 158, 11, 0.32); }
-    .filter-pill.f-sell.active { border-color: #f97316; color: #fb923c; background: rgba(249,115,22,0.16); }
-    .card.card-sell { border-color: rgba(249, 115, 22, 0.42); }
-    .why-line { font-size: 10px; font-weight: 700; padding: 3.5px 7px; border-radius: 6px; }
-    .why-wait { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.28); }
-    .why-sell { background: rgba(249,115,22,0.13); color: #fb923c; border: 1px solid rgba(249,115,22,0.32); }
+    .card.card-buy  { border-color: rgba(16, 185, 129, 0.48); }
+    .card.card-pot  { border-color: rgba(56, 189, 248, 0.42); }
+    .card.card-trim { border-color: rgba(249, 115, 22, 0.48); }
+    .card.card-sell { border-color: rgba(239, 68, 68, 0.42); }
+    .card.card-wait { border-color: var(--border); }
 
     .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .card-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .star-btn { background: none; border: none; padding: 2px; font-size: 18px; color: #475569; cursor: pointer; line-height: 1; flex-shrink: 0; }
-    .star-btn.fav { color: #fbbf24; }
+    .card-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .star-btn { background: none; border: none; padding: 2px; font-size: 17px; color: #475569; cursor: pointer; line-height: 1; flex-shrink: 0; }
+    .star-btn.fav { color: var(--amber-hi); }
     .sym-wrap { min-width: 0; }
     .sym-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .sym { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
-    .mkt-badge { font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 5px; background: var(--bg-elev); color: #94a3b8; }
-    .faz-badge { font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 5px; }
-    .faz-2 { background: var(--green-soft); color: #34d399; }
-    .faz-4 { background: var(--red-soft); color: #f87171; }
-    .faz-3 { background: rgba(251,146,60,0.16); color: #fb923c; }
-    .faz-1 { background: var(--amber-soft); color: #fbbf24; }
-    .name-line { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; margin-top: 2px; }
-    .card-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .price-box { text-align: right; }
-    .price { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .chg-main { font-size: 12px; font-weight: 700; margin-top: 1px; font-variant-numeric: tabular-nums; }
-    .tv-btn {
-      text-decoration: none; background: var(--bg-elev); border: 1px solid var(--border);
-      color: #e2e8f0; font-size: 11.5px; font-weight: 700; padding: 8px 9px; border-radius: 10px; white-space: nowrap;
+    .sym { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; color: #ffffff; }
+    .mkt-badge { font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 4px; background: var(--bg-elev); color: #94a3b8; letter-spacing: 0.3px; }
+    .sc-badge {
+      font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 4px;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.2px;
     }
-    .tv-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+    .sc-hi  { background: rgba(0, 200, 83, 0.2); color: #4ade80; border: 1px solid rgba(0, 200, 83, 0.4); }
+    .sc-mid { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .sc-lo  { background: var(--red-soft); color: var(--red-hi); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .name-line { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px; margin-top: 2px; }
 
-    /* 6-Period Strip */
-    .perf-wrap { margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); }
+    .card-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .price-box { text-align: right; }
+    .price { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #ffffff; }
+    .chg-main { font-size: 11.5px; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
+    .tv-btn {
+      text-decoration: none; background: var(--bg-elev); border: 1px solid var(--border-hi);
+      color: var(--amber-hi); font-size: 11px; font-weight: 800; padding: 8px 9px; border-radius: 8px; white-space: nowrap;
+    }
+    .tv-btn:active { background: var(--amber-soft); border-color: var(--amber); }
+
+    /* 6'li Gercek Fiyat Degisim Seridi */
+    .perf-wrap { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
     .perf-strip-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
     .p-cell {
-      background: var(--bg); border: 1px solid rgba(255,255,255,0.05);
-      border-radius: 7px; padding: 4px 2px; text-align: center; font-variant-numeric: tabular-nums;
+      background: var(--bg-cell); border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px; padding: 4px 2px; text-align: center; font-variant-numeric: tabular-nums;
     }
-    .p-cell.active-p { border-color: var(--accent); background: rgba(14,165,233,0.1); }
-    .p-lbl { font-size: 8.5px; color: var(--muted); display: block; font-weight: 700; }
-    .p-val { font-size: 9.5px; font-weight: 700; }
+    .p-cell.active-p { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .p-lbl { font-size: 8px; color: var(--muted); display: block; font-weight: 800; }
+    .p-val { font-size: 9.5px; font-weight: 800; }
 
-    /* Alim / Satis Oran Bari */
+    /* 52H Gercek Alici / Satici Oran Bari */
     .bs-wrap { margin-top: 6px; }
     .bs-bar {
-      position: relative;
-      height: 18px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      border: 1px solid rgba(255,255,255,0.06);
+      position: relative; height: 18px; border-radius: 6px; overflow: hidden;
+      background: var(--bg-cell); display: flex; align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.07);
     }
-    .bs-fill {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      gap: 2px;
-    }
-    .bs-buy {
-      height: 100%;
-      background: linear-gradient(90deg, #22c55e, #34d399);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-    .bs-sell {
-      height: 100%;
-      background: linear-gradient(90deg, #e11d48, #ef4444);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
+    .bs-fill { position: absolute; inset: 0; display: flex; gap: 1.5px; }
+    .bs-buy  { height: 100%; background: linear-gradient(90deg, #16a34a, #22c55e); transition: width 0.25s ease; }
+    .bs-buy.hot  { background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .bs-sell { height: 100%; background: linear-gradient(90deg, #be123c, #ef4444); transition: width 0.25s ease; }
     .bs-labels {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 8px;
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-      font-variant-numeric: tabular-nums;
-      pointer-events: none;
+      position: relative; z-index: 1; width: 100%;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 7px; font-size: 9px; font-weight: 800; letter-spacing: 0.25px;
+      font-variant-numeric: tabular-nums; pointer-events: none;
     }
-    .bs-lbl-l { color: #052e16; text-shadow: 0 0 6px rgba(52,211,153,0.45); }
-    .bs-lbl-r { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
-    .bs-bar.bs-low-buy .bs-lbl-l { color: #f8fafc; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
-    .bs-bar.bs-low-sell .bs-lbl-r { color: #052e16; text-shadow: 0 0 6px rgba(52,211,153,0.45); }
+    .bs-lbl-l { color: #052e16; text-shadow: 0 0 6px rgba(255, 255, 255, 0.35); }
+    .bs-lbl-r { color: #ffffff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+    .bs-bar.bs-low-buy .bs-lbl-l { color: #f8fafc; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+    .bs-bar.bs-low-sell .bs-lbl-r { color: #052e16; text-shadow: 0 0 6px rgba(255, 255, 255, 0.35); }
     .bs-empty {
-      height: 16px;
-      border-radius: 999px;
-      background: rgba(15,23,42,0.75);
-      border: 1px dashed rgba(255,255,255,0.08);
-      color: var(--muted);
-      font-size: 9px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      height: 17px; border-radius: 6px; background: var(--bg-cell);
+      border: 1px dashed rgba(255, 255, 255, 0.08); color: var(--muted);
+      font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center;
     }
 
-    /* APEX PRO Mini-Kokpit */
-    .card-apex {
-      margin-top: 6px; padding-top: 0;
-      border-top: none;
-      display: flex; flex-direction: column; gap: 5px;
+    /* Kurumsal Masa Karar & Onay Seridi */
+    .desk-wrap { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+    .desk-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .karar-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10.5px; font-weight: 900; padding: 3.5px 8px; border-radius: 6px;
+      letter-spacing: 0.2px; font-variant-numeric: tabular-nums;
     }
-    .apex-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-    .act-pill {
-      display: inline-flex; align-items: center; gap: 3px;
-      font-size: 10px; font-weight: 800; padding: 2.5px 7px; border-radius: 6px;
-    }
-    .act-bull { background: rgba(34,197,94,0.17); color: #4ade80; border: 1px solid rgba(34,197,94,0.34); }
-    .act-bear { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.34); }
-    .act-wait { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.32); }
-    .act-neu  { background: var(--bg-elev); color: #cbd5e1; border: 1px solid var(--border); }
+    .kp-buy-hi { background: rgba(0, 200, 83, 0.22); color: #4ade80; border: 1px solid rgba(0, 200, 83, 0.45); }
+    .kp-buy    { background: var(--green-soft); color: var(--green-hi); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .kp-pot    { background: rgba(46, 125, 50, 0.24); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.34); }
+    .kp-trim   { background: var(--orange-soft); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.45); }
+    .kp-sell   { background: var(--red-soft); color: var(--red-hi); border: 1px solid rgba(239, 68, 68, 0.42); }
+    .kp-cash   { background: rgba(183, 28, 28, 0.28); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .kp-wait   { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.36); }
+    .kp-neu    { background: var(--bg-elev); color: var(--text-soft); border: 1px solid var(--border); }
 
-    .verd-pill {
-      font-size: 9.5px; font-weight: 800; padding: 2.5px 6px; border-radius: 5px;
+    .onay-pill {
+      font-size: 9.5px; font-weight: 800; padding: 3px 7px; border-radius: 5px;
+      white-space: nowrap;
+    }
+    .on-bull-f { background: rgba(0, 200, 83, 0.22); color: #4ade80; border: 1px solid rgba(0, 200, 83, 0.4); }
+    .on-bull   { background: var(--green-soft); color: var(--green-hi); }
+    .on-bear-f { background: rgba(183, 28, 28, 0.3); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .on-bear   { background: var(--red-soft); color: var(--red-hi); }
+    .on-wait   { background: var(--amber-soft); color: var(--amber-hi); }
+    .on-test   { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+
+    /* Bloomberg Tablo Izgarasi (TV v4.2 Tablosunun Birebir Yansimasi) */
+    .desk-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
       font-variant-numeric: tabular-nums;
     }
-    .v-bull { background: var(--green-soft); color: #34d399; }
-    .v-bear { background: var(--red-soft); color: #f87171; }
-    .v-neu  { background: var(--amber-soft); color: #fbbf24; }
-
-    .tech-pills { display: flex; flex-wrap: wrap; gap: 4px; font-variant-numeric: tabular-nums; }
-    .t-pill {
-      font-size: 10px; font-weight: 600; background: var(--bg);
-      border: 1px solid rgba(255,255,255,0.06); color: #cbd5e1; padding: 3px 6px; border-radius: 6px;
+    .d-cell {
+      background: var(--bg-cell); border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px; padding: 4px 6px; min-width: 0;
     }
-    .t-pill b { font-weight: 700; }
-    .t-pill.hot { border-color: rgba(168,85,247,0.45); color: #d8b4fe; background: var(--purple-soft); }
-    .t-pill.warn-b { border-color: rgba(245,158,11,0.4); color: #fbbf24; background: var(--amber-soft); }
+    .d-cell.span2 { grid-column: span 2; }
+    .d-k { display: block; font-size: 8px; font-weight: 800; color: var(--muted); letter-spacing: 0.35px; text-transform: uppercase; }
+    .d-v {
+      display: block; font-size: 10px; font-weight: 800; color: var(--text);
+      margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
 
+    /* Destek & Direnc Kutulari */
     .levels-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-variant-numeric: tabular-nums; }
     .lvl-box {
-      background: var(--bg); border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 8px; padding: 5px 7px;
-      display: flex; flex-direction: column; gap: 2px; font-size: 10px;
+      background: var(--bg-cell); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 7px; padding: 5px 7px; display: flex; flex-direction: column; gap: 1px;
     }
     .lvl-box.sup { border-left: 2.5px solid var(--green); }
     .lvl-box.res { border-left: 2.5px solid var(--red); }
-    .lvl-box.wall-b { border-left: 2.5px solid #38bdf8; }
-    .lvl-box.wall-s { border-left: 2.5px solid #f97316; }
     .lvl-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-    .lvl-k { color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; }
+    .lvl-k { color: var(--muted); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 9px; }
     .lvl-v { color: var(--text); font-weight: 800; white-space: nowrap; font-size: 10.5px; }
-    .lvl-sub { font-size: 9.5px; font-weight: 700; }
+    .lvl-sub { font-size: 9px; font-weight: 800; }
 
-    .rr-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(255,255,255,0.05);
-      border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-variant-numeric: tabular-nums;
+    /* Kripto Canli Emir Duvari Ince Serit */
+    .wall-strip {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      font-variant-numeric: tabular-nums;
     }
-    .rr-left { color: var(--muted); font-weight: 600; }
-    .rr-left b { color: var(--text); }
-    .rr-right { font-weight: 800; }
+    .wall-pill {
+      background: rgba(14, 20, 32, 0.9); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px; padding: 4px 7px; font-size: 9.5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .wall-pill.wb { border-left: 2px solid var(--accent); }
+    .wall-pill.ws { border-left: 2px solid var(--orange); }
+    .wall-pill span { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .wall-pill b { color: var(--text); font-weight: 800; white-space: nowrap; }
 
-    .pos { color: #34d399; }
-    .neg { color: #f87171; }
-    .neu { color: #cbd5e1; }
-    .warn { color: #fbbf24; }
+    .pos { color: var(--green-hi); }
+    .neg { color: var(--red-hi); }
+    .neu { color: var(--text-soft); }
+    .warn { color: var(--amber-hi); }
+    .org { color: #fb923c; }
 
-    /* Group View */
-    .group-section { margin-bottom: 14px; }
+    /* 3'lu Grup Gorunumu */
+    .group-section { margin-bottom: 13px; }
     .group-head {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 11px; border-radius: 11px; font-size: 12.5px; font-weight: 700; margin-bottom: 8px;
+      padding: 8px 10px; border-radius: 9px; font-size: 12px; font-weight: 800; margin-bottom: 7px;
+      letter-spacing: 0.15px;
     }
-    .gh-gain { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16,185,129,0.28); }
-    .gh-mid { background: var(--accent-soft); color: #38bdf8; border: 1px solid rgba(14,165,233,0.28); }
-    .gh-loss { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.28); }
+    .gh-bull { background: var(--green-soft); color: var(--green-hi); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .gh-lead { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .gh-bear { background: var(--red-soft); color: var(--red-hi); border: 1px solid rgba(239, 68, 68, 0.3); }
 
     .notice-box {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 18px 15px; text-align: center; color: var(--muted); line-height: 1.5; font-size: 13px;
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 14px; text-align: center; color: var(--muted); line-height: 1.5; font-size: 12.5px;
     }
-    .notice-box h3 { margin: 0 0 8px; color: var(--text); font-size: 15px; }
+    .notice-box h3 { margin: 0 0 6px; color: var(--text); font-size: 14.5px; }
     .notice-btn {
-      display: inline-block; margin-top: 10px; background: var(--accent); color: #04131c;
-      font-weight: 700; border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; cursor: pointer;
+      display: inline-block; margin-top: 10px; background: var(--amber); color: #0b0f17;
+      font-weight: 800; border: none; border-radius: 8px; padding: 8px 14px; font-size: 12.5px; cursor: pointer;
     }
   </style>
 </head>
@@ -415,7 +407,7 @@
     <header class="header">
       <div class="brand">
         <div class="logo-box" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
             <rect x="3" y="11" width="3.5" height="7" rx="1" fill="#f59e0b"/>
             <line x1="4.75" y1="8.5" x2="4.75" y2="20" stroke="#f59e0b" stroke-width="1.4"/>
             <rect x="9.5" y="8" width="3.5" height="7" rx="1" fill="#10b981"/>
@@ -428,17 +420,17 @@
         <div class="brand-text">
           <div class="brand-row">
             <span class="brand-title">GlobalPiyasa</span>
-            <span class="apex-tag">APEX v7.1</span>
+            <span class="pro-tag">v4.2 PRO</span>
             <span id="statusBadge" class="status-pill status-wait">
-              <span class="dot"></span><span id="statusText">YUKLENIYOR</span>
+              <span class="dot"></span><span id="statusText">YÜKLENİYOR</span>
             </span>
           </div>
-          <div id="subInfo" class="brand-sub">APEX PRO v7.1 • Yahoo + Binance</div>
+          <div id="subInfo" class="brand-sub">Kurumsal Yapı & FRVP PRO • Yahoo + Binance</div>
         </div>
       </div>
 
       <button id="refreshBtn" class="icon-btn" title="Verileri Yenile" aria-label="Verileri Yenile">
-        <svg id="refreshIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg id="refreshIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
           <path d="M21 3v5h-5"/>
         </svg>
@@ -448,69 +440,70 @@
     <!-- Piyasa Pusulasi -->
     <section id="compassWrap" class="compass-box">
       <div class="compass-top">
-        <span class="compass-title">🧭 Piyasa Pusulasi</span>
+        <span class="compass-title">Piyasa Pusulası</span>
         <span id="compassMood" class="mood-pill mood-neutral">Dengeli</span>
       </div>
       <div id="compassItems" class="compass-scroll"></div>
     </section>
 
-    <!-- Spot / Kaldiracli Gecis -->
-    <div class="mode-bar" id="modeBar">
-      <button class="mode-btn active-spot" data-mode="spot">🛡️ Spot (Sadece Long)</button>
-      <button class="mode-btn" data-mode="lev">⚡ Kaldiracli (Long & Short)</button>
-    </div>
-
+    <!-- Arama -->
     <div class="search-wrap">
-      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
       </svg>
-      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, sirket, fon ara (orn. SPY, VOO, NVDA, THYAO)" autocomplete="off" />
+      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, şirket, fon veya coin ara (NVDA, THYAO, BTC...)" autocomplete="off" />
       <button id="clearSearch" class="search-clear" aria-label="Temizle">✕</button>
     </div>
 
+    <!-- Piyasa Sekmeleri -->
     <div id="marketTabs" class="tabs-scroll"></div>
 
-    <div class="seg-grid-6" id="periodBar">
-      <button class="seg-btn active" data-p="c24">1G</button>
-      <button class="seg-btn" data-p="c1w">1H</button>
-      <button class="seg-btn" data-p="c1m">1A</button>
-      <button class="seg-btn" data-p="c3m">3A</button>
-      <button class="seg-btn" data-p="c6m">6A</button>
-      <button class="seg-btn" data-p="c12m">12A</button>
+    <!-- ANA ZAMAN DILIMI SALTERI (SADECE 1G / 1H / 1A) -->
+    <div class="tf-bar" id="tfBar">
+      <button class="tf-btn active" data-tf="1G">
+        <span>1G · Günlük</span>
+        <small>12A · 3A · 1A</small>
+      </button>
+      <button class="tf-btn" data-tf="1H">
+        <span>1H · Haftalık</span>
+        <small>12A · 3A</small>
+      </button>
+      <button class="tf-btn" data-tf="1A">
+        <span>1A · Aylık</span>
+        <small>12A · 10Y VWAP</small>
+      </button>
     </div>
 
+    <!-- Gorunum Modu -->
     <div class="seg-grid-2" id="viewBar">
       <button class="seg-btn active" data-v="list">Liste</button>
-      <button class="seg-btn" data-v="group">3'lu Grup</button>
+      <button class="seg-btn" data-v="group">3'lü Grup Masası</button>
     </div>
 
+    <!-- 6'li Kurumsal Karar Filtreleri -->
     <div class="filter-row" id="catBar">
-      <button class="filter-pill active" data-c="all">Tumu <span id="cntAll" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-bull" data-c="buy">🔥 Net Alim <span id="cntBuy" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-wait" data-c="wait">⏳ Aday / Takip <span id="cntWait" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-mid" data-c="mid">⚖️ Orta Denge <span id="cntMid" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-sell" data-c="sell">💰 Satis / Dagitim <span id="cntSell" class="tab-cnt">0</span></button>
-      <button class="filter-pill f-bear" data-c="risk"><span id="lblRisk">🛑 Risk / Uzak Dur</span> <span id="cntRisk" class="tab-cnt">0</span></button>
+      <button class="filter-pill active" data-c="all">Tümü <span id="cntAll" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-buy"  data-c="buy">🔥 Net Alım <span id="cntBuy" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-pot"  data-c="pot">📈 Yükseliş Pot. <span id="cntPot" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-wait" data-c="wait">⚖️ Bekle / Denge <span id="cntWait" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-trim" data-c="trim">💰 Kâr Al / Satış <span id="cntTrim" class="tab-cnt">0</span></button>
+      <button class="filter-pill f-sell" data-c="sell">🛑 Düşüş / Nakit <span id="cntSell" class="tab-cnt">0</span></button>
     </div>
 
-    <div class="band-bar">
-      <span id="bandText">Orta Dengeli (1 Gun): <strong>-1.25% / +1.25%</strong></span>
-      <span id="visibleCount">0 varlik</span>
-    </div>
-
+    <!-- Sade Siralama Bari (v4.2 Skor + 1G..12A Gercek Fiyat Degisimi) -->
     <div class="sort-bar">
       <div class="sort-meta">
-        <span>Tek Tikla Sirala: ↓ Yuksek → ↑ Dusuk → ⚖️ Dengeli</span>
-        <span id="sortModeLbl">Yukselen</span>
+        <span id="deskInfo"><strong>1G Kurumsal Masa</strong> • 0-100 Fon Puanı</span>
+        <span id="visibleCount">0 varlık</span>
       </div>
       <div class="sort-btns" id="sortBar">
-        <button class="sort-btn active" data-s="c24">1G ↓</button>
+        <button class="sort-btn s-score active" data-s="sc">SKOR ↓</button>
+        <button class="sort-btn" data-s="c24">1G</button>
         <button class="sort-btn" data-s="c1w">1H</button>
         <button class="sort-btn" data-s="c1m">1A</button>
         <button class="sort-btn" data-s="c3m">3A</button>
         <button class="sort-btn" data-s="c6m">6A</button>
         <button class="sort-btn" data-s="c12m">12A</button>
-        <button class="sort-btn s-apex" data-s="sc">APEX</button>
       </div>
     </div>
 
@@ -525,8 +518,8 @@
         c.width = 512; c.height = 512;
         const ctx = c.getContext("2d");
         const grad = ctx.createLinearGradient(0, 0, 512, 512);
-        grad.addColorStop(0, "#151f33");
-        grad.addColorStop(1, "#090e18");
+        grad.addColorStop(0, "#121a2b");
+        grad.addColorStop(1, "#070a10");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 512, 512);
         const bars = [
@@ -549,7 +542,7 @@
       } catch (e) {}
     })();
 
-    // ==================== TV HIZLI KOPYALAMA & GECIS ====================
+    // ==================== TV HIZLI KOPYALAMA & UYGULAMA KOPRUSU ====================
     (function setupTvBridge() {
       if (window.__tvFix) return;
       window.__tvFix = 1;
@@ -580,7 +573,7 @@
       }, true);
     })();
 
-    // ==================== SABITLER & DURUM ====================
+    // ==================== SABITLER & TERMINAL DURUMU ====================
     const MARKETS = [
       { id: "FAV", label: "★ Favori" },
       { id: "US", label: "🇺🇸 ABD" },
@@ -598,7 +591,7 @@
       { b: "ETHUSDT", s: "ETH", n: "Ethereum", sec: "Layer 1" },
       { b: "SOLUSDT", s: "SOL", n: "Solana", sec: "Layer 1" },
       { b: "BNBUSDT", s: "BNB", n: "BNB", sec: "Borsa" },
-      { b: "XRPUSDT", s: "XRP", n: "Ripple", sec: "Odeme" },
+      { b: "XRPUSDT", s: "XRP", n: "Ripple", sec: "Ödeme" },
       { b: "ADAUSDT", s: "ADA", n: "Cardano", sec: "Layer 1" },
       { b: "AVAXUSDT", s: "AVAX", n: "Avalanche", sec: "Layer 1" },
       { b: "DOGEUSDT", s: "DOGE", n: "Dogecoin", sec: "Meme" },
@@ -612,7 +605,7 @@
       { b: "FETUSDT", s: "FET", n: "ASI / Fetch.ai", sec: "Yapay Zeka" },
       { b: "AAVEUSDT", s: "AAVE", n: "Aave", sec: "DeFi" },
       { b: "UNIUSDT", s: "UNI", n: "Uniswap", sec: "DeFi" },
-      { b: "LTCUSDT", s: "LTC", n: "Litecoin", sec: "Odeme" },
+      { b: "LTCUSDT", s: "LTC", n: "Litecoin", sec: "Ödeme" },
       { b: "SHIBUSDT", s: "SHIB", n: "Shiba Inu", sec: "Meme" },
       { b: "PEPEUSDT", s: "PEPE", n: "Pepe", sec: "Meme" },
       { b: "ARBUSDT", s: "ARB", n: "Arbitrum", sec: "Layer 2" },
@@ -621,32 +614,26 @@
       { b: "SEIUSDT", s: "SEI", n: "Sei Network", sec: "Layer 1" },
       { b: "INJUSDT", s: "INJ", n: "Injective", sec: "DeFi" },
       { b: "TAOUSDT", s: "TAO", n: "Bittensor", sec: "Yapay Zeka" },
-      { b: "TIAUSDT", s: "TIA", n: "Celestia", sec: "Moduler" },
+      { b: "TIAUSDT", s: "TIA", n: "Celestia", sec: "Modüler" },
       { b: "ATOMUSDT", s: "ATOM", n: "Cosmos", sec: "Layer 0" },
       { b: "FILUSDT", s: "FIL", n: "Filecoin", sec: "Depolama" },
       { b: "ICPUSDT", s: "ICP", n: "Internet Computer", sec: "Layer 1" },
       { b: "HBARUSDT", s: "HBAR", n: "Hedera", sec: "Layer 1" },
-      { b: "XLMUSDT", s: "XLM", n: "Stellar", sec: "Odeme" },
+      { b: "XLMUSDT", s: "XLM", n: "Stellar", sec: "Ödeme" },
       { b: "ENAUSDT", s: "ENA", n: "Ethena", sec: "DeFi" },
       { b: "JUPUSDT", s: "JUP", n: "Jupiter", sec: "DeFi" }
     ];
 
-    const BANDS = {
-      default: { c24: 1.25, c1w: 3.0, c1m: 6.0, c3m: 12.0, c6m: 18.0, c12m: 28.0 },
-      FX:      { c24: 0.35, c1w: 0.9, c1m: 1.8, c3m: 3.5,  c6m: 5.5,  c12m: 8.5  },
-      CRYPTO:  { c24: 2.50, c1w: 6.0, c1m: 12.0, c3m: 25.0, c6m: 40.0, c12m: 65.0 }
-    };
-
-    const PERIOD_LABELS = { c24: "1 Gun", c1w: "1 Hafta", c1m: "1 Ay", c3m: "3 Ay", c6m: "6 Ay", c12m: "12 Ay" };
+    const TF_TO_PCT_KEY = { "1G": "c24", "1H": "c1w", "1A": "c1m" };
+    const SORT_LABELS = { sc: "SKOR", c24: "1G", c1w: "1H", c1m: "1A", c3m: "3A", c6m: "6A", c12m: "12A" };
 
     const state = {
       market: "US",
-      tradeMode: localStorage.getItem("gp_tmode") || "spot",
-      period: "c24",
+      tf: "1G",
       view: "list",
       cat: "all",
-      sortField: "c24",
-      sortMode: "desc",
+      sortField: "sc",
+      sortDir: "desc",
       query: "",
       favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["SPY","VOO","NVDA","THYAO","ASELS","XAU/USD","BTC"]'),
       yahooAssets: [],
@@ -661,19 +648,6 @@
       wallsLoadedAt: 0,
       wallsLoading: false
     };
-
-    function getBand(market, period) {
-      if (market === "FX") return BANDS.FX[period] || 1.0;
-      if (market === "CRYPTO") return BANDS.CRYPTO[period] || 5.0;
-      return BANDS.default[period] || 2.0;
-    }
-
-    function classify(val, market, period) {
-      const b = getBand(market, period);
-      if (val > b) return "gain";
-      if (val < -b) return "loss";
-      return "mid";
-    }
 
     function fmtPrice(p, cur, market) {
       if (p === null || p === undefined || isNaN(p)) return "-";
@@ -716,71 +690,72 @@
       return "neu";
     }
 
-    function getModeData(a) {
-      const isLev = state.tradeMode === "lev";
-      return {
-        verd: isLev ? (a.lv_v || "DENGE") : (a.sp_v || "DENGE"),
-        act:  isLev ? (a.lv_a || "⚖ DENGE·BEKLE") : (a.sp_a || "⚖ DENGE·BEKLE"),
-        grp:  isLev ? (a.lv_g || "neu") : (a.sp_g || "neu"),
-        rr:   isLev ? a.lv_r : a.sp_r,
-        stop: isLev ? a.lv_s : a.sp_s,
-        boyut: isLev ? (a.lv_b || "-") : (a.sp_b || "-")
-      };
+    function getTfData(a) {
+      if (!a || !a.tfs) return null;
+      return a.tfs[state.tf] || a.tfs["1G"] || null;
     }
-        // ==================== KRIPTO APEX PRO v7.1 YARDIMCI MOTORLAR ====================
-    function jsFrvp(h, l, c, o, v, sIdx, eIdx, rows = 60, calcShift = false) {
+
+    // === PARCA 3 SONU (PARCA 4 BURADAN DEVAM EDECEK) ===
+        // === PARCA 4A BASLANGICI (PARCA 3'UN HEMEN ALTINA YAPISTIR) ===
+
+    // ==================== CANLI BINANCE 1G / 1H / 1A TAM v4.2 MOTORU ====================
+    function jsShortNm(s) {
+      return String(s || "")
+        .replace(/Flip Direnç/g, "F.Dir")
+        .replace(/Flip Destek/g, "F.Dst")
+        .replace(/Direnç/g, "Dir")
+        .replace(/Talep/g, "Tlp");
+    }
+
+    function jsFrvpClv(bars, sIdx, eIdx, rows = 200, vaPct = 0.70) {
       const len = eIdx - sIdx + 1;
-      if (len < 2) {
-        const p = c[eIdx] || 0;
-        return { poc: p, vah: p, val: p, delta: 0, lvn: false, pShift: 0 };
+      if (len < 1) return { poc: null, vah: null, val: null, pocVol: 0 };
+      if (len === 1) {
+        const b = bars[sIdx];
+        return { poc: b.c, vah: b.h, val: b.l, pocVol: b.v || 1 };
       }
       let pHi = -Infinity, pLo = Infinity;
       for (let i = sIdx; i <= eIdx; i++) {
-        if (h[i] > pHi) pHi = h[i];
-        if (l[i] < pLo) pLo = l[i];
+        if (bars[i].h > pHi) pHi = bars[i].h;
+        if (bars[i].l < pLo) pLo = bars[i].l;
       }
       const span = pHi - pLo;
-      if (span <= 1e-12) return { poc: pLo, vah: pHi, val: pLo, delta: 0, lvn: false, pShift: 0 };
+      if (span <= 1e-12) return { poc: pLo, vah: pHi, val: pLo, pocVol: 0 };
       const rh = span / rows;
-      const uv = new Float64Array(rows);
-      const dv = new Float64Array(rows);
-      let totV = 0, sumU = 0, sumD = 0;
+      const totArr = new Float64Array(rows);
+      let totV = 0;
 
       for (let i = sIdx; i <= eIdx; i++) {
-        const ev = v[i] > 0 ? v[i] : 1;
-        const br = h[i] - l[i];
-        const uf = br > 0 ? Math.max(0, Math.min(1, (c[i] - l[i]) / br)) : (c[i] >= o[i] ? 1 : 0);
-        const df = 1 - uf;
-        const r0 = Math.max(0, Math.min(rows - 1, Math.floor((l[i] - pLo) / rh)));
-        const r1 = Math.max(r0, Math.min(rows - 1, Math.floor((h[i] - pLo) / rh)));
+        const b = bars[i];
+        const ev = b.v > 0 ? b.v : 0;
+        if (ev <= 0) continue;
+        const br = b.h - b.l;
+        const r0 = Math.max(0, Math.min(rows - 1, Math.floor((b.l - pLo) / rh)));
+        const r1 = Math.max(r0, Math.min(rows - 1, Math.floor((b.h - pLo) / rh)));
         if (br <= 0 || r0 === r1) {
-          uv[r0] += ev * uf; dv[r0] += ev * df;
+          totArr[r0] += ev;
         } else {
           for (let r = r0; r <= r1; r++) {
             const rb = pLo + r * rh;
-            const ovl = Math.max(0, Math.min(h[i], rb + rh) - Math.max(l[i], rb));
-            if (ovl > 0) {
-              const vp = ev * (ovl / br);
-              uv[r] += vp * uf; dv[r] += vp * df;
-            }
+            const ovl = Math.max(0, Math.min(b.h, rb + rh) - Math.max(b.l, rb));
+            if (ovl > 0) totArr[r] += ev * (ovl / br);
           }
         }
-        totV += ev; sumU += ev * uf; sumD += ev * df;
+        totV += ev;
       }
-      if (totV <= 0) return { poc: (pHi + pLo) * 0.5, vah: pHi, val: pLo, delta: 0, lvn: false, pShift: 0 };
+      if (totV <= 0) return { poc: (pHi + pLo) * 0.5, vah: pHi, val: pLo, pocVol: 0 };
 
       let pocI = 0, maxRv = -1;
       for (let r = 0; r < rows; r++) {
-        const rv = uv[r] + dv[r];
-        if (rv > maxRv) { maxRv = rv; pocI = r; }
+        if (totArr[r] > maxRv) { maxRv = totArr[r]; pocI = r; }
       }
-      const targ = totV * 0.70;
+      const targ = totV * vaPct;
       let acc = maxRv, ui = pocI, li = pocI;
       while (acc < targ && (ui < rows - 1 || li > 0)) {
-        const u1 = ui + 1 < rows ? uv[ui + 1] + dv[ui + 1] : 0;
-        const u2 = ui + 2 < rows ? uv[ui + 2] + dv[ui + 2] : 0;
-        const d1 = li - 1 >= 0 ? uv[li - 1] + dv[li - 1] : 0;
-        const d2 = li - 2 >= 0 ? uv[li - 2] + dv[li - 2] : 0;
+        const u1 = ui + 1 < rows ? totArr[ui + 1] : 0;
+        const u2 = ui + 2 < rows ? totArr[ui + 2] : 0;
+        const d1 = li - 1 >= 0 ? totArr[li - 1] : 0;
+        const d2 = li - 2 >= 0 ? totArr[li - 2] : 0;
         if (u1 + u2 === 0 && d1 + d2 === 0) {
           if (ui < rows - 1) ui++;
           if (li > 0) li--;
@@ -792,38 +767,26 @@
           if (acc < targ && li - 1 >= 0) { li--; acc += d2; }
         }
       }
-      const pocP = pLo + (pocI + 0.5) * rh;
-      const cr = Math.max(0, Math.min(rows - 1, Math.floor((c[eIdx] - pLo) / rh)));
-      let lvSum = 0, lvCnt = 0;
-      for (let r = Math.max(0, cr - 1); r <= Math.min(rows - 1, cr + 1); r++) {
-        lvSum += uv[r] + dv[r]; lvCnt++;
-      }
-      const avgRv = totV / rows;
-      let pShift = 0;
-      if (calcShift && len >= 12) {
-        const cutE = sIdx + Math.max(3, Math.floor(len * 0.70)) - 1;
-        const ef = jsFrvp(h, l, c, o, v, sIdx, cutE, rows, false);
-        const diffR = (pocP - ef.poc) / rh;
-        pShift = diffR >= 2 ? 1 : (diffR <= -2 ? -1 : 0);
-      }
       return {
-        poc: pocP,
+        poc: pLo + (pocI + 0.5) * rh,
         vah: pLo + (ui + 1) * rh,
         val: pLo + li * rh,
-        delta: ((sumU - sumD) / totV) * 100,
-        lvn: lvCnt > 0 && (lvSum / lvCnt) > 0 && (lvSum / lvCnt) <= avgRv * 0.45,
-        pShift
+        pocVol: maxRv
       };
     }
 
-    function jsWelfordVwap(h, l, c, v, sIdx) {
-      let mean = (h[sIdx] + l[sIdx] + c[sIdx]) / 3;
-      let sumV = v[sIdx] > 0 ? v[sIdx] : 1;
+    function jsWelfordVwap(bars, sIdx, eIdx) {
+      if (eIdx === undefined) eIdx = bars.length - 1;
+      if (sIdx > eIdx || sIdx < 0) return { means: [], stds: [] };
+      const b0 = bars[sIdx];
+      let mean = (b0.h + b0.l + b0.c) / 3;
+      let sumV = b0.v > 0 ? b0.v : 1;
       let m2 = 0;
       const means = [mean], stds = [0];
-      for (let i = sIdx + 1; i < c.length; i++) {
-        const p = (h[i] + l[i] + c[i]) / 3;
-        const w = v[i] > 0 ? v[i] : 1;
+      for (let i = sIdx + 1; i <= eIdx; i++) {
+        const b = bars[i];
+        const p = (b.h + b.l + b.c) / 3;
+        const w = b.v > 0 ? b.v : 1;
         sumV += w;
         const d1 = p - mean;
         mean += (w / sumV) * d1;
@@ -834,707 +797,577 @@
       return { means, stds };
     }
 
-    function jsScanApexObs(h, l, c, o, v, clvArr, atr, volSma, anchorLevels, vwLb1, vwUb1, vwLb2, vwUb2, vwStart, pools, minScore = 6) {
-      const n = c.length;
-      if (n < 25) return [];
-      const close = c[n - 1], obs = [], scanStart = Math.max(21, n - 150);
-
-      const inPool = (ct, cb, d) => {
-        for (const pl of pools) {
-          if (pl.d === d || pl.d === 0) {
-            const pad = (pl.t - pl.b) * 0.15 + cb * 0.004;
-            if (cb <= pl.t + pad && ct >= pl.b - pad) return true;
-          }
+    function jsResampleBars(dailyBars, mode) {
+      if (!dailyBars || dailyBars.length < 6) return [];
+      const groups = new Map();
+      const order = [];
+      for (const b of dailyBars) {
+        const d = new Date(b.t);
+        let key;
+        if (mode === "1H") {
+          const day = d.getUTCDay();
+          const diff = (day === 0 ? -6 : 1 - day);
+          const mon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + diff));
+          key = mon.getTime();
+        } else {
+          key = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
         }
-        return false;
-      };
-      const isMit50 = (idx, ct, cb, isBull) => {
-        if (idx + 2 >= n) return false;
-        const mid = (ct + cb) * 0.5;
-        let left = isBull ? (c[idx + 1] > ct) : (c[idx + 1] < cb);
-        for (let m = idx + 2; m < n; m++) {
-          if (isBull) { if (l[m] > ct) left = true; else if (left && l[m] <= mid) return true; }
-          else { if (h[m] < cb) left = true; else if (left && h[m] >= mid) return true; }
-        }
-        return false;
-      };
-      const rangeMax = (arr, s, e) => { let mx = -Infinity; for (let i = s; i < e; i++) if (arr[i] > mx) mx = arr[i]; return mx; };
-      const rangeMin = (arr, s, e) => { let mn = Infinity; for (let i = s; i < e; i++) if (arr[i] < mn) mn = arr[i]; return mn; };
-
-      for (const { lvl, nm: lNm, kd: lKd } of anchorLevels) {
-        if (!lvl || lvl <= 0) continue;
-        let bestB = null, bestBSc = -1, bestS = null, bestSSc = -1;
-        let bestBk = null, bestBkSc = -1, bestSbk = null, bestSbkSc = -1;
-
-        for (let idx = scanStart; idx < n - 1; idx++) {
-          const rI = Math.max(h[idx] - l[idx], 1e-9), atrI = atr[idx] > 0 ? atr[idx] : rI;
-          const pSh8 = rangeMax(h, idx - 8, idx), pSl8 = rangeMin(l, idx - 8, idx);
-          const pSh20 = rangeMax(h, idx - 20, idx), pSl20 = rangeMin(l, idx - 20, idx);
-          const pkV = Math.max(v[idx], v[idx + 1]);
-          const isRv = volSma[idx] > 0 && pkV >= volSma[idx] * 1.40;
-          const minAfter = rangeMin(c, idx + 1, n), maxAfter = rangeMax(c, idx + 1, n);
-
-          if (lKd === 1) {
-            const isOpp = c[idx] <= o[idx] || (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35;
-            const imp1 = c[idx + 1] > o[idx + 1] && c[idx + 1] > Math.max(o[idx], c[idx]) && clvArr[idx + 1] >= 0.58;
-            const imp2 = idx + 2 < n && c[idx + 2] > o[idx + 2] && c[idx + 2] > h[idx] && l[idx + 1] >= l[idx] && clvArr[idx + 2] >= 0.62;
-            const nearV = (l[idx] <= lvl && h[idx] >= lvl * 0.970) || c[idx] <= lvl;
-            if (isOpp && (imp1 || imp2) && nearV) {
-              const cb = l[idx];
-              let ct = c[idx] <= o[idx] ? o[idx] : Math.max(o[idx], c[idx]);
-              if (ct <= cb) ct = h[idx];
-              if ((ct - cb) > atrI * 1.6 && (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35) ct = Math.min(ct, cb + rI * 0.55);
-              const isBr = minAfter < cb, ip = inPool(ct, cb, 1);
-              const sw = (l[idx] < pSl20 && (c[idx] > pSl20 || c[idx + 1] > pSl20)) || (l[idx] < lvl * 0.9985 && (c[idx] > lvl || c[idx + 1] > lvl) && (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.28);
-              const ms = rangeMax(h, idx + 1, Math.min(n, idx + 6)) > pSh8;
-              const dp = (idx + 2 < n && l[idx + 2] > h[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] > h[idx]);
-              const sc = Math.min(10, 2 + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0));
-              if (!isBr && sc >= minScore && !isMit50(idx, ct, cb, true) && sc > bestBSc) {
-                bestBSc = sc;
-                bestB = { idx, t: ct, b: cb, d: 1, nm: `${lNm} Alim OB`, sc, prio: ip ? 3 : 2, sfp: (sw && n - 1 - idx <= 2) ? 1 : 0, brk: false, levOnly: false };
-              } else if (isBr && (ms || isRv) && sc >= minScore && sc > bestSbkSc) {
-                let brPos = -1;
-                for (let k = idx + 1; k < n; k++) if (c[k] < cb) { brPos = k; break; }
-                let reBr = false;
-                if (brPos >= 0) for (let k = brPos + 1; k < n; k++) if (c[k] > ct) { reBr = true; break; }
-                if (!reBr) {
-                  bestSbkSc = sc;
-                  bestSbk = { idx, t: ct, b: cb, d: -1, nm: `${lNm} Satis Brk`, sc, prio: 2, sfp: 0, brk: true, levOnly: true };
-                }
-              }
-            }
+        let g = groups.get(key);
+        if (!g) {
+          let ct;
+          if (mode === "1H") {
+            ct = key + 7 * 86400000 - 1;
+          } else {
+            const nd = new Date(key);
+            ct = Date.UTC(nd.getUTCFullYear(), nd.getUTCMonth() + 1, 1) - 1;
           }
-          if (lKd === -1) {
-            const isOpp = c[idx] >= o[idx] || (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35;
-            const imp1 = c[idx + 1] < o[idx + 1] && c[idx + 1] < Math.min(o[idx], c[idx]) && clvArr[idx + 1] <= 0.42;
-            const imp2 = idx + 2 < n && c[idx + 2] < o[idx + 2] && c[idx + 2] < l[idx] && h[idx + 1] <= h[idx] && clvArr[idx + 2] <= 0.38;
-            const nearV = (h[idx] >= lvl && l[idx] <= lvl * 1.030) || c[idx] >= lvl;
-            if (isOpp && (imp1 || imp2) && nearV) {
-              const ct = h[idx];
-              let cb = c[idx] >= o[idx] ? o[idx] : Math.min(o[idx], c[idx]);
-              if (cb >= ct) cb = l[idx];
-              if ((ct - cb) > atrI * 1.6 && (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35) cb = Math.max(cb, ct - rI * 0.55);
-              const isBr = maxAfter > ct, ip = inPool(ct, cb, -1);
-              const sw = (h[idx] > pSh20 && (c[idx] < pSh20 || c[idx + 1] < pSh20)) || (h[idx] > lvl * 1.0015 && (c[idx] < lvl || c[idx + 1] < lvl) && (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.28);
-              const ms = rangeMin(l, idx + 1, Math.min(n, idx + 6)) < pSl8;
-              const dp = (idx + 2 < n && h[idx + 2] < l[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] < l[idx]);
-              const sc = Math.min(10, 2 + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0));
-              if (!isBr && sc >= minScore && !isMit50(idx, ct, cb, false) && sc > bestSSc) {
-                bestSSc = sc;
-                bestS = { idx, t: ct, b: cb, d: -1, nm: `${lNm} Arz OB`, sc, prio: ip ? 3 : 2, sfp: (sw && n - 1 - idx <= 2) ? -1 : 0, brk: false, levOnly: false };
-              } else if (isBr && (ms || isRv) && sc >= minScore && sc > bestBkSc) {
-                let brPos = -1;
-                for (let k = idx + 1; k < n; k++) if (c[k] > ct) { brPos = k; break; }
-                let reBr = false;
-                if (brPos >= 0) for (let k = brPos + 1; k < n; k++) if (c[k] < cb) { reBr = true; break; }
-                if (!reBr) {
-                  bestBkSc = sc;
-                  bestBk = { idx, t: ct, b: cb, d: 1, nm: `${lNm} Alim Brk`, sc, prio: 2, sfp: 0, brk: true, levOnly: false };
-                }
-              }
-            }
-          }
+          g = { t: key, ct, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, qv: b.qv, tbq: b.tbq };
+          groups.set(key, g);
+          order.push(g);
+        } else {
+          if (b.h > g.h) g.h = b.h;
+          if (b.l < g.l) g.l = b.l;
+          g.c = b.c;
+          g.v += b.v;
+          g.qv += b.qv;
+          g.tbq += b.tbq;
         }
-        if (bestB) obs.push(bestB);
-        if (bestS) obs.push(bestS);
-        if (bestBk) obs.push(bestBk);
-        if (bestSbk) obs.push(bestSbk);
       }
-
-      if (vwLb1.length >= 6) {
-        let vb = null, vbSc = -1, vs = null, vsSc = -1;
-        for (let k = 4; k < vwLb1.length - 1; k++) {
-          const idx = vwStart + k;
-          if (idx < 21 || idx >= n - 1) continue;
-          const rI = Math.max(h[idx] - l[idx], 1e-9), atrI = atr[idx] > 0 ? atr[idx] : rI;
-          const pSh8 = rangeMax(h, idx - 8, idx), pSl8 = rangeMin(l, idx - 8, idx);
-          const pSh20 = rangeMax(h, idx - 20, idx), pSl20 = rangeMin(l, idx - 20, idx);
-          const isRv = volSma[idx] > 0 && Math.max(v[idx], v[idx + 1]) >= volSma[idx] * 1.35;
-
-          if (l[idx] <= vwLb1[k]) {
-            const isOpp = c[idx] <= o[idx] || (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35;
-            const imp1 = c[idx + 1] > o[idx + 1] && c[idx + 1] > Math.max(o[idx], c[idx]) && clvArr[idx + 1] >= 0.58;
-            const imp2 = idx + 2 < n && c[idx + 2] > o[idx + 2] && c[idx + 2] > h[idx] && l[idx + 1] >= l[idx] && clvArr[idx + 2] >= 0.62;
-            if (isOpp && (imp1 || imp2)) {
-              const cb = l[idx];
-              let ct = c[idx] <= o[idx] ? o[idx] : Math.max(o[idx], c[idx]);
-              if (ct <= cb) ct = h[idx];
-              if ((ct - cb) > atrI * 1.6 && (Math.min(o[idx], c[idx]) - l[idx]) >= rI * 0.35) ct = Math.min(ct, cb + rI * 0.55);
-              if (rangeMin(c, idx + 1, n) >= cb && !isMit50(idx, ct, cb, true)) {
-                const at2 = l[idx] <= vwLb2[k] * 1.005, ip = inPool(ct, cb, 1);
-                const sw = (at2 && (c[idx] >= vwLb2[k] || c[idx + 1] > vwLb2[k])) || (l[idx] < vwLb1[k] && c[idx + 1] > vwLb1[k]) || (l[idx] < pSl20 && (c[idx] > pSl20 || c[idx + 1] > pSl20));
-                const ms = rangeMax(h, idx + 1, Math.min(n, idx + 6)) > pSh8;
-                const dp = (idx + 2 < n && l[idx + 2] > h[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] > h[idx]);
-                const sc = (at2 ? 2 : 1) + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0);
-                if (sc >= minScore && sc > vbSc) {
-                  vbSc = sc;
-                  vb = { idx, t: ct, b: cb, d: 1, nm: `3A ${at2 ? "-2σ" : "-1σ"} OB`, sc, prio: at2 ? 3 : 2, sfp: 0, brk: false, levOnly: false };
-                }
-              }
-            }
-          }
-          if (h[idx] >= vwUb1[k]) {
-            const isOpp = c[idx] >= o[idx] || (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35;
-            const imp1 = c[idx + 1] < o[idx + 1] && c[idx + 1] < Math.min(o[idx], c[idx]) && clvArr[idx + 1] <= 0.42;
-            const imp2 = idx + 2 < n && c[idx + 2] < o[idx + 2] && c[idx + 2] < l[idx] && h[idx + 1] <= h[idx] && clvArr[idx + 2] <= 0.38;
-            if (isOpp && (imp1 || imp2)) {
-              const ct = h[idx];
-              let cb = c[idx] >= o[idx] ? o[idx] : Math.min(o[idx], c[idx]);
-              if (cb >= ct) cb = l[idx];
-              if ((ct - cb) > atrI * 1.6 && (h[idx] - Math.max(o[idx], c[idx])) >= rI * 0.35) cb = Math.max(cb, ct - rI * 0.55);
-              if (rangeMax(c, idx + 1, n) <= ct && !isMit50(idx, ct, cb, false)) {
-                const at2 = h[idx] >= vwUb2[k] * 0.995, ip = inPool(ct, cb, -1);
-                const sw = (at2 && (c[idx] <= vwUb2[k] || c[idx + 1] < vwUb2[k])) || (h[idx] > vwUb1[k] && c[idx + 1] < vwUb1[k]) || (h[idx] > pSh20 && (c[idx] < pSh20 || c[idx + 1] < pSh20));
-                const ms = rangeMin(l, idx + 1, Math.min(n, idx + 6)) < pSl8;
-                const dp = (idx + 2 < n && h[idx + 2] < l[idx]) || (Math.abs(c[idx + 1] - o[idx + 1]) > rI * 1.25 && c[idx + 1] < l[idx]);
-                const sc = (at2 ? 2 : 1) + (ip ? 2 : 0) + (sw ? 2 : 0) + (dp ? 2 : 0) + (isRv ? 1 : 0) + (ms ? 1 : 0);
-                if (sc >= minScore && sc > vsSc) {
-                  vsSc = sc;
-                  vs = { idx, t: ct, b: cb, d: -1, nm: `3A ${at2 ? "+2σ" : "+1σ"} OB`, sc, prio: at2 ? 3 : 2, sfp: 0, brk: false, levOnly: false };
-                }
-              }
-            }
-          }
-        }
-        if (vb) obs.push(vb);
-        if (vs) obs.push(vs);
-      }
-
-      const priVal = (z) => z.sc - Math.min(2.5, (Math.abs(((z.t + z.b) * 0.5) - close) / Math.max(close, 1e-6)) * 5.0);
-      const cmp = (a, b) => (priVal(b) - priVal(a)) || (b.idx - a.idx);
-      const bulls = obs.filter(x => x.d === 1).sort(cmp).slice(0, 3);
-      const bearsStd = obs.filter(x => x.d === -1 && !x.levOnly).sort(cmp).slice(0, 3);
-      const bearsSbk = obs.filter(x => x.d === -1 && x.levOnly).sort(cmp).slice(0, 2);
-      return bulls.concat(bearsStd, bearsSbk);
+      return order;
     }
-        function calcCryptoApex(kl, btcMap, sym) {
-      const n = kl.length;
-      const ts = kl.map(x => Number(x[0]));
-      const o  = kl.map(x => parseFloat(x[1]));
-      const h  = kl.map(x => parseFloat(x[2]));
-      const l  = kl.map(x => parseFloat(x[3]));
-      const c  = kl.map(x => parseFloat(x[4]));
-      const v  = kl.map(x => parseFloat(x[5]));
 
-      const close = c[n - 1], open_ = o[n - 1], high = h[n - 1], low = l[n - 1];
-      const confirmC = n >= 2 ? c[n - 2] : close;
-
-      // Hacim, CLV, RVOL & 20-Bar Delta Serisi
-      const volSma = new Array(n).fill(0);
-      for (let i = 0; i < n; i++) {
-        const s = Math.max(0, i - 20), e = i > 0 ? i : 1;
-        let sm = 0;
-        for (let k = s; k < e; k++) sm += v[k];
-        volSma[i] = sm / Math.max(1, e - s);
-      }
-      const rvol = volSma[n - 1] > 0 ? Number((v[n - 1] / volSma[n - 1]).toFixed(2)) : 1.0;
-      const highRvol = rvol >= 1.5;
-
-      const clvArr = new Array(n);
-      const barUpV = new Array(n), barDnV = new Array(n);
-      for (let i = 0; i < n; i++) {
-        const rng = h[i] - l[i];
-        clvArr[i] = rng > 0 ? Math.max(0, Math.min(1, (c[i] - l[i]) / rng)) : (c[i] >= o[i] ? 1 : 0);
-        barUpV[i] = v[i] * clvArr[i];
-        barDnV[i] = v[i] * (1 - clvArr[i]);
-      }
-      const clv = clvArr[n - 1];
-      const instAccum = highRvol && clv >= 0.65 && close >= open_;
-      const instDist  = highRvol && clv <= 0.35 && close <= open_;
-      const instAbsrb = highRvol && !instAccum && !instDist;
-
-      const delta20 = new Array(n).fill(0);
-      let up20 = 0, dn20 = 0;
-      for (let i = 0; i < n; i++) {
-        up20 += barUpV[i]; dn20 += barDnV[i];
-        if (i >= 20) { up20 -= barUpV[i - 20]; dn20 -= barDnV[i - 20]; }
-        const tot20 = up20 + dn20;
-        delta20[i] = tot20 > 0 ? ((up20 - dn20) / tot20) * 100 : 0;
-      }
-      const udRatio = dn20 > 0 ? up20 / dn20 : (up20 > 0 ? 2.0 : 1.0);
-
-      // ATR 14, VCP, Dagitim Gunleri, VDU & Pocket Pivot
-      const tr = new Array(n).fill(0), atr = new Array(n).fill(0);
-      for (let i = 0; i < n; i++) {
-        tr[i] = i === 0 ? (h[i] - l[i]) : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
-        const s = Math.max(0, i - 13);
-        let sm = 0;
-        for (let k = s; k <= i; k++) sm += tr[k];
-        atr[i] = sm / (i - s + 1);
-      }
-      const atr14 = atr[n - 1] || close * 0.02;
-      let atr50 = 0, atrCnt = 0;
-      for (let i = Math.max(0, n - 50); i < n; i++) { atr50 += atr[i]; atrCnt++; }
-      atr50 = atrCnt > 0 ? atr50 / atrCnt : atr14;
-      const atrRatio = atr50 > 0 ? atr14 / atr50 : 1.0;
-      let vcpCoiled = false;
-      for (let i = Math.max(0, n - 10); i < n; i++) if (atr50 > 0 && atr[i] / atr50 <= 0.85) vcpCoiled = true;
-      let boHi15 = -Infinity, boLo15 = Infinity;
-      for (let i = Math.max(0, n - 16); i < n - 1; i++) {
-        if (h[i] > boHi15) boHi15 = h[i];
-        if (l[i] < boLo15) boLo15 = l[i];
-      }
-
-      let distDays = 0;
-      for (let i = Math.max(1, n - 25); i < n; i++) {
-        if (c[i] <= c[i - 1] * 0.998 && v[i] > v[i - 1] && v[i] >= volSma[i] * 0.95) distDays++;
-      }
-      const distWarnD = distDays >= 4, distHeavyD = distDays >= 5;
-
-      let maxDn10 = 0, vduRecent = false;
-      for (let i = Math.max(1, n - 11); i < n - 1; i++) {
-        if (c[i] < o[i] || c[i] < c[i - 1]) if (v[i] > maxDn10) maxDn10 = v[i];
-      }
-      const isPocketPivot = close > open_ && clv >= 0.55 && maxDn10 > 0 && v[n - 1] > maxDn10 && rvol >= 0.95;
-      for (let k = Math.max(11, n - 5); k < n; k++) {
-        let mn = Infinity;
-        for (let j = k - 10; j < k; j++) if (v[j] < mn) mn = v[j];
-        if (mn > 0 && v[k] <= mn && (h[k] - l[k]) <= atr[k] * 0.90) vduRecent = true;
-      }
-
-      // Takvim Sinirlari (12A / 6A / 3A / 1A)
-      const getKeys = (fn) => ts.map(t => fn(new Date(t)));
-      const boundOf = (ks) => {
+    function jsPeriodBounds(bars, activeTfs) {
+      const n = bars.length;
+      const mk = (fn) => bars.map(b => fn(new Date(b.t)));
+      const keysMap = {
+        "12A": mk(d => d.getUTCFullYear()),
+        "3A":  mk(d => d.getUTCFullYear() * 10 + Math.floor(d.getUTCMonth() / 3)),
+        "1A":  mk(d => d.getUTCFullYear() * 100 + d.getUTCMonth())
+      };
+      const out = {};
+      for (const tf of activeTfs) {
+        const ks = keysMap[tf];
         const curK = ks[n - 1];
         let cs = n - 1;
         while (cs > 0 && ks[cs - 1] === curK) cs--;
         let ps = null, pe = null;
         if (cs > 0) {
-          pe = cs - 1; const pk = ks[pe]; ps = pe;
+          pe = cs - 1;
+          const pk = ks[pe];
+          ps = pe;
           while (ps > 0 && ks[ps - 1] === pk) ps--;
         }
-        return { cs, ce: n - 1, ps, pe };
-      };
-      const bds = {
-        "12A": boundOf(getKeys(d => d.getUTCFullYear())),
-        "6A":  boundOf(getKeys(d => d.getUTCFullYear() * 10 + (d.getUTCMonth() < 6 ? 1 : 2))),
-        "3A":  boundOf(getKeys(d => d.getUTCFullYear() * 10 + Math.floor(d.getUTCMonth() / 3))),
-        "1A":  boundOf(getKeys(d => d.getUTCFullYear() * 100 + d.getUTCMonth()))
-      };
+        out[tf] = { cs, ce: n - 1, ps, pe };
+      }
+      return out;
+    }
 
-      // Welford 3A VWAP (±1σ, ±2σ) & 12A VWAP
-      const s3m = bds["3A"].cs;
-      const vw3 = jsWelfordVwap(h, l, c, v, s3m);
-      const vwLen = vw3.means.length;
-      const vwapVal = vw3.means[vwLen - 1];
-      const stdev   = vw3.stds[vwLen - 1];
-      const vwapZ   = stdev > 0 ? (close - vwapVal) / stdev : 0;
-      const vwPrev  = vw3.means[Math.max(0, vwLen - 5)];
-      const vwSlp   = vwPrev > 0 ? ((vwapVal - vwPrev) / vwPrev) * 100 : 0;
-      const vwUb1 = vw3.means.map((m, i) => m + vw3.stds[i]);
-      const vwLb1 = vw3.means.map((m, i) => m - vw3.stds[i]);
-      const vwUb2 = vw3.means.map((m, i) => m + 2 * vw3.stds[i]);
-      const vwLb2 = vw3.means.map((m, i) => m - 2 * vw3.stds[i]);
-      const ub1 = vwUb1[vwLen - 1], lb1 = vwLb1[vwLen - 1];
-      const ub2 = vwUb2[vwLen - 1], lb2 = vwLb2[vwLen - 1];
+    function runJsV42Tf(bars, mode, btcMap, sym, nowMs) {
+      if (!bars || bars.length < 6) return null;
+      const n = bars.length;
+      const isMonthly = mode === "1A";
+      const isWeekly = mode === "1H";
+      const isDaily = mode === "1G";
+      const use2c = isDaily;
 
-      const vw12 = jsWelfordVwap(h, l, c, v, bds["12A"].cs);
-      const vwap12 = vw12.means[vw12.means.length - 1];
-      const v12Prev = vw12.means[Math.max(0, vw12.means.length - 11)];
+      const activeTfs = isDaily ? ["12A", "3A", "1A"] : (isWeekly ? ["12A", "3A"] : ["12A"]);
+      const lb52h = isMonthly ? 12 : (isWeekly ? 52 : 365);
+      const rvolLen = isMonthly ? 12 : 20;
+      const rsLen = isMonthly ? 12 : 20;
+      const vwTag = isMonthly ? "10Y" : "12A";
 
-      // Gizli Balina 20-Bar CLV Delta Uyumsuzlugu
-      let deltaDivBull = false, deltaDivBear = false;
-      if (n >= 21) {
-        let loC = Infinity, loP = Infinity, dlC = Infinity, dlP = Infinity;
-        let hiC = -Infinity, hiP = -Infinity, dhC = -Infinity, dhP = -Infinity;
-        for (let i = n - 10; i < n; i++) {
-          if (l[i] < loC) loC = l[i]; if (h[i] > hiC) hiC = h[i];
-          if (delta20[i] < dlC) dlC = delta20[i]; if (delta20[i] > dhC) dhC = delta20[i];
+      const last = bars[n - 1];
+      const isLiveOpen = last.ct > last.t && nowMs > last.t && nowMs < last.ct;
+      const elapsedFrac = isLiveOpen ? Math.max(0.15, Math.min(1.0, (nowMs - last.t) / (last.ct - last.t))) : 1.0;
+      const confI = (isLiveOpen && n >= 3) ? (n - 2) : (n - 1);
+      const confI2 = confI >= 1 ? (confI - 1) : null;
+
+      const close = last.c, open_ = last.o, high = last.h, low = last.l;
+
+      // ATR14 (Wilder) & vol_sma & Pace RVOL & CLV
+      const atrArr = new Float64Array(n);
+      const clvArr = new Float64Array(n);
+      const volSmaArr = new Float64Array(n);
+      const rawRvolArr = new Float64Array(n);
+      let cumV = 0;
+
+      for (let i = 0; i < n; i++) {
+        const b = bars[i];
+        const prevC = i > 0 ? bars[i - 1].c : b.c;
+        const tr = Math.max(b.h - b.l, Math.abs(b.h - prevC), Math.abs(b.l - prevC));
+        atrArr[i] = i === 0 ? tr : (atrArr[i - 1] * 13 + tr) / 14;
+        const rng = b.h - b.l;
+        clvArr[i] = rng > 0 ? Math.max(0, Math.min(1, (b.c - b.l) / rng)) : (b.c > b.o ? 1 : (b.c < b.o ? 0 : 0.5));
+
+        let vs = 0;
+        if (i >= rvolLen) {
+          let sm = 0;
+          for (let k = i - rvolLen; k < i; k++) sm += bars[k].v;
+          vs = sm / rvolLen;
+        } else if (i > 0) {
+          vs = cumV / i;
+        } else {
+          vs = b.v;
         }
-        for (let i = n - 20; i < n - 10; i++) {
-          if (l[i] < loP) loP = l[i]; if (h[i] > hiP) hiP = h[i];
-          if (delta20[i] < dlP) dlP = delta20[i]; if (delta20[i] > dhP) dhP = delta20[i];
-        }
-        if (loC < loP * 0.995 && dlC > dlP + 4.0 && (vwapZ <= -0.4 || clv >= 0.50)) deltaDivBull = true;
-        if (hiC > hiP * 1.005 && dhC < dhP - 4.0 && (vwapZ >= 0.4 || clv <= 0.50)) deltaDivBear = true;
+        cumV += b.v;
+        volSmaArr[i] = vs;
+        rawRvolArr[i] = vs > 0 ? (b.v / vs) : 1.0;
       }
 
-      // FRVP + Ust/Orta/Alt Havuzlar + Akilli Flip + Bakir nPOC
-      let pocBull = 0, pocBear = 0, pocNeu = 0, opnCnt = 0, opnSum = 0;
-      const allLevels = [], pools = [], anchorObLvls = [], prevValLvls = [], prevVahLvls = [], currOpens = {};
-      let v12Vah = null, v12Val = null, p12Poc = null, p12Vah = null, p12Val = null;
-      let ancVah = null, ancVal = null, pancVah = null, pancVal = null, ancDelta = 0, ancLvn = false, ancPsh = 0;
-      let npocHitBar = false;
-      const hi3 = Math.max(h[n - 1], h[Math.max(0, n - 2)], h[Math.max(0, n - 3)]);
-      const lo3 = Math.min(l[n - 1], l[Math.max(0, n - 2)], l[Math.max(0, n - 3)]);
-      const brLast = Math.max(high - low, 1e-9);
+      const atr14 = atrArr[n - 1] > 0 ? atrArr[n - 1] : close * 0.02;
       const touchTol = Math.min(Math.max(atr14 * 0.20, close * 0.002), close * 0.015);
+      const hasVol = volSmaArr[n - 1] > 0;
+      const rawRvol = hasVol ? rawRvolArr[n - 1] : 1.0;
+      const rvolEff = (hasVol && isLiveOpen) ? (rawRvol / elapsedFrac) : rawRvol;
+      const highRvol = hasVol && rvolEff >= 1.5;
 
-      for (const tf of ["12A", "6A", "3A", "1A"]) {
-        const { cs, ce, ps, pe } = bds[tf];
-        const co = o[cs];
-        currOpens[tf] = co;
-        opnCnt++;
-        opnSum += (close >= co ? 1 : -1);
-        allLevels.push({ p: co, nm: `${tf} Ac.`, mj: tf !== "1A" });
+      const clv = clvArr[n - 1];
+      const instAccum = highRvol && clv >= 0.65 && close >= open_;
+      const instDist = highRvol && clv <= 0.35 && close <= open_;
+      const instAbsrb = highRvol && !instAccum && !instDist;
 
-        const f = jsFrvp(h, l, c, o, v, cs, ce, 60, tf === "3A");
-        const touch = Math.abs(close - f.poc) <= Math.max(touchTol, f.poc * 0.003) || (low <= f.poc && high >= f.poc);
-        if (!touch && confirmC > f.poc && close > f.poc) pocBull++;
-        else if (!touch && confirmC < f.poc && close < f.poc) pocBear++;
-        else pocNeu++;
-        allLevels.push({ p: f.poc, nm: `${tf} POC`, mj: true });
-        allLevels.push({ p: f.vah, nm: `${tf} VAH`, mj: true });
-        allLevels.push({ p: f.val, nm: `${tf} VAL`, mj: true });
-        anchorObLvls.push({ lvl: f.val, nm: `${tf} VAL`, kd: 1 });
-        anchorObLvls.push({ lvl: f.vah, nm: `${tf} VAH`, kd: -1 });
-        if (tf === "12A") { v12Vah = f.vah; v12Val = f.val; }
-        if (tf === "3A")  { ancVah = f.vah; ancVal = f.val; ancDelta = f.delta; ancLvn = f.lvn; ancPsh = f.pShift; }
+      let lo5b = Infinity, hi5b = -Infinity;
+      for (let i = Math.max(0, n - 5); i < n; i++) {
+        if (bars[i].l < lo5b) lo5b = bars[i].l;
+        if (bars[i].h > hi5b) hi5b = bars[i].h;
+      }
+      let lo5Prev = null, hi5Prev = null;
+      if (n > 5) {
+        lo5Prev = Infinity; hi5Prev = -Infinity;
+        for (let i = Math.max(0, n - 6); i < n - 1; i++) {
+          if (bars[i].l < lo5Prev) lo5Prev = bars[i].l;
+          if (bars[i].h > hi5Prev) hi5Prev = bars[i].h;
+        }
+      }
+      const brS = Math.max(high - low, 1e-12);
+      const loWickR = (Math.min(open_, close) - low) / brS;
+      const hiWickR = (high - Math.max(open_, close)) / brS;
+      const bullSweep = n > 5 && lo5Prev !== null && low < lo5Prev && close > lo5Prev && clv >= 0.65 && loWickR >= 0.35 && (!hasVol || rvolEff >= 1.2);
+      const bearSweep = n > 5 && hi5Prev !== null && high > hi5Prev && close < hi5Prev && clv <= 0.35 && hiWickR >= 0.35 && (!hasVol || rvolEff >= 1.2);
 
-        if (ps !== null && pe !== null && pe >= ps + 2) {
-          const pf = jsFrvp(h, l, c, o, v, ps, pe, 60, false);
-          if (tf === "12A") { p12Poc = pf.poc; p12Vah = pf.vah; p12Val = pf.val; }
-          if (tf === "3A")  { pancVah = pf.vah; pancVal = pf.val; }
-          prevValLvls.push(pf.val); prevVahLvls.push(pf.vah);
-          anchorObLvls.push({ lvl: pf.val, nm: `${tf} O.VAL`, kd: 1 });
-          anchorObLvls.push({ lvl: pf.vah, nm: `${tf} O.VAH`, kd: -1 });
+      // Hibrit Onay Kayitlari + 5 Bar Taze ⚡
+      const confC = bars[confI].c;
+      const confC2 = confI2 !== null ? bars[confI2].c : null;
+      const confO = bars[confI].o;
+      const confClv = clvArr[confI];
+      const confRvol = hasVol ? rawRvolArr[confI] : 1.0;
+      const confAtr = atrArr[confI];
+      const cfHist = [];
+      for (let back = 0; back < Math.min(5, confI + 1); back++) {
+        const k = confI - back;
+        cfHist.push({
+          ck: bars[k].c, pck: k >= 1 ? bars[k - 1].c : null,
+          ok: bars[k].o, hk: bars[k].h, lk: bars[k].l,
+          clvk: clvArr[k], rvk: hasVol ? rawRvolArr[k] : 1.0, atrk: atrArr[k]
+        });
+      }
 
-          if (n - cs >= 2) {
-            let touchedPrev = false;
-            for (let k = cs; k < n - 1; k++) if (l[k] <= pf.poc && h[k] >= pf.poc) { touchedPrev = true; break; }
-            if (!touchedPrev) {
-              if (low <= pf.poc && high >= pf.poc) npocHitBar = true;
-              else allLevels.push({ p: pf.poc, nm: `O.${tf} POC`, mj: true });
+      const flipBrkUp = (lvl, cc, cc2, co, cclv, crv, catr) => {
+        if (!use2c) return cc > lvl;
+        const twoOk = cc2 !== null && cc > lvl && cc2 > lvl;
+        const buf = Math.min(lvl * 0.005, (catr > 0 ? catr : lvl * 0.01) * 0.25);
+        const volOk = hasVol ? (crv >= 1.5 && cclv >= 0.65) : (cclv >= 0.70 && cc >= lvl + buf * 1.5);
+        return twoOk || (cc >= lvl + buf && cc >= co && volOk);
+      };
+      const flipBrkDn = (lvl, cc, cc2, co, cclv, crv, catr) => {
+        if (!use2c) return cc < lvl;
+        const twoOk = cc2 !== null && cc < lvl && cc2 < lvl;
+        const buf = Math.min(lvl * 0.005, (catr > 0 ? catr : lvl * 0.01) * 0.25);
+        const volOk = hasVol ? (crv >= 1.5 && cclv <= 0.35) : (cclv <= 0.30 && cc <= lvl - buf * 1.5);
+        return twoOk || (cc <= lvl - buf && cc <= co && volOk);
+      };
+      const isBullFast = (lvl) => {
+        if (!use2c || lvl === null) return false;
+        const buf = Math.min(lvl * 0.005, (confAtr > 0 ? confAtr : lvl * 0.01) * 0.25);
+        const volOk = hasVol ? (confRvol >= 1.5 && confClv >= 0.65) : (confClv >= 0.70 && confC >= lvl + buf * 1.5);
+        return confC >= lvl + buf && confC >= confO && close > lvl && volOk;
+      };
+      const isBearFast = (lvl) => {
+        if (!use2c || lvl === null) return false;
+        const buf = Math.min(lvl * 0.005, (confAtr > 0 ? confAtr : lvl * 0.01) * 0.25);
+        const volOk = hasVol ? (confRvol >= 1.5 && confClv <= 0.35) : (confClv <= 0.30 && confC <= lvl - buf * 1.5);
+        return confC <= lvl - buf && confC <= confO && close < lvl && volOk;
+      };
+      const isFreshFastBull = (lvl) => {
+        if (!use2c || !cfHist.length || lvl === null || close <= lvl) return false;
+        for (const it of cfHist) {
+          if (it.ck <= lvl) return false;
+          const bufK = Math.min(lvl * 0.005, (it.atrk > 0 ? it.atrk : lvl * 0.01) * 0.25);
+          const vokK = hasVol ? (it.rvk >= 1.5 && it.clvk >= 0.65) : (it.clvk >= 0.70 && it.ck >= lvl + bufK * 1.5);
+          const fromB = (it.pck !== null && it.pck <= lvl) || it.ok <= lvl || it.lk <= lvl * 1.003;
+          if (fromB && it.ck >= lvl + bufK && it.ck >= it.ok && vokK) return true;
+        }
+        return false;
+      };
+      const isFreshFastBear = (lvl) => {
+        if (!use2c || !cfHist.length || lvl === null || close >= lvl) return false;
+        for (const it of cfHist) {
+          if (it.ck >= lvl) return false;
+          const bufK = Math.min(lvl * 0.005, (it.atrk > 0 ? it.atrk : lvl * 0.01) * 0.25);
+          const vokK = hasVol ? (it.rvk >= 1.5 && it.clvk <= 0.35) : (it.clvk <= 0.30 && it.ck <= lvl - bufK * 1.5);
+          const fromA = (it.pck !== null && it.pck >= lvl) || it.ok >= lvl || it.hk >= lvl * 0.997;
+          if (fromA && it.ck <= lvl - bufK && it.ck <= it.ok && vokK) return true;
+        }
+        return false;
+      };
+      const isBullConf = (lvl) => lvl !== null && (use2c ? ((confC2 !== null && confC > lvl && confC2 > lvl && close > lvl) || isBullFast(lvl)) : (confC > lvl && close > lvl));
+      const isBearConf = (lvl) => lvl !== null && (use2c ? ((confC2 !== null && confC < lvl && confC2 < lvl && close < lvl) || isBearFast(lvl)) : (confC < lvl && close < lvl));
+
+      // Takvim Sinirlari + Welford VWAP + Bagimsiz ONC.12A VWAP
+      const bounds = jsPeriodBounds(bars, activeTfs);
+      let vwStart = bounds["12A"].cs;
+      if (isMonthly) {
+        const curDec = Math.floor(new Date(last.t).getUTCFullYear() / 10);
+        vwStart = 0;
+        for (let i = n - 1; i >= 0; i--) {
+          if (Math.floor(new Date(bars[i].t).getUTCFullYear() / 10) !== curDec) { vwStart = i + 1; break; }
+        }
+      }
+      const vwRes = jsWelfordVwap(bars, vwStart, n - 1);
+      const vwLen = vwRes.means.length;
+      const vwapVal = vwLen > 0 ? vwRes.means[vwLen - 1] : null;
+      const stdev = vwLen > 0 ? vwRes.stds[vwLen - 1] : 0;
+      const vwapZ = (vwapVal !== null && stdev > 0) ? (close - vwapVal) / stdev : 0;
+      const vwOff = vwLen >= 5 ? 4 : Math.max(0, Math.min(vwLen - 1, 4));
+      const vwPrev = vwLen >= 2 ? vwRes.means[vwLen - 1 - vwOff] : vwapVal;
+      const vwapSlp = (vwLen >= 2 && vwapVal && vwPrev > 0) ? ((vwapVal - vwPrev) / vwPrev) * 100 : 0;
+
+      let prevVwap12Val = null;
+      if (bounds["12A"].ps !== null && bounds["12A"].pe !== null) {
+        const pvw = jsWelfordVwap(bars, bounds["12A"].ps, bounds["12A"].pe);
+        if (pvw.means.length > 0) prevVwap12Val = pvw.means[pvw.means.length - 1];
+      }
+
+      // 52H Konum + Gercek Binance Taker Alici/Satici Dengesi (365G / 52H / 12A)
+      const w52 = Math.min(lb52h, n);
+      let hi52w = -Infinity, lo52w = Infinity, totQ52 = 0, buyQ52 = 0;
+      for (let i = n - w52; i < n; i++) {
+        if (bars[i].h > hi52w) hi52w = bars[i].h;
+        if (bars[i].l < lo52w) lo52w = bars[i].l;
+        totQ52 += bars[i].qv;
+        buyQ52 += bars[i].tbq;
+      }
+      const pos52w = hi52w > lo52w ? Math.max(0, Math.min(100, ((close - lo52w) / (hi52w - lo52w)) * 100)) : 50;
+      const dd52w = hi52w > 0 ? ((close - hi52w) / hi52w) * 100 : 0;
+      const up52w = lo52w > 0 ? ((close - lo52w) / lo52w) * 100 : 999;
+      const is52wHigh = pos52w >= 97.0 || dd52w >= -0.5;
+      const is52wLow = !is52wHigh && (pos52w <= 3.0 || up52w <= 2.0);
+      const is52wPb = dd52w <= -4.0 && dd52w >= -15.0;
+      const bpI = (hasVol && totQ52 > 0) ? Math.round(Math.max(0, Math.min(100, (buyQ52 / totQ52) * 100))) : null;
+
+      // BTC Goreli Guc (RS)
+      const symBarChg = n >= 2 && bars[n - 2].c > 0 ? ((close - bars[n - 2].c) / bars[n - 2].c) * 100 : null;
+      const symRsChg = n > rsLen && bars[n - 1 - rsLen].c > 0 ? ((close - bars[n - 1 - rsLen].c) / bars[n - 1 - rsLen].c) * 100 : symBarChg;
+      let idxBarChg = null, idx12mChg = null, idxRsChg = null;
+      if (sym !== "BTC" && btcMap && btcMap.size >= 3) {
+        const bNow = btcMap.get(last.t);
+        const bPrev = n >= 2 ? btcMap.get(bars[n - 2].t) : null;
+        const bRs0 = n > rsLen ? btcMap.get(bars[n - 1 - rsLen].t) : null;
+        const b12 = btcMap.get(bars[Math.max(0, n - 1 - lb52h)].t);
+        if (bNow && bPrev) idxBarChg = ((bNow - bPrev) / bPrev) * 100;
+        if (bNow && b12) idx12mChg = ((bNow - b12) / b12) * 100;
+        if (bNow && bRs0) idxRsChg = ((bNow - bRs0) / bRs0) * 100;
+      }
+      const rsDiff = (symBarChg !== null && idxBarChg !== null) ? (symBarChg - idxBarChg) : null;
+      const effRsDiff = (symRsChg !== null && idxRsChg !== null) ? (symRsChg - idxRsChg) : rsDiff;
+
+      // Cekirdek Seviyeler + Havuzlar (12A / 3A / 1A)
+      const tfW = { "12A": [3.0, 2.0, true], "3A": [2.0, 1.5, true], "1A": [1.2, 0.0, false] };
+      const corePools = [], coreLvls = [];
+      let p12PocVal = null, p12Valid = false;
+
+      for (const tf of activeTfs) {
+        const [wMain, wVa, needPrev] = tfW[tf];
+        const { cs, ce, ps, pe } = bounds[tf];
+        coreLvls.push({ p: bars[cs].o, nm: `${tf} Aç`, w: wMain });
+
+        const cf = jsFrvpClv(bars, cs, ce, 200);
+        if (cf.poc !== null) {
+          coreLvls.push({ p: cf.poc, nm: `${tf} POC`, w: wMain });
+          if (wVa > 0) {
+            coreLvls.push({ p: cf.vah, nm: `${tf} VAH`, w: wVa });
+            coreLvls.push({ p: cf.val, nm: `${tf} VAL`, w: wVa });
+          }
+        }
+
+        if (needPrev && ps !== null && pe !== null && pe >= ps) {
+          const pf = jsFrvpClv(bars, ps, pe, 200);
+          if (pf.poc !== null) {
+            let initSide = bars[cs].o > pf.poc ? 1 : (bars[cs].o < pf.poc ? -1 : 0);
+            let mitigated = false, cBars = 0;
+            for (let k = cs; k <= confI; k++) {
+              const ck = bars[k].c, ck2 = (cBars >= 1 && k >= 1) ? bars[k - 1].c : null;
+              cBars++;
+              if (initSide === 0) initSide = ck > pf.poc ? 1 : (ck < pf.poc ? -1 : 0);
+              else if (initSide === 1 && flipBrkDn(pf.poc, ck, ck2, bars[k].o, clvArr[k], hasVol ? rawRvolArr[k] : 1, atrArr[k])) { mitigated = true; break; }
+              else if (initSide === -1 && flipBrkUp(pf.poc, ck, ck2, bars[k].o, clvArr[k], hasVol ? rawRvolArr[k] : 1, atrArr[k])) { mitigated = true; break; }
+            }
+            if (tf === "12A") { p12Valid = true; p12PocVal = pf.poc; }
+            if (!mitigated) coreLvls.push({ p: pf.poc, nm: `ÖNC.${tf} POC`, w: wMain });
+            if (wVa > 0) {
+              coreLvls.push({ p: pf.vah, nm: `ÖNC.${tf} VAH`, w: wVa });
+              coreLvls.push({ p: pf.val, nm: `ÖNC.${tf} VAL`, w: wVa });
             }
           }
+        }
 
+        if (ps !== null && pe !== null && pe >= ps) {
           let ph = -Infinity, pl = Infinity;
-          for (let k = ps; k <= pe; k++) { if (h[k] > ph) ph = h[k]; if (l[k] < pl) pl = l[k]; }
-          const po = o[ps], pc = c[pe], bt = Math.max(po, pc), bb = Math.min(po, pc);
-          const mzh = Math.max((ph - pl) * 0.02, close * 0.0005);
-          const ub = (ph - bt) < mzh ? (ph - mzh) : bt;
-          const dt = (bb - pl) < mzh ? (pl + mzh) : bb;
-          const mVal = (bt + bb) * 0.5, eVal = (ph + pl) * 0.5;
+          for (let k = ps; k <= pe; k++) { if (bars[k].h > ph) ph = bars[k].h; if (bars[k].l < pl) pl = bars[k].l; }
+          const po = bars[ps].o, pc = bars[pe].c;
+          const bTop = Math.max(po, pc), bBot = Math.min(po, pc);
+          const mZh = Math.max(close * 0.0002, Math.max(ph - pl, close * 0.0002) * 0.02);
+          const uBot = (ph - bTop) < mZh ? (ph - mZh) : bTop;
+          const dTop = (bBot - pl) < mZh ? (pl + mZh) : bBot;
+          const mVal = (bTop + bBot) * 0.5, eVal = (ph + pl) * 0.5;
           let eTop = Math.max(mVal, eVal), eBot = Math.min(mVal, eVal);
-          if (eTop - eBot < close * 0.0002) { eTop += close * 0.0001; eBot -= close * 0.0001; }
+          if (eTop - eBot < close * 0.0001) { eTop += close * 0.00005; eBot -= close * 0.00005; }
 
           const protectEq = tf === "12A";
           let upFl = false, upDead = false, dnFl = false, dnDead = false, eqDead = false;
           let runH = -Infinity, runL = Infinity;
-          for (let k = cs; k < n - 1; k++) {
-            if (h[k] > runH) runH = h[k];
-            if (l[k] < runL) runL = l[k];
-            if (!upDead) { if (!upFl && c[k] > ph) upFl = true; else if (upFl && c[k] < ub) upDead = true; }
-            if (!dnDead) { if (!dnFl && c[k] < pl) dnFl = true; else if (dnFl && c[k] > dt) dnDead = true; }
-            if (!protectEq && !eqDead && runH > eTop && runL < eBot && (c[k] > eTop || c[k] < eBot)) eqDead = true;
+          for (let k = cs; k <= confI; k++) {
+            const ck = bars[k].c, ck2 = k >= 1 ? bars[k - 1].c : null;
+            const ok = bars[k].o, clvk = clvArr[k], rvk = hasVol ? rawRvolArr[k] : 1, atrk = atrArr[k];
+            if (bars[k].h > runH) runH = bars[k].h;
+            if (bars[k].l < runL) runL = bars[k].l;
+            if (!upDead) { if (!upFl && flipBrkUp(ph, ck, ck2, ok, clvk, rvk, atrk)) upFl = true; else if (upFl && flipBrkDn(uBot, ck, ck2, ok, clvk, rvk, atrk)) upDead = true; }
+            if (!dnDead) { if (!dnFl && flipBrkDn(pl, ck, ck2, ok, clvk, rvk, atrk)) dnFl = true; else if (dnFl && flipBrkUp(dTop, ck, ck2, ok, clvk, rvk, atrk)) dnDead = true; }
+            if (!protectEq && !eqDead && runH > eTop && runL < eBot && (flipBrkUp(eTop, ck, ck2, ok, clvk, rvk, atrk) || flipBrkDn(eBot, ck, ck2, ok, clvk, rvk, atrk))) eqDead = true;
           }
-          if (!upDead) {
-            const uRc = !upFl && hi3 >= ub && close < ub && (high > ph || (high - Math.max(open_, close)) >= brLast * 0.25);
-            const uFc = upFl && lo3 <= ph && close > ph && (low < ub || (Math.min(open_, close) - low) >= brLast * 0.25);
-            pools.push({ t: ph, b: ub, d: upFl ? 1 : -1, nm: `${tf} ${upFl ? "Flip Dst" : "Direnc"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: uFc ? 1 : (uRc ? -1 : 0), levOnly: false });
+          if (!upDead) corePools.push({ top: ph, bot: uBot, dir: upFl ? 1 : -1, base: `${tf} ${upFl ? "Flip Destek" : "Direnç"}`, w: wMain });
+          if (!eqDead) corePools.push({ top: eTop, bot: eBot, dir: 0, base: `${tf} Orta`, w: wMain * 0.6 });
+          if (!dnDead) corePools.push({ top: dTop, bot: pl, dir: dnFl ? -1 : 1, base: `${tf} ${dnFl ? "Flip Direnç" : "Talep"}`, w: wMain });
+        }
+      }
+
+      if (vwapVal !== null) coreLvls.push({ p: vwapVal, nm: `${vwTag} VWAP`, w: 3.0 });
+      if (prevVwap12Val !== null) coreLvls.push({ p: prevVwap12Val, nm: "ÖNC.12A VWAP", w: 3.0 });
+
+      // Tarama Motoru (f_scan_table_state birebir)
+      let nAbv = 0, nBlw = 0, wAbv = 0, wBlw = 0;
+      let nrResD = 1e10, nrResNm = "Yok", nrResP = null;
+      let nrSupD = 1e10, nrSupNm = "Yok", nrSupP = null;
+      let inResTopD = 1e10, inResTopNm = "", inResTopP = null;
+      let inSupBotD = 1e10, inSupBotNm = "", inSupBotP = null;
+      let inTest = false, wait2nd = false, recBull = false, recBear = false, fastBull = false, fastBear = false;
+      let vwapPocCf = false, inSupPool = false, inResPool = false, sweptSupLvl = false, sweptResLvl = false;
+      let touchCnt = 0, bestTRk = -1, bestTDf = 1e10, bestTNm = "";
+
+      for (const lv of coreLvls) {
+        const df = Math.abs(close - lv.p);
+        if (low <= lv.p && close > lv.p) sweptSupLvl = true;
+        if (high >= lv.p && close < lv.p) sweptResLvl = true;
+        if (vwapVal !== null && lv.nm.includes("POC") && Math.abs(vwapVal - lv.p) / Math.max(vwapVal, 1e-6) <= 0.006) vwapPocCf = true;
+        if (close > lv.p) {
+          if (lv.w > 0) { nAbv++; wAbv += lv.w; }
+          const ps = ((close - lv.p) / Math.max(close, 1e-6)) * 100;
+          if (ps < nrSupD) { nrSupD = ps; nrSupNm = lv.nm; nrSupP = lv.p; }
+        } else if (close < lv.p) {
+          if (lv.w > 0) { nBlw++; wBlw += lv.w; }
+          const pr = ((lv.p - close) / Math.max(close, 1e-6)) * 100;
+          if (pr < nrResD) { nrResD = pr; nrResNm = lv.nm; nrResP = lv.p; }
+        }
+        if (df <= Math.max(touchTol, lv.p * 0.003)) {
+          inTest = true; touchCnt++;
+          let rkL = lv.nm.includes("12A") ? 50 : (lv.nm.includes("3A") ? 30 : 20);
+          if (lv.nm.includes("POC") || lv.nm.includes("VWAP")) rkL += 5;
+          if (rkL > bestTRk || (rkL === bestTRk && df < bestTDf)) { bestTRk = rkL; bestTDf = df; bestTNm = lv.nm; }
+        }
+        const bf = isFreshFastBull(lv.p), sf = isFreshFastBear(lv.p);
+        if (bf) { fastBull = true; recBull = true; } else if (isBullConf(lv.p) && lo5b <= lv.p * 1.003) recBull = true;
+        if (sf) { fastBear = true; recBear = true; } else if (isBearConf(lv.p) && hi5b >= lv.p * 0.997) recBear = true;
+        if (df <= atr14 * 3.0 && !bf && !sf && !isBullFast(lv.p) && !isBearFast(lv.p)) {
+          const btLive = (close > lv.p && confC < lv.p) || (close < lv.p && confC > lv.p);
+          const btC2 = use2c && confC2 !== null && ((confC > lv.p && confC2 <= lv.p) || (confC < lv.p && confC2 >= lv.p));
+          if (btLive || btC2) wait2nd = true;
+        }
+      }
+
+      const hitParts = [];
+      for (const p of corePools) {
+        if (p.dir === 1 && low <= p.top && close >= p.bot) sweptSupLvl = true;
+        if (p.dir === -1 && high >= p.bot && close <= p.top) sweptResLvl = true;
+        const bf = isFreshFastBull(p.top), sf = isFreshFastBear(p.bot);
+        if (bf) { fastBull = true; recBull = true; } else if (isBullConf(p.top) && lo5b <= p.top * 1.003) recBull = true;
+        if (sf) { fastBear = true; recBear = true; } else if (isBearConf(p.bot) && hi5b >= p.bot * 0.997) recBear = true;
+
+        if (close >= p.bot && close <= p.top) {
+          inTest = true;
+          if (p.dir === 1) {
+            inSupPool = true;
+            if (p.bot < close) {
+              const psIn = ((close - p.bot) / Math.max(close, 1e-6)) * 100;
+              if (psIn < inSupBotD) { inSupBotD = psIn; inSupBotNm = p.base; inSupBotP = p.bot; }
+            }
+          } else if (p.dir === -1) {
+            inResPool = true;
+            if (p.top > close) {
+              const prIn = ((p.top - close) / Math.max(close, 1e-6)) * 100;
+              if (prIn < inResTopD) { inResTopD = prIn; inResTopNm = p.base; inResTopP = p.top; }
+            }
           }
-          if (!eqDead) {
-            const curH = Math.max(runH, high), curL = Math.min(runL, low);
-            const eFr = !(curL <= eTop && curH >= eBot);
-            const eDc = !eFr && lo3 <= eTop && close > eTop && (Math.min(open_, close) - low) >= brLast * 0.25;
-            const eUc = !eFr && hi3 >= eBot && close < eBot && (high - Math.max(open_, close)) >= brLast * 0.25;
-            pools.push({ t: eTop, b: eBot, d: 0, nm: `${tf} Orta`, prio: tf === "12A" ? 2 : 1, sfp: eDc ? 1 : (eUc ? -1 : 0), levOnly: false });
+          const rkP = p.base.startsWith("12A") ? 50 : (p.base.startsWith("3A") ? 30 : 20);
+          hitParts.push({ rk: rkP, nm: jsShortNm(p.base) });
+        } else if (p.bot > close) {
+          if (p.w > 0) { nBlw++; wBlw += p.w; }
+          const pr = ((p.bot - close) / Math.max(close, 1e-6)) * 100;
+          if (pr < nrResD) { nrResD = pr; nrResNm = p.base; nrResP = p.bot; }
+          if ((p.bot - close) <= atr14 * 3.0 && !sf && !isBearFast(p.bot)) {
+            if ((close < p.bot && confC > p.bot) || (use2c && confC2 !== null && confC < p.bot && confC2 >= p.bot)) wait2nd = true;
           }
-          if (!dnDead) {
-            const dRc = !dnFl && lo3 <= dt && close > dt && (low < pl || (Math.min(open_, close) - low) >= brLast * 0.25);
-            const dFc = dnFl && hi3 >= pl && close < pl && (high > dt || (high - Math.max(open_, close)) >= brLast * 0.25);
-            pools.push({ t: dt, b: pl, d: dnFl ? -1 : 1, nm: `${tf} ${dnFl ? "Flip Dir" : "Talep"}`, prio: (tf === "12A" || tf === "6A") ? 2 : 1, sfp: dFc ? -1 : (dRc ? 1 : 0), levOnly: false });
+        } else if (p.top < close) {
+          if (p.w > 0) { nAbv++; wAbv += p.w; }
+          const ps = ((close - p.top) / Math.max(close, 1e-6)) * 100;
+          if (ps < nrSupD) { nrSupD = ps; nrSupNm = p.base; nrSupP = p.top; }
+          if ((close - p.top) <= atr14 * 3.0 && !bf && !isBullFast(p.top)) {
+            if ((close > p.top && confC < p.top) || (use2c && confC2 !== null && confC > p.top && confC2 <= p.top)) wait2nd = true;
           }
         }
       }
 
-      const obs = jsScanApexObs(h, l, c, o, v, clvArr, atr, volSma, anchorObLvls, vwLb1, vwUb1, vwLb2, vwUb2, s3m, pools, 6);
-      const zonesAll = pools.concat(obs);
+      const dResD = inResTopD < nrResD ? inResTopD : nrResD;
+      const dResNm = inResTopD < nrResD ? inResTopNm : nrResNm;
+      const dResP = inResTopD < nrResD ? inResTopP : nrResP;
+      const dSupD = inSupBotD < nrSupD ? inSupBotD : nrSupD;
+      const dSupNm = inSupBotD < nrSupD ? inSupBotNm : nrSupNm;
+      const dSupP = inSupBotD < nrSupD ? inSupBotP : nrSupP;
 
-      // Evrensel RS (BTC'ye karsi) + Asimetrik Beta (β+ / β-)
-      let rsAlpha = null, rsLeader = false, benchBull = false, benchBear = false;
-      let betaUp = null, betaDn = null;
-      if (sym !== "BTC" && btcMap && btcMap.size >= 30) {
-        const rat = [], pr = [];
-        for (let i = Math.max(0, n - 70); i < n; i++) {
-          const bp = btcMap.get(ts[i]);
-          if (bp && bp > 0) { rat.push(c[i] / bp); pr.push(c[i]); }
-        }
-        if (rat.length >= 22) {
-          let sm = 0;
-          for (let i = rat.length - 20; i < rat.length; i++) sm += rat[i];
-          const rSma = sm / 20;
-          rsAlpha = Number((((rat[rat.length - 1] - rSma) / rSma) * 100).toFixed(1));
-          const rHi = Math.max(...rat.slice(-63));
-          rsLeader = rsAlpha >= 0.5 && rHi > 0 && rat[rat.length - 1] >= rHi * 0.995;
-        }
-        const bNow = btcMap.get(ts[n - 1]), b3 = btcMap.get(ts[bds["3A"].cs]), b1 = btcMap.get(ts[bds["1A"].cs]);
-        if (bNow && b3 && b1) {
-          benchBull = bNow >= b3 && bNow >= b1;
-          benchBear = bNow < b3 && bNow < b1;
-        }
-        let suX = 0, suY = 0, suXX = 0, suXY = 0, nu = 0;
-        let sdX = 0, sdY = 0, sdXX = 0, sdXY = 0, nd = 0;
-        for (let i = Math.max(1, n - 60); i < n; i++) {
-          const bp1 = btcMap.get(ts[i]), bp0 = btcMap.get(ts[i - 1]);
-          if (bp1 && bp0 && bp0 > 0 && c[i - 1] > 0) {
-            const bx = ((bp1 - bp0) / bp0) * 100, ay = ((c[i] - c[i - 1]) / c[i - 1]) * 100;
-            if (bx > 0) { suX += bx; suY += ay; suXX += bx * bx; suXY += bx * ay; nu++; }
-            else if (bx < 0) { sdX += bx; sdY += ay; sdXX += bx * bx; sdXY += bx * ay; nd++; }
-          }
-        }
-        if (nu >= 5) {
-          const vu = suXX - (suX * suX) / nu;
-          if (vu > 1e-4) betaUp = Math.max(-3, Math.min(5, (suXY - (suX * suY) / nu) / vu));
-        }
-        if (nd >= 5) {
-          const vd = sdXX - (sdX * sdX) / nd;
-          if (vd > 1e-4) betaDn = Math.max(-3, Math.min(5, (sdXY - (sdX * sdY) / nd) / vd));
-        }
-      }
-      const hasRs = rsAlpha !== null;
-      const hasBeta = betaUp !== null && betaDn !== null;
-      const betaAsym = hasBeta ? (betaUp - betaDn) : 0;
-      const betaWeak = hasBeta && betaDn > Math.max(0.5, betaUp * 1.25);
-
-      // Portfoy Risk Motoru (Realized Vol, %95 CVaR, Sortino, DD)
-      const logR = [], simpR = [];
-      for (let i = 1; i < n; i++) {
-        if (c[i - 1] > 0 && c[i] > 0) {
-          logR.push(Math.log(c[i] / c[i - 1]));
-          simpR.push(((c[i] - c[i - 1]) / c[i - 1]) * 100);
-        }
-      }
-      const stdevArr = (arr) => {
-        if (arr.length < 5) return 0;
-        const m = arr.reduce((a, b) => a + b, 0) / arr.length;
-        return Math.sqrt(arr.reduce((a, b) => a + (b - m) * (b - m), 0) / (arr.length - 1));
-      };
-      const rv20 = stdevArr(logR.slice(-20)) * Math.sqrt(365) * 100 || 40;
-      const rv60 = stdevArr(logR.slice(-60)) * Math.sqrt(365) * 100 || rv20;
-      const volStress = rv60 > 0.5 ? rv20 / rv60 : 1.0;
-      const volHiStrs = volStress >= 1.30, volExtStrs = volStress >= 1.50;
-      const stressDamp = volStress >= 1.45 ? 0.55 : (volStress >= 1.30 ? 0.75 : 1.0);
-      const spotVtPct = Math.round(Math.max(5, Math.min(100, (20 / Math.max(rv20, 1)) * 100 * stressDamp)));
-
-      const sr = simpR.slice(-200).sort((a, b) => a - b);
-      const tailN = Math.max(1, Math.floor(sr.length * 0.05));
-      const cvar95 = sr.length >= 20 ? Number((sr.slice(0, tailN).reduce((a, b) => a + b, 0) / tailN).toFixed(1)) : null;
-      const cvarAbs = cvar95 !== null && cvar95 < 0 ? Math.abs(cvar95) : null;
-      const cvarMaxLev = cvarAbs && cvarAbs > 0.1 ? Math.max(1, Math.min(5, (25 / cvarAbs) * stressDamp)) : 5;
-
-      const lr60 = logR.slice(-60);
-      let sortino = null;
-      if (lr60.length >= 20) {
-        const avg = lr60.reduce((a, b) => a + b, 0) / lr60.length;
-        const dn = Math.sqrt(lr60.reduce((a, b) => a + (b < 0 ? b * b : 0), 0) / lr60.length);
-        sortino = Number((dn > 1e-5 ? Math.max(-6, Math.min(10, (avg / dn) * Math.sqrt(365))) : (avg > 0 ? 10 : 0)).toFixed(1));
-      }
-      const rollPk = Math.max(...h.slice(-252));
-      const ddPct = rollPk > 0 ? Number((((close - rollPk) / rollPk) * 100).toFixed(1)) : 0;
-
-      // Faz & VA (%80 Kurali Dahil) & 4 Sutun Skoru
-      const effV12 = (vw12.means.length >= 10 || !p12Poc) ? vwap12 : p12Poc;
-      const effVah12 = (vw12.means.length >= 10 || !p12Vah) ? v12Vah : p12Vah;
-      const effVal12 = (vw12.means.length >= 10 || !p12Val) ? v12Val : p12Val;
-      const abvVw = close >= vwapVal, abvV12 = close >= effV12;
-      const v12Up = vwap12 > v12Prev * 1.001, v12Dn = vwap12 < v12Prev * 0.999;
-      const abv12o = close >= (currOpens["12A"] || effV12), abv1o = close >= (currOpens["1A"] || vwapVal);
-      const abvVa12 = effVah12 && close > effVah12, blwVa12 = effVal12 && close < effVal12;
-
-      let fg = 1;
-      if (abvV12 && abvVw && (v12Up || abvVa12 || abv12o)) fg = 2;
-      else if (!abvV12 && !abvVw && (v12Dn || blwVa12 || !abv12o)) fg = 4;
-      else if ((abvV12 && !abvVw) || (!v12Up && abv12o && !abvVw)) fg = 3;
-
-      let vaMig = 0;
-      if (ancVah && ancVal && pancVah && pancVal) {
-        if (ancVal > pancVah || (ancVah > pancVah && ancVal > pancVal && close > pancVah)) vaMig = 1;
-        else if (ancVah < pancVal || (ancVal < pancVal && ancVah < pancVah && close < pancVal)) vaMig = -1;
-      }
-      const lvnIc = (ancLvn ? "🕳" : "") + (vaMig === 1 ? "↗" : (vaMig === -1 ? "↘" : ""));
-      let vaS = "VA·D" + lvnIc, vaPts = 0;
-      if (effVah12 && effVal12) {
-        let swCh10 = -Infinity, swCl10 = Infinity;
-        for (let i = Math.max(0, n - 11); i < n - 1; i++) { if (c[i] > swCh10) swCh10 = c[i]; if (c[i] < swCl10) swCl10 = c[i]; }
-        if (abvVa12) { vaS = "VAH↑" + lvnIc; vaPts = 6; }
-        else if (blwVa12) { vaS = "VAL↓" + lvnIc; vaPts = -6; }
-        else if (swCl10 < effVal12 && confirmC > effVal12) { vaS = "80%↑" + lvnIc; vaPts = 5; }
-        else if (swCh10 > effVah12 && confirmC < effVah12) { vaS = "80%↓" + lvnIc; vaPts = -5; }
+      let konumTx = "Açık Alan";
+      if (hitParts.length > 0) {
+        hitParts.sort((a, b) => b.rk - a.rk);
+        const uniq = [];
+        for (const h of hitParts) if (!uniq.includes(h.nm)) uniq.push(h.nm);
+        const showU = uniq.slice(0, 2);
+        if (uniq.length > 2) showU[showU.length - 1] += ` +${uniq.length - 2}`;
+        konumTx = showU.join(" · ");
+      } else if (touchCnt > 0) {
+        konumTx = jsShortNm(bestTNm) + (touchCnt > 1 ? ` +${touchCnt - 1}` : "");
       }
 
-      const pVal = Math.max(-25, Math.min(25, ((pocBull - pocBear) / Math.max(1, pocBull + pocBear + pocNeu)) * 6 + ancPsh * 2 + vaMig * 3 + vaPts + (abvVw ? (5 + (vwSlp > 0.12 ? 1.5 : 0)) : (-5 - (vwSlp < -0.12 ? 1.5 : 0))) + (opnSum / Math.max(1, opnCnt)) * 1.5));
-      const udPts = udRatio >= 1 ? Math.min(8, (udRatio - 1) * 16) : Math.max(-8, -((1 / Math.max(udRatio, 0.1)) - 1) * 16);
-      const dlPts = Math.max(-8, Math.min(8, (ancDelta / 8) * 8));
-      const brFlw = instAccum ? 5 : (instDist ? -5 : (instAbsrb ? (clv >= 0.55 ? 2.5 : (clv <= 0.45 ? -2.5 : 0)) : 0));
-      const pFlow = Math.max(-25, Math.min(25, udPts + dlPts + brFlw + (deltaDivBull ? 3 : (deltaDivBear ? -3 : 0)) - (distHeavyD ? 4 : (distWarnD ? 2 : 0))));
-      const pRsBase = hasRs ? (rsLeader ? 17 : Math.max(-17, Math.min(17, (rsAlpha / 3) * 17))) : 0;
-      const pBeta = (hasRs && hasBeta) ? Math.max(-8, Math.min(8, betaAsym * 12)) : 0;
-      const pRs = hasRs ? Math.max(-25, Math.min(25, pRsBase + pBeta)) : 0;
-      const pRisk = Math.max(-25, Math.min(25, (sortino !== null ? Math.max(-12, Math.min(12, sortino * 5)) : 0) + (volExtStrs ? -7 : (volHiStrs ? -4 : (volStress <= 0.95 ? 4 : 1))) + (ddPct >= -10 ? 4 : (ddPct <= -30 ? -4 : 0)) + (benchBull ? 4 : (benchBear ? -4 : 0))));
+      let onayTx = "Açık · Nötr";
+      if (inTest) onayTx = "Testte";
+      else if (fastBull && !fastBear) onayTx = "Üst Onay ⚡";
+      else if (fastBear && !fastBull) onayTx = "Alt Onay ⚡";
+      else if (wait2nd) onayTx = "1/2 Bekle";
+      else if (recBull && !recBear) onayTx = "Üst Onay";
+      else if (recBear && !recBull) onayTx = "Alt Onay";
+      else if (nrSupP !== null && isBullConf(nrSupP) && nrSupD <= 5.0 && (nrResD >= 1.5 || nrSupD < nrResD)) onayTx = isFreshFastBull(nrSupP) ? "Üst Onay ⚡" : "Üst Onay";
+      else if (nrResP !== null && isBearConf(nrResP) && nrResD <= 5.0 && (nrSupD >= 1.5 || nrResD < nrSupD)) onayTx = isFreshFastBear(nrResP) ? "Alt Onay ⚡" : "Alt Onay";
 
-      const actMax = 75 + (hasRs ? 25 : 0);
-      const netPts = ((pVal + pFlow + pRs + pRisk) / actMax) * 100;
-      const sc = Math.round(Math.max(-100, Math.min(100, netPts)));
-      const absSc = Math.abs(sc);
-      const bDir = netPts >= 30 ? 1 : (netPts <= -30 ? -1 : 0);
-      const arw = x => x >= 6 ? "▲" : (x <= -6 ? "▼" : "·");
-      const pil = `D${arw(pVal)} A${arw(pFlow)} R${hasRs ? arw(pRs) : "-"} K${arw(pRisk)}`;
+      // 4 Sutunlu 0-100 Puanlama & Karar Motoru
+      const effRsThr = idxRsChg !== null ? 1.5 : 0.2;
+      const idxOk = idxBarChg !== null || idx12mChg !== null;
+      const idxBarNeg = idxBarChg !== null && idxBarChg < 0;
+      const idx12Pos = idx12mChg !== null && idx12mChg > 0;
+      const idx12Neg = idx12mChg !== null && idx12mChg < 0;
+      const idxRsNeg = idxRsChg !== null && idxRsChg < 0;
+      const isRsLeader = effRsDiff !== null && effRsDiff >= effRsThr;
+      const isRsWeak = effRsDiff !== null && effRsDiff <= -effRsThr;
+      const idxHardDn = idxBarChg !== null && idxBarChg <= -1.2;
+      const idxHeadwind = idxOk && !isRsLeader && ((idx12Neg && (isRsWeak || idxBarNeg || idxRsNeg)) || (idxHardDn && (!idx12Pos || isRsWeak)) || (idxRsNeg && isRsWeak));
 
-      // Dis SFP (VWAP ±2σ + O.VAL / O.VAH + Onceki Bar Devam Onayi)
-      let extSfpB = (lb2 > 0 && low < lb2 && close > lb2) || prevValLvls.some(pv => low < pv * 0.998 && close > pv);
-      let extSfpS = (ub2 > 0 && high > ub2 && close < ub2) || prevVahLvls.some(pv => high > pv * 1.002 && close < pv);
-      if (n >= 2) {
-        const lb2P1 = vwLen >= 2 ? vwLb2[vwLen - 2] : 0, ub2P1 = vwLen >= 2 ? vwUb2[vwLen - 2] : 0;
-        const extBP1 = (lb2P1 > 0 && l[n - 2] < lb2P1 && c[n - 2] > lb2P1) || prevValLvls.some(pv => l[n - 2] < pv * 0.998 && c[n - 2] > pv);
-        const extSP1 = (ub2P1 > 0 && h[n - 2] > ub2P1 && c[n - 2] < ub2P1) || prevVahLvls.some(pv => h[n - 2] > pv * 1.002 && c[n - 2] < pv);
-        if (extBP1 && close >= l[n - 2]) extSfpB = true;
-        if (extSP1 && close <= h[n - 2]) extSfpS = true;
+      const hasVw = vwapVal !== null;
+      const validBullSweep = bullSweep && (sweptSupLvl || (hasVw && vwapZ <= -0.5)) && !inResPool;
+      const validBearSweep = bearSweep && (sweptResLvl || (hasVw && vwapZ >= 1.0) || is52wHigh);
+
+      const o12Val = bars[bounds["12A"].cs].o;
+      let mPts = 0, mMax = 14;
+      mPts += isBullConf(o12Val) ? 14 : (close >= o12Val ? 9 : (isBearConf(o12Val) ? 0 : 4.5));
+      if (hasVw) {
+        mMax += 16;
+        mPts += close >= vwapVal ? (vwapSlp > 0.05 ? 16 : (vwapSlp >= -0.05 ? 13 : 9)) : (vwapSlp > 0.05 ? 6 : 1.5);
+      }
+      if (prevVwap12Val !== null) {
+        mMax += 8;
+        mPts += isBullConf(prevVwap12Val) ? 8 : (close >= prevVwap12Val ? 5.5 : (isBearConf(prevVwap12Val) ? 0 : 2.5));
+      }
+      if (p12Valid && p12PocVal !== null) { mMax += 7; mPts += close >= p12PocVal ? 7 : 1; }
+      const sMacro = mMax > 0 ? (mPts / mMax) * 45 : 22.5;
+      const wTot = wAbv + wBlw;
+      const sStruct = (wTot > 0 ? (wAbv / wTot) * 20 : 10) + (pos52w / 100) * 10;
+
+      const bullConfOk = onayTx === "Üst Onay" || onayTx === "Üst Onay ⚡";
+      const bearConfOk = onayTx === "Alt Onay" || onayTx === "Alt Onay ⚡";
+      const fastBullOk = onayTx === "Üst Onay ⚡";
+      const fastBearOk = onayTx === "Alt Onay ⚡";
+      let sFlow = 7.5;
+      if (fastBullOk) sFlow += 4.5; else if (bullConfOk) sFlow += 3.0; else if (fastBearOk) sFlow -= 4.5; else if (bearConfOk) sFlow -= 3.0;
+      if (validBullSweep || instAccum) sFlow += 2.5; else if (validBearSweep || instDist) sFlow -= 2.5;
+      if (bpI !== null) sFlow += (bpI >= 55 ? 1.5 : (bpI <= 45 ? -1.5 : 0));
+      sFlow = Math.max(0, Math.min(15, sFlow));
+
+      let sRs = 5.0;
+      if (idxOk) {
+        if (isRsLeader) sRs = idx12Pos ? 10 : 8;
+        else if (idxHeadwind) sRs = isRsWeak ? 0.5 : 2.5;
+        else if (isRsWeak) sRs = 2.0;
+        else if (idx12Pos) sRs = 7.0;
+      }
+      const instScore = Math.round(Math.max(0, Math.min(100, sMacro + sStruct + sFlow + sRs)));
+
+      const abv12o = close >= o12Val, abvVw = !hasVw || close >= vwapVal, blwVw = hasVw && close < vwapVal;
+      const inVwDisc = hasVw && vwapZ <= -0.5 && vwapZ >= -2.5;
+      const atVwExtUp = hasVw && vwapZ >= 2.0;
+      const buyerOk = bpI === null || bpI >= 52, buyerHot = bpI !== null && bpI >= 70, sellerDom = bpI !== null && bpI <= 46;
+      const volOk = !hasVol || rvolEff >= 0.9 || fastBullOk;
+      const nrResWall = dResD < 1.5;
+      const atSupZone = inSupPool || inVwDisc || dSupD <= 1.2 || (inTest && !inResPool && abvVw);
+      const atResZone = inResPool || dResD <= 1.0;
+      const majBull = wAbv >= wBlw, majBear = wBlw > wAbv;
+      const macroBear = (!abv12o || blwVw) && majBear && (pos52w < 45 || instScore < 40);
+      const liveBullAbs = validBullSweep || fastBullOk || ((instAccum || (highRvol && clv >= 0.65)) && (atSupZone || inVwDisc));
+      const liveBearDist = validBearSweep || fastBearOk || (instDist && (atResZone || (hasVw && vwapZ >= 1.0)));
+
+      const vwExtTrim = isMonthly ? (atVwExtUp && (instDist || validBearSweep || inResPool || (bpI !== null && bpI <= 48))) : atVwExtUp;
+      const profitTake = vwExtTrim || (is52wHigh && (instDist || validBearSweep)) || (atResZone && (liveBearDist || (buyerHot && hasVw && vwapZ >= 1.0))) || (!isMonthly && buyerHot && hasVw && vwapZ >= 1.75) || (validBearSweep && (atResZone || (hasVw && vwapZ >= 1.0) || is52wHigh));
+
+      let kararLbl = "Denge · Bekle";
+      if (profitTake) kararLbl = "Kâr Al ⚠";
+      else if (bearConfOk && (instScore <= 44 || sellerDom || instDist || validBearSweep || fastBearOk || is52wLow) && (blwVw || majBear)) kararLbl = "Satış Başladı";
+      else if ((instScore <= 32 && !liveBullAbs && !inSupPool) || (is52wLow && !liveBullAbs && (sellerDom || bearConfOk || instDist || validBearSweep || blwVw)) || (macroBear && (sellerDom || bearConfOk || instDist || idxHeadwind) && !inSupPool && !liveBullAbs)) kararLbl = "Nakitte Kal";
+      else if (bullConfOk && (buyerOk || liveBullAbs)) {
+        if (instScore < 50 && !liveBullAbs) kararLbl = "Tepki · Bekle";
+        else if (nrResWall || inResPool) kararLbl = "Direnç · Bekle";
+        else if (idxHeadwind && instScore < 72) kararLbl = "Temkinli Al ⚠";
+        else if (instScore >= 72 && abvVw && dSupD > 2.5 && !instAccum && !validBullSweep && !fastBullOk && !recBull && !is52wPb) kararLbl = "Alım Güçlü";
+        else if ((instScore >= 58 && (volOk || liveBullAbs)) || liveBullAbs) kararLbl = "Alım Başladı";
+        else kararLbl = "Onay Bekle";
+      } else if (onayTx === "Açık · Nötr" && instScore >= 68 && majBull && abv12o && abvVw && buyerOk && !nrResWall && !inResPool && !is52wLow) {
+        kararLbl = idxHeadwind ? "Temkinli Al ⚠" : "Alım Güçlü";
+      } else if ((atSupZone || liveBullAbs) && !inResPool && (is52wLow ? liveBullAbs : (instScore >= 45 || buyerOk || liveBullAbs || instAbsrb)) && (inTest || wait2nd || inVwDisc || liveBullAbs)) {
+        kararLbl = "Destek İzle";
+      } else if (wait2nd || inTest) {
+        kararLbl = "Onay Bekle";
       }
 
-      const minTgtD = Math.min(Math.max(atr14 * 0.55, close * 0.018), close * 0.045);
-      const supProx = Math.max(atr14 * 0.35, close * 0.008);
-      const sBuf = Math.max(atr14 * 0.40, close * 0.008);
-      const maxSlD = Math.max(atr14 * 2.2, close * 0.08);
-      const bearReg = bDir === -1 || fg === 4;
-      const riskBlk = volExtStrs || (betaWeak && !rsLeader);
-      const mktCaut = (benchBear && !rsLeader) || riskBlk;
-      const shCaut  = (benchBull && (rsAlpha === null || rsAlpha > -1)) || volExtStrs;
+      const kCat = (kararLbl === "Alım Güçlü" || kararLbl === "Alım Başladı") ? "buy"
+        : ((kararLbl === "Destek İzle" || kararLbl === "Temkinli Al ⚠") ? "pot"
+        : ((kararLbl === "Kâr Al ⚠" || kararLbl === "Satış Başladı") ? "trim"
+        : (kararLbl === "Nakitte Kal" ? "sell" : "wait")));
+      const potFlag = ((kCat === "buy" || kCat === "pot") && instScore >= 55 && (bpI === null || bpI >= 50)) ? 1
+        : ((kCat === "trim" || kCat === "sell" || (instScore <= 42 && blwVw)) ? -1 : 0);
 
-      const evalMode = (isLev) => {
-        const zList = isLev ? zonesAll : zonesAll.filter(z => !z.levOnly);
-        let tRes = null, tResNm = "", immRes = null, nResS = null;
-        let nSup = null, nSupNm = "", nSupS = null, immSup = null;
-        let kaleSupB = null, kaleResT = null;
-        let inSup = false, inSupB = null, inRes = false, inResT = null;
-        let bSfp = extSfpB, sSfp = extSfpS;
-        let onSup = false, onSlL = null, onRwall = false, onRsL = null;
+      const volLbl = !hasVol ? "Hacimsiz" : (validBullSweep ? "Süpür↑" : (validBearSweep ? "Süpür↓" : (instAccum ? "Birikim" : (instDist ? "Dağıtım" : (instAbsrb ? "Emilim" : (rvolEff >= 0.9 ? "Normal" : "Zayıf"))))));
+      const rsVal = effRsDiff !== null ? Number(effRsDiff.toFixed(1)) : null;
+      const rsTxt = sym === "BTC" ? "BTC Ana Endeks" : (rsVal === null ? "BTC RS: -" : (rsVal >= effRsThr ? `BTC Lider +${rsVal}%` : (rsVal <= -effRsThr ? `BTC Zayıf ${rsVal}%` : `BTC Paralel ${rsVal > 0 ? "+" : ""}${rsVal}%`)));
 
-        for (const z of zList) {
-          if (z.sfp === 1) bSfp = true; else if (z.sfp === -1) sSfp = true;
-          const canR = z.d <= 0 || confirmC < z.b;
-          const canS = z.d >= 0 || confirmC > z.t;
-          if (close >= z.b && close <= z.t) {
-            if (z.d === 1 || (z.d === 0 && confirmC > z.t)) { inSup = true; inSupB = inSupB === null ? z.b : Math.max(inSupB, z.b); }
-            else if (z.d === -1 || (z.d === 0 && confirmC < z.b)) { inRes = true; inResT = inResT === null ? z.t : Math.min(inResT, z.t); }
-          } else if (z.b > close && canR) {
-            if (immRes === null || z.b < immRes) { immRes = z.b; nResS = z.t; }
-            if (z.prio >= 2 && (z.b - close) <= atr14 * 2.5 && (kaleResT === null || z.t < kaleResT)) kaleResT = z.t;
-            if ((z.b - close) >= minTgtD && (tRes === null || z.b < tRes)) { tRes = z.b; tResNm = z.nm; }
-          } else if (z.t < close && canS) {
-            if (immSup === null || z.t > immSup) immSup = z.t;
-            if (z.prio >= 2 && (close - z.t) <= atr14 * 2.5 && (kaleSupB === null || z.b > kaleSupB)) kaleSupB = z.b;
-            if (nSup === null || z.t > nSup) { nSup = z.t; nSupS = z.b; nSupNm = z.nm; }
-          }
-        }
-        for (const lv of allLevels) {
-          if (Math.abs(close - lv.p) <= supProx && lv.p <= close * 1.003 && (confirmC >= lv.p * 0.995 || close > open_)) {
-            onSup = true; onSlL = onSlL === null ? lv.p : Math.max(onSlL, lv.p);
-          }
-          if (Math.abs(close - lv.p) <= supProx && lv.p >= close * 0.997 && lv.mj && (confirmC <= lv.p * 1.005 || close < open_)) {
-            onRsL = onRsL === null ? lv.p : Math.min(onRsL, lv.p);
-          }
-          if (Math.abs(close - lv.p) <= close * 0.002 && confirmC < lv.p * 0.998 && lv.mj) onRwall = true;
-          if (lv.p > close * 1.0015 && lv.mj) {
-            if (immRes === null || lv.p < immRes) { immRes = lv.p; nResS = lv.p; }
-            if ((lv.p - close) >= minTgtD && (tRes === null || lv.p < tRes)) { tRes = lv.p; tResNm = lv.nm; }
-          } else if (lv.p < close * 0.999 && (nSup === null || lv.p > nSup)) {
-            nSup = lv.p; nSupS = lv.p; nSupNm = lv.nm;
-          }
-        }
-
-        const atSup = inSup || onSup || (nSup !== null && (close - nSup) <= Math.max(atr14 * 0.75, close * 0.012)) || (close >= vwapVal - atr14 * 0.5 && close <= vwapVal + atr14 * 0.75) || (low <= lb1 * 1.004 && close >= open_);
-        const atRes = inRes || onRwall || onRsL !== null || (immRes !== null && (immRes - close) <= Math.max(atr14 * 0.75, close * 0.012)) || (high >= ub1 * 0.996 && close <= open_);
-        const nrRes = inRes || onRwall || (immRes !== null && (immRes - close) <= atr14 * 0.55);
-        const nrSup = inSup || onSup || (immSup !== null && (close - immSup) <= atr14 * 0.55);
-
-        const vcpBo    = !bearReg && netPts >= 22 && vwapZ < 2 && close > boHi15 && close > open_ && clv >= 0.65 && rvol >= 1.45 && (!hasRs || rsLeader || rsAlpha >= 0.5) && (vcpCoiled || abvVa12);
-        const pktBuy   = !bearReg && isPocketPivot && (atSup || vduRecent || vwapZ <= 0.3) && !nrRes && vwapZ < 1.5;
-        const absrbBuy = !bearReg && (vwapZ <= -1.6 || inSup || atSup) && highRvol && clv >= 0.60 && close >= open_ && !nrRes;
-        const whaleBuy = !bearReg && deltaDivBull && (atSup || vwapZ <= -1.0);
-        const distWarn = (sSfp && (inRes || nrRes || vwapZ >= 1.0 || rvol >= 1.2)) || (instDist && (inRes || nrRes || vwapZ >= 1.3)) || (deltaDivBear && (inRes || vwapZ >= 1.4)) || (distHeavyD && vwapZ >= 0.5);
-        const trimZone = vwapZ >= 2.0 || (inRes && vwapZ >= 1.60 && clv <= 0.60) || (npocHitBar && vwapZ >= 1.35 && clv <= 0.55);
-
-        const cashOff = !isLev && bearReg;
-        const shortReg = isLev && (bearReg || (fg === 3 && netPts <= -15));
-        let rrV = null, stopPct = null, openSp = false;
-
-        if (shortReg) {
-          const slLvl = onRsL !== null ? (onRsL + sBuf) : (nResS !== null ? (nResS + sBuf) : null);
-          const slZone = inRes ? (inResT + sBuf) : (kaleResT !== null ? (kaleResT + sBuf) : null);
-          let slL = (slZone && (slZone - close) <= maxSlD) ? slZone : ((slLvl && (slLvl - close) <= maxSlD) ? slLvl : (slZone || (close + atr14 * 1.5)));
-          const sTgt = (nSup !== null && (close - nSup) >= minTgtD) ? nSup : null;
-          openSp = !sTgt;
-          if (slL > close && (slL - close) > close * 0.002) {
-            stopPct = Number((((slL - close) / close) * 100).toFixed(1));
-            if (sTgt && sTgt < close) rrV = Number(((close - sTgt) / (slL - close)).toFixed(1));
-          }
-        } else if (!cashOff) {
-          const slKale = (kaleSupB !== null && (close - kaleSupB) <= maxSlD) ? (kaleSupB - sBuf) : null;
-          const slLvl = (onSup && onSlL !== null) ? (onSlL - sBuf) : (nSupS !== null ? (nSupS - sBuf) : null);
-          const slZone = (inSup && inSupB !== null) ? (inSupB - sBuf) : slKale;
-          let slL = (slZone && (close - slZone) <= maxSlD) ? slZone : ((slLvl && (close - slLvl) <= maxSlD) ? slLvl : (slZone || slLvl || (close - atr14 * 1.5)));
-          openSp = tRes === null;
-          if (close > slL && (close - slL) > close * 0.002) {
-            stopPct = Number((((close - slL) / close) * 100).toFixed(1));
-            if (tRes && tRes > close) rrV = Number(((tRes - close) / (close - slL)).toFixed(1));
-          }
-        }
-
-        const rrOk = openSp || (rrV !== null && rrV >= 2.0);
-        const halfSz = (shortReg ? shCaut : mktCaut) || volHiStrs || atrRatio >= 1.35 || bDir === 0 || distWarnD || (stopPct !== null && stopPct > 10);
-        const shortBd = shortReg && !abvVw && vwapZ > -2 && close < boLo15 && close < open_ && clv <= 0.35 && rvol >= 1.35;
-
-        let act = "⚖ DENGE·BEKLE", grp = "neu";
-        if (shortReg) {
-          if (vwapZ <= -2 || (bSfp && inSup)) { act = "💰 SHORT KAR AL"; grp = "wait"; }
-          else if (sSfp && (atRes || vwapZ >= 0.3)) { act = shCaut ? "🔻 SFP·RISK⚠" : "🔻 TEPE SFP SHORT"; grp = "bear"; }
-          else if (instDist && atRes && !nrSup) { act = shCaut ? "🔻 DAG·RISK⚠" : "🔻 DAGITIM SHORT"; grp = "bear"; }
-          else if (shortBd && !nrSup) { act = shCaut ? "🔻 KIR·RISK⚠" : "🔻 KIRILIM SHORT"; grp = "bear"; }
-          else if (atRes && rrOk && !nrSup) { act = shCaut ? "⚠ S·RISK⚠" : "🔻 A+ DIRENC SHORT"; grp = "bear"; }
-          else { act = "⏳ TEPKI BEKLE"; grp = "bear"; }
-        } else if (cashOff) {
-          act = bSfp ? "⚠ DIP SFP·TEMKIN" : "🛑 NAKITTE KAL"; grp = bSfp ? "wait" : "bear";
-        } else if (distWarn) { act = "⚠ DAGITIM RISKI"; grp = "bear"; }
-        else if (trimZone) { act = "💰 KADEMELI KAR AL"; grp = "bear"; }
-        else if (bDir === 1) {
-          if (bSfp) { act = mktCaut ? "🎯 SFP·RISK⚠" : "🎯 DIP SFP ALIM"; grp = "bull"; }
-          else if (absrbBuy) { act = mktCaut ? "💎 EMIL·RISK⚠" : "💎 EMILIM ALIM"; grp = "bull"; }
-          else if (vcpBo) { act = mktCaut ? "🚀 KIR·RISK⚠" : "🚀 KIRILIM ALIM"; grp = "bull"; }
-          else if (pktBuy) { act = mktCaut ? "⚡ PKT·RISK⚠" : "⚡ POCKET PIVOT"; grp = "bull"; }
-          else if (atSup && rrOk && !nrRes) { act = mktCaut ? "⚠ A+·RISK⚠" : "✅ A+ DESTEK ALIM"; grp = "bull"; }
-          else if (whaleBuy) { act = mktCaut ? "⚡ BAL·RISK⚠" : "⚡ BALINA TOPLAMA"; grp = "bull"; }
-          else if (nrRes) { act = "⚠ DIRENCTE·BEKLE"; grp = "wait"; }
-          else if (atSup) { act = "⏳ R:R DUSUK"; grp = "wait"; }
-          else { act = "⏳ CEKILME BEKLE"; grp = "wait"; }
-        } else {
-          if (vcpBo) { act = mktCaut ? "🚀 KIR·RISK⚠" : "🚀 KIRILIM ALIM"; grp = "bull"; }
-          else if (bSfp) { act = mktCaut ? "🎯 SFP·RISK⚠" : "🎯 DIP SFP ALIM"; grp = "bull"; }
-          else if (pktBuy) { act = mktCaut ? "⚡ PKT·RISK⚠" : "⚡ POCKET PIVOT"; grp = "bull"; }
-          else if (absrbBuy) { act = mktCaut ? "💎 EMIL·RISK⚠" : "💎 EMILIM ALIM"; grp = "bull"; }
-          else if (whaleBuy) { act = mktCaut ? "⚡ BAL·RISK⚠" : "⚡ BALINA TOPLAMA"; grp = "bull"; }
-        }
-
-        const verd = netPts >= 65 ? `GUCLU BOGA ${absSc}·A+` : (netPts >= 30 ? `BOGA ${absSc}·A` : (netPts <= -65 ? (isLev ? `GUCLU AYI ${absSc}` : `AYI·RISK OFF ${absSc}`) : (netPts <= -30 ? (isLev ? `AYI·SHORT ${absSc}` : `ZAYIF·NAKIT ${absSc}`) : `DENGE ${absSc}·B`)));
-        let boyut = "Nakit %0";
-        if (!cashOff) {
-          if (isLev) {
-            const rl = (stopPct && stopPct > 0.1) ? (1.5 / stopPct) : 1.0;
-            const el = Math.max(0.2, Math.min(cvarMaxLev, rl * (halfSz ? 0.5 : 1)));
-            boyut = `${el.toFixed(1)}x · %1.5R${halfSz ? " [½]" : ""}`;
-          } else {
-            const ew = Math.round(Math.max(5, spotVtPct * (halfSz ? 0.5 : 1)));
-            boyut = `Spot %${ew}${halfSz ? " [½]" : ""}`;
-          }
-        }
-        return { v: verd, a: act, g: grp, r: rrV, s: stopPct, b: boyut, sup: nSup, snm: nSupNm, res: tRes, rnm: tResNm };
-      };
-
-      const sp = evalMode(false), lv = evalMode(true);
-      const flw = instAccum ? "Birk" : (instDist ? "Dagt" : (instAbsrb ? "Emil" : (rvol >= 0.9 ? "Nrm" : "Zyf")));
       return {
-        sc, fg, mtf: `12${abvV12 ? "▲" : "▼"} 3${abvVw ? "▲" : "▼"} 1${abv1o ? "▲" : "▼"}`,
-        vz: Number(vwapZ.toFixed(1)), vs: vwSlp > 0.12 ? "↗" : (vwSlp < -0.12 ? "↘" : "→"),
-        va: vaS, pil, rv: rvol, flw, dd: distDays, dw: distWarnD ? 1 : 0,
-        div: deltaDivBull ? 1 : (deltaDivBear ? -1 : 0),
-        rs: rsAlpha, rsl: hasRs ? "BTC" : "", rsh: rsLeader ? 1 : 0,
-        srt: sortino, cv: cvar95, dr: ddPct,
-        sup: sp.sup, snm: sp.snm || "Destek", res: sp.res, rnm: sp.rnm || "Acik Alan",
-        sp_v: sp.v, sp_a: sp.a, sp_g: sp.g, sp_r: sp.r, sp_s: sp.s, sp_b: sp.b,
-        lv_v: lv.v, lv_a: lv.a, lv_g: lv.g, lv_r: lv.r, lv_s: lv.s, lv_b: lv.b
+        k: kararLbl, sc: instScore, kc: kCat, pot: potFlag, o: onayTx, kn: konumTx,
+        au: nAbv, aa: nBlw, p52: Math.round(pos52w),
+        p52t: is52wHigh ? "52H:Zirve" : (is52wLow ? "52H:Dip" : `52H:%${Math.round(pos52w)}`),
+        b52: bpI, b52_src: "taker",
+        vw: vwapVal, vz: Number(vwapZ.toFixed(1)),
+        vd: vwapSlp > 0.12 ? "↗" : (vwapSlp < -0.12 ? "↘" : "→"),
+        vs: vwapPocCf ? 1 : 0, vl: `${vwTag} VWAP`,
+        rv: Number(rvolEff.toFixed(1)), lv: isLiveOpen ? 1 : 0, vf: volLbl,
+        rs: rsVal, rst: rsTxt,
+        sup: dSupD < 1e9 ? dSupP : null, snm: dSupD < 1e9 ? jsShortNm(dSupNm) : "Yok", supd: dSupD < 1e9 ? Number(dSupD.toFixed(1)) : null,
+        res: dResD < 1e9 ? dResP : null, rnm: dResD < 1e9 ? jsShortNm(dResNm) : "Yok", resd: dResD < 1e9 ? Number(dResD.toFixed(1)) : null
       };
     }
-        // ==================== CANLI BINANCE EMIR DUVARLARI (90sn Korumali) ====================
+
+    // ==================== CANLI BINANCE EMIR DUVARLARI (90sn Korumali) ====================
     function findBiggestWall(levels, refPrice) {
       if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
       const step = refPrice * 0.0025;
@@ -1581,7 +1414,10 @@
       }
     }
 
-    // ==================== VERI CEKME (AKILLI PIL / API AYIRIMI) ====================
+    // === PARCA 4A SONU (PARCA 4B BURADAN DEVAM EDECEK) ===
+        // === PARCA 4B BASLANGICI (PARCA 4A'NIN HEMEN ALTINA YAPISTIR) ===
+
+    // ==================== VERI CEKME (YAHOO JSON + BINANCE CANLI 1G/1H/1A) ====================
     async function fetchYahooJson() {
       try {
         const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
@@ -1595,15 +1431,61 @@
           state.yahooUpdatedFull = data.updated_tr || "";
           return true;
         }
-      } catch (e) {
+      } catch (_) {
         state.yahooLoaded = false;
       }
       return false;
     }
 
+    function parseBinanceKlines(kl) {
+      return kl.map(x => ({
+        t: Number(x[0]),
+        o: parseFloat(x[1]),
+        h: parseFloat(x[2]),
+        l: parseFloat(x[3]),
+        c: parseFloat(x[4]),
+        v: parseFloat(x[5]),
+        ct: Number(x[6]),
+        qv: parseFloat(x[7]) || 0,
+        tbq: parseFloat(x[10]) || 0
+      }));
+    }
+
+    function buildBtcMaps(btcDaily) {
+      const m1G = new Map(), m1H = new Map(), m1A = new Map();
+      btcDaily.forEach(b => m1G.set(b.t, b.c));
+      jsResampleBars(btcDaily, "1H").forEach(b => m1H.set(b.t, b.c));
+      jsResampleBars(btcDaily, "1A").forEach(b => m1A.set(b.t, b.c));
+      return { "1G": m1G, "1H": m1H, "1A": m1A };
+    }
+
+    function applyCryptoKlines(target, kl, btcMaps) {
+      const dailyBars = parseBinanceKlines(kl);
+      if (dailyBars.length < 10) return;
+      const last = dailyBars[dailyBars.length - 1].c;
+      const pctAgo = (days) => {
+        const idx = Math.max(0, dailyBars.length - 1 - days);
+        const old = dailyBars[idx].c;
+        return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
+      };
+      target.c1w  = pctAgo(7);
+      target.c1m  = pctAgo(30);
+      target.c3m  = pctAgo(90);
+      target.c6m  = pctAgo(180);
+      target.c12m = pctAgo(365);
+
+      const nowMs = Date.now();
+      const weeklyBars = jsResampleBars(dailyBars, "1H");
+      const monthlyBars = jsResampleBars(dailyBars, "1A");
+      target.tfs = {
+        "1G": runJsV42Tf(dailyBars, "1G", btcMaps["1G"], target.s, nowMs),
+        "1H": weeklyBars.length >= 6 ? runJsV42Tf(weeklyBars, "1H", btcMaps["1H"], target.s, nowMs) : null,
+        "1A": monthlyBars.length >= 6 ? runJsV42Tf(monthlyBars, "1A", btcMaps["1A"], target.s, nowMs) : null
+      };
+    }
+
     async function fetchBinanceLive(forceKlines = false) {
       try {
-        // 1. Hafif Canli Fiyat & 24s Degisim (Tek istek - 45 sn'de bir)
         const syms = encodeURIComponent(JSON.stringify(CRYPTO_LIST.map(c => c.b)));
         let r24 = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${syms}`);
         if (!r24.ok) r24 = await fetch("https://api.binance.com/api/v3/ticker/24hr");
@@ -1632,35 +1514,34 @@
         updateHeaderStatus();
         render();
 
-        // 2. Agir 500 Gunluk APEX v7.1 Analizi (Acilis, Yenile veya 5 dk'da bir)
         const needKlines = forceKlines || state.klinesLoadedAt === 0 || (Date.now() - state.klinesLoadedAt >= 300000);
         if (needKlines && !state.klinesLoading) {
           state.klinesLoading = true;
           try {
-            const btcMap = new Map();
+            let btcMaps = { "1G": new Map(), "1H": new Map(), "1A": new Map() };
             try {
-              const rb = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500");
+              const rb = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000");
               if (rb.ok) {
                 const bkl = await rb.json();
                 if (Array.isArray(bkl) && bkl.length >= 20) {
-                  bkl.forEach(k => btcMap.set(Number(k[0]), parseFloat(k[4])));
+                  btcMaps = buildBtcMaps(parseBinanceKlines(bkl));
                   const btcAsset = state.cryptoAssets.find(a => a.s === "BTC");
-                  if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMap);
+                  if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMaps);
                 }
               }
             } catch (_) {}
 
             const rest = CRYPTO_LIST.filter(c => c.s !== "BTC");
-            for (let i = 0; i < rest.length; i += 7) {
-              const batch = rest.slice(i, i + 7);
+            for (let i = 0; i < rest.length; i += 6) {
+              const batch = rest.slice(i, i + 6);
               await Promise.all(batch.map(async (c) => {
                 const target = state.cryptoAssets.find(a => a.s === c.s);
                 if (!target) return;
                 try {
-                  const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=500`);
+                  const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=1000`);
                   if (!rk.ok) return;
                   const kl = await rk.json();
-                  if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMap);
+                  if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMaps);
                 } catch (_) {}
               }));
             }
@@ -1672,47 +1553,10 @@
         }
 
         if (state.market === "CRYPTO" || state.market === "FAV") fetchCryptoWalls(false);
-      } catch (e) {}
+      } catch (_) {}
     }
 
-    function applyCryptoKlines(target, kl, btcMap) {
-      const last = parseFloat(kl[kl.length - 1][4]);
-      const calc = (ago) => {
-        const idx = Math.max(0, kl.length - 1 - ago);
-        const old = parseFloat(kl[idx][4]);
-        return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
-      };
-      const calcTakerBuyPct = (days) => {
-        const slice = kl.slice(-Math.min(kl.length, days));
-        let totQ = 0, buyQ = 0, totB = 0, buyB = 0;
-        for (const k of slice) {
-          totB += parseFloat(k[5]) || 0;
-          totQ += parseFloat(k[7]) || 0;
-          buyB += parseFloat(k[9]) || 0;
-          buyQ += parseFloat(k[10]) || 0;
-        }
-        if (totQ > 0) return Math.max(0, Math.min(100, Math.round((buyQ / totQ) * 100)));
-        if (totB > 0) return Math.max(0, Math.min(100, Math.round((buyB / totB) * 100)));
-        return null;
-      };
-      target.c1w  = calc(7);
-      target.c1m  = calc(30);
-      target.c3m  = calc(90);
-      target.c6m  = calc(180);
-      target.c12m = calc(365);
-      target.bs = {
-        c24:  calcTakerBuyPct(1),
-        c1w:  calcTakerBuyPct(7),
-        c1m:  calcTakerBuyPct(30),
-        c3m:  calcTakerBuyPct(90),
-        c6m:  calcTakerBuyPct(180),
-        c12m: calcTakerBuyPct(365)
-      };
-      target.bs_t = "taker";
-      Object.assign(target, calcCryptoApex(kl, btcMap, target.s));
-    }
-
-    // ==================== RENDER & KOKPIT KARTLARI ====================
+    // ==================== BLOOMBERG KURUMSAL KART & RENDER MOTORU ====================
     function updateHeaderStatus() {
       const badge = document.getElementById("statusBadge");
       const txt = document.getElementById("statusText");
@@ -1720,15 +1564,16 @@
       if (state.yahooLoaded) {
         badge.className = "status-pill status-live";
         txt.textContent = `CANLI ${state.yahooUpdatedHM}`;
-        sub.textContent = `APEX PRO v7.1 • ${state.yahooUpdatedFull}`;
+        const crTxt = state.cryptoUpdatedHM ? ` • Kripto ${state.cryptoUpdatedHM}` : "";
+        sub.textContent = `Yahoo ${state.yahooUpdatedFull}${crTxt}`;
       } else if (state.cryptoAssets.length > 0) {
         badge.className = "status-pill status-wait";
-        txt.textContent = "KRIPTO CANLI";
-        sub.textContent = "Hisse/ETF icin GitHub Actions verisi bekleniyor";
+        txt.textContent = `KRİPTO ${state.cryptoUpdatedHM || "CANLI"}`;
+        sub.textContent = "Hisse/ETF için GitHub Actions verisi bekleniyor";
       } else {
         badge.className = "status-pill status-wait";
-        txt.textContent = "BEKLENIYOR";
-        sub.textContent = "APEX PRO v7.1 verileri yukleniyor...";
+        txt.textContent = "BEKLENİYOR";
+        sub.textContent = "Kurumsal Yapı & FRVP PRO v4.2 yükleniyor...";
       }
     }
 
@@ -1772,207 +1617,168 @@
       });
     }
 
+    function normCat(td) {
+      if (!td || !td.kc) return "wait";
+      if (td.kc === "watch") return "pot";
+      return td.kc;
+    }
+
+    function getScore(a) {
+      const td = getTfData(a);
+      if (!td) return -1;
+      if (td.sc !== undefined && td.sc !== null) return Number(td.sc);
+      const tot = (td.au || 0) + (td.aa || 0);
+      return tot > 0 ? Math.round(((td.au || 0) / tot) * 100) : 50;
+    }
+
     function sortAssets(list) {
       const f = state.sortField;
+      const mult = state.sortDir === "desc" ? -1 : 1;
       return [...list].sort((a, b) => {
-        const va = Number(a[f] || 0), vb = Number(b[f] || 0);
-        if (state.sortMode === "desc") return vb - va;
-        if (state.sortMode === "asc") return va - vb;
-        return Math.abs(va) - Math.abs(vb);
+        const va = f === "sc" ? getScore(a) : Number(a[f] || 0);
+        const vb = f === "sc" ? getScore(b) : Number(b[f] || 0);
+        if (va === vb) return getScore(b) - getScore(a);
+        return (va - vb) * mult;
       });
     }
 
-        function classifyApexBucket(a) {
-      if (a.sc === undefined || a.sc === null) return { cat: "mid", why: "" };
-      const md = getModeData(a);
-      const isLev = state.tradeMode === "lev";
-      const act = md.act || "";
-      const hasRisk = /R[Iİ]SK/i.test(act);
-      const isCashOff = md.boyut === "Nakit %0" || /NAK[Iİ]T/i.test(act);
-      const buyRaw = a.bs ? a.bs[state.period] : null;
-      const buyPct = (buyRaw !== null && buyRaw !== undefined && !isNaN(buyRaw)) ? Math.round(Number(buyRaw)) : null;
-      const isShortAct = isLev && (/SHORT/i.test(act) || act.includes("S·RISK") || /TEPK[Iİ] BEKLE/i.test(act));
-
-      // 1. RISK / UZAK DUR (Kaldiracli modda: Short / Risk)
-      if (a.fg === 4 || a.sc <= -30 || isCashOff || isShortAct) {
-        return { cat: "risk", why: "" };
-      }
-
-      // 2. SATIS / DAGITIM (+2σ Kar Al, Dag D:4+, Balina Dag, Saticili F3)
-      const sellReasons = [];
-      if (/KAR AL/i.test(act) || (a.vz !== undefined && a.vz >= 2.0)) {
-        sellReasons.push(a.vz >= 2.0 ? `VWAP +${a.vz}σ Kar Al` : "Kar Al Bolgesi");
-      }
-      if (/DAGITIM|DAĞITIM/i.test(act)) sellReasons.push("Dagitim Riski");
-      if (a.dw || (a.dd !== undefined && a.dd >= 4)) sellReasons.push(`Dag D:${a.dd}`);
-      if (a.div === -1) sellReasons.push("Balina Dag");
-      if (a.fg === 3 && (a.sc < 0 || (buyPct !== null && buyPct < 45))) sellReasons.push("F3 Yorgunluk");
-      if (sellReasons.length > 0) {
-        return { cat: "sell", why: sellReasons.slice(0, 2).join(" · ") };
-      }
-
-      // 3. NET ALIM (Sifir Kirmizi Bayrak + F2 + Boga >=30 + Risksiz Tetik + R:R >=1.8/Acik + ALIM %50+)
-      const isOpenSpace = !a.res && md.stop !== null && md.stop !== undefined && !isCashOff;
-      const rrNum = (md.rr !== null && md.rr !== undefined && !isNaN(md.rr)) ? Number(md.rr) : null;
-      const rrOk = isOpenSpace || (rrNum !== null && rrNum >= 1.8);
-      const buyOk = a.m === "FX" || buyPct === null || buyPct >= 50;
-      const hasTrigger = md.grp === "bull";
-
-      if (a.fg === 2 && a.sc >= 30 && hasTrigger && !hasRisk && rrOk && buyOk) {
-        return { cat: "buy", why: "" };
-      }
-
-      // 4. ADAY / TAKIP (Guclu F2 veya pozitif F1 — eksik sebebi gosterilir)
-      const isCandidate = (a.fg === 2 && a.sc >= 15) || (a.fg === 1 && (a.sc >= 30 || (hasTrigger && !hasRisk)));
-      if (isCandidate) {
-        const miss = [];
-        if (a.fg !== 2) miss.push(`Faz F${a.fg}`);
-        if (a.sc < 30) miss.push(`Skor ${a.sc} < 30`);
-        if (!hasTrigger) miss.push("Alim Tetigi Yok");
-        if (hasRisk) miss.push("Piyasa Riski⚠");
-        if (!rrOk) miss.push(rrNum !== null ? `R:R ${rrNum} < 1.8` : "R:R Belirsiz");
-        if (!buyOk) miss.push(`ALIM %${buyPct} < %50`);
-        return { cat: "wait", why: miss.slice(0, 2).join(" · ") };
-      }
-
-      // 5. ORTA DENGE (Yapisal yatay / kararsiz bolge)
-      return { cat: "mid", why: "" };
+    function kararPillClass(k) {
+      if (!k) return "kp-neu";
+      if (k.includes("Başladı") && k.includes("Al")) return "kp-buy-hi";
+      if (k.includes("Güçlü")) return "kp-buy";
+      if (k.includes("Destek")) return "kp-pot";
+      if (k.includes("Kâr Al") || k.includes("Kar Al")) return "kp-trim";
+      if (k.includes("Satış") || k.includes("Satis")) return "kp-sell";
+      if (k.includes("Nakit")) return "kp-cash";
+      if (k.includes("Temkin") || k.includes("Onay") || k.includes("Direnç") || k.includes("Direnc") || k.includes("Tepki")) return "kp-wait";
+      return "kp-neu";
     }
 
-    function apexStripHtml(a, cls) {
-      if (a.sc === undefined || a.sc === null) return "";
-      const md = getModeData(a);
-      const actCls = md.grp === "bull" ? "act-bull" : (md.grp === "bear" ? "act-bear" : (md.grp === "wait" ? "act-wait" : "act-neu"));
-      const verdCls = a.sc >= 30 ? "v-bull" : (a.sc <= -30 ? "v-bear" : "v-neu");
-
-      const vwStr = `${a.vs || "→"}${a.vz >= 0 ? "+" : ""}${a.vz}σ`;
-      const vwCls = a.vz >= 2 ? "warn" : (a.vz >= 0 ? "pos" : "neg");
-      const rvolPill = a.rv > 0 ? `<span class="t-pill ${a.rv >= 1.5 ? "hot" : ""}">RVOL <b>${a.rv}x</b> ${a.flw || ""}</span>` : "";
-      const distPill = a.dd > 0 ? `<span class="t-pill ${a.dw ? "warn-b" : ""}">Dag <b>D:${a.dd}${a.dw ? "⚠" : ""}</b></span>` : "";
-      const rsPill   = (a.rs !== undefined && a.rs !== null && a.rsl) ? `<span class="t-pill ${a.rsh ? "hot" : ""}">${a.rsl} <b class="${pctClass(a.rs)}">${a.rs >= 0 ? "+" : ""}${a.rs}%${a.rsh ? "★" : ""}</b></span>` : "";
-      const srtPill  = (a.srt !== undefined && a.srt !== null) ? `<span class="t-pill">Srt <b class="${a.srt >= 1.2 ? "pos" : (a.srt < 0 ? "neg" : "neu")}">${a.srt}</b></span>` : "";
-      const pilPill  = a.pil ? `<span class="t-pill">${a.pil}</span>` : "";
-      const divPill  = a.div === 1 ? `<span class="t-pill hot">⚡Balina Top</span>` : (a.div === -1 ? `<span class="t-pill warn-b">⚡Balina Dag</span>` : "");
-
-      const whyHtml = (cls && cls.why)
-        ? (cls.cat === "wait"
-            ? `<div class="why-line why-wait">⏳ Aday • Eksik: ${cls.why}</div>`
-            : (cls.cat === "sell" ? `<div class="why-line why-sell">💰 Satis / Dagitim • ${cls.why}</div>` : ""))
-        : "";
-
-      const supDist = (a.sup && a.p) ? ` ${fmtPctCompact(((a.sup - a.p) / a.p) * 100)}` : "";
-      const resDist = (a.res && a.p) ? ` ${fmtPctCompact(((a.res - a.p) / a.p) * 100)}` : "";
-
-      const levelsHtml = `
-        <div class="levels-row">
-          <div class="lvl-box sup">
-            <div class="lvl-top"><span class="lvl-k">${a.snm || "Destek"}</span><span class="lvl-sub pos">${supDist}</span></div>
-            <div class="lvl-v">${a.sup ? fmtPrice(a.sup, a.cur, a.m) : "Yok"}</div>
-          </div>
-          <div class="lvl-box res">
-            <div class="lvl-top"><span class="lvl-k">${a.rnm || "Hedef"}</span><span class="lvl-sub neg">${resDist}</span></div>
-            <div class="lvl-v">${a.res ? fmtPrice(a.res, a.cur, a.m) : "Acik Alan"}</div>
-          </div>
-        </div>
-      `;
-
-      let wallsHtml = "";
-      if (a.m === "CRYPTO" && a.bidW && a.askW) {
-        wallsHtml = `
-          <div class="levels-row">
-            <div class="lvl-box wall-b">
-              <div class="lvl-top"><span class="lvl-k">🧱 Alis Duvari</span><span class="lvl-sub pos">${fmtUsdShort(a.bidUsd)}</span></div>
-              <div class="lvl-v">${fmtPrice(a.bidW, "$", "CRYPTO")}</div>
-            </div>
-            <div class="lvl-box wall-s">
-              <div class="lvl-top"><span class="lvl-k">🧱 Satis Duvari</span><span class="lvl-sub neg">${fmtUsdShort(a.askUsd)}</span></div>
-              <div class="lvl-v">${fmtPrice(a.askW, "$", "CRYPTO")}</div>
-            </div>
-          </div>
-        `;
-      }
-
-      const rrText = md.boyut === "Nakit %0"
-        ? "Nakit • Islem Yok"
-        : `${md.rr ? md.rr + "R" : "Acik"}${md.stop ? " · Stop %" + md.stop : ""}${a.cv ? " · CVaR " + a.cv + "%" : ""}`;
-
-      return `
-        <div class="card-apex">
-          <div class="apex-head">
-            <span class="act-pill ${actCls}">${md.act}</span>
-            <span class="verd-pill ${verdCls}">${md.verd}</span>
-          </div>
-          ${whyHtml}
-          <div class="tech-pills">
-            <span class="t-pill">3A VWAP <b class="${vwCls}">${vwStr}</b></span>
-            <span class="t-pill">VA <b>${a.va || "-"}</b></span>
-            ${rvolPill}${distPill}${rsPill}${srtPill}${divPill}${pilPill}
-          </div>
-          ${levelsHtml}
-          ${wallsHtml}
-          <div class="rr-bar">
-            <span class="rr-left">R:R <b>${rrText}</b></span>
-            <span class="rr-right ${md.boyut === "Nakit %0" ? "neg" : "pos"}">${md.boyut}</span>
-          </div>
-        </div>
-      `;
+    function onayPillClass(o) {
+      if (!o) return "on-test";
+      if (o.includes("Üst Onay ⚡") || o.includes("Ust Onay ⚡")) return "on-bull-f";
+      if (o.includes("Üst Onay") || o.includes("Ust Onay")) return "on-bull";
+      if (o.includes("Alt Onay ⚡")) return "on-bear-f";
+      if (o.includes("Alt Onay")) return "on-bear";
+      if (o.includes("1/2")) return "on-wait";
+      return "on-test";
     }
 
-    function buySellBarHtml(a) {
-      const pKey = state.period;
-      const buyRaw = a.bs ? a.bs[pKey] : null;
-      if (buyRaw === null || buyRaw === undefined || isNaN(buyRaw)) {
-        if (a.m === "FX") {
+    function buySellBarHtml(td, market) {
+      if (!td || td.b52 === null || td.b52 === undefined || isNaN(td.b52)) {
+        if (market === "FX") {
           return `<div class="bs-wrap"><div class="bs-empty">Merkezi hacim akışı yok (FX)</div></div>`;
         }
         return "";
       }
-      const buy = Math.max(0, Math.min(100, Math.round(Number(buyRaw))));
-      const sell = 100 - buy;
-      const lowCls = buy < 24 ? "bs-low-buy" : (sell < 24 ? "bs-low-sell" : "");
-      const srcTxt = a.bs_t === "taker"
-        ? "Binance Gerçek Taker Emir Akışı"
-        : (a.bs_t === "ltf" && (pKey === "c24" || pKey === "c1w")
-            ? "60dk LTF CLV Hacim Baskısı"
-            : "CLV Hacim Baskısı");
-      const tip = `${PERIOD_LABELS[pKey] || pKey} • ${srcTxt}: Alım %${buy} / Satış %${sell}`;
+      const bp = Math.max(0, Math.min(100, Math.round(Number(td.b52))));
+      const sp = 100 - bp;
+      const lowCls = bp < 24 ? "bs-low-buy" : (sp < 24 ? "bs-low-sell" : "");
+      const hotCls = bp >= 70 ? "hot" : "";
+      const bWarn = bp >= 70 ? "⚠" : "";
+      const sWarn = sp >= 70 ? "⚠" : "";
+      const srcTip = market === "CRYPTO" ? "Binance Gerçek 52H Taker Hacim Dengesi" : "v4.2 Gap Korumalı CLV 52H Alıcı/Satıcı Dengesi";
       return `
-        <div class="bs-wrap" title="${tip}">
+        <div class="bs-wrap" title="${srcTip}">
           <div class="bs-bar ${lowCls}">
             <div class="bs-fill">
-              ${buy > 0 ? `<div class="bs-buy" style="width:${buy}%"></div>` : ""}
-              ${sell > 0 ? `<div class="bs-sell" style="width:${sell}%"></div>` : ""}
+              ${bp > 0 ? `<div class="bs-buy ${hotCls}" style="width:${bp}%"></div>` : ""}
+              ${sp > 0 ? `<div class="bs-sell" style="width:${sp}%"></div>` : ""}
             </div>
             <div class="bs-labels">
-              <span class="bs-lbl-l">ALIM %${buy}</span>
-              <span class="bs-lbl-r">%${sell} SATIŞ</span>
+              <span class="bs-lbl-l">52H ALICI %${bp}${bWarn}</span>
+              <span class="bs-lbl-r">%${sp}${sWarn} SATICI</span>
             </div>
           </div>
+        </div>
+      `;
+    }
+
+    function deskSectionHtml(a, td) {
+      if (!td) return "";
+      const sc = td.sc !== undefined && td.sc !== null ? td.sc : null;
+      const kararTx = sc !== null ? `${td.k} · ${sc}` : td.k;
+      const sevCls = (td.au || 0) > (td.aa || 0) ? "pos" : ((td.aa || 0) > (td.au || 0) ? "neg" : "neu");
+      const sevTx = `${td.au || 0}Ü/${td.aa || 0}A · ${td.p52t || ""}`;
+
+      const vwZ = Number(td.vz || 0);
+      const vwTx = td.vw !== null && td.vw !== undefined
+        ? (Math.abs(vwZ) < 0.3 ? `Merkez ${td.vd || "→"}${td.vs ? "★" : ""}` : `${vwZ > 0 ? "+" : ""}${vwZ.toFixed(1)}σ ${td.vd || "→"}${td.vs ? "★" : ""}`)
+        : "-";
+      const vwCls = vwZ >= 2.0 ? "org" : (vwZ >= 1.0 ? "warn" : (vwZ <= -1.0 ? "pos" : "neu"));
+
+      const vf = td.vf || "";
+      const volTx = vf === "Hacimsiz" ? "Hacimsiz" : `${td.lv ? "~" : ""}${Number(td.rv || 0).toFixed(1)}x ${vf}`;
+      const volCls = (vf.includes("Birikim") || vf.includes("Süpür↑") || vf.includes("Supur↑")) ? "pos"
+        : ((vf.includes("Dağıtım") || vf.includes("Dagitim") || vf.includes("Süpür↓") || vf.includes("Supur↓")) ? "neg"
+        : (vf.includes("Emilim") ? "warn" : "neu"));
+
+      const rsTx = td.rst || "-";
+      const rsCls = rsTx.includes("Lider") ? "pos" : (rsTx.includes("Zayıf") || rsTx.includes("Zayif") ? "neg" : "neu");
+
+      const supD = (td.supd !== undefined && td.supd !== null) ? `-${td.supd}%` : ((td.sup && a.p) ? fmtPctCompact(((td.sup - a.p) / a.p) * 100) : "");
+      const resD = (td.resd !== undefined && td.resd !== null) ? `+${td.resd}%` : ((td.res && a.p) ? fmtPctCompact(((td.res - a.p) / a.p) * 100) : "");
+
+      let wallHtml = "";
+      if (a.m === "CRYPTO" && a.bidW && a.askW) {
+        wallHtml = `
+          <div class="wall-strip">
+            <div class="wall-pill wb"><span>Alış Duvarı ${fmtUsdShort(a.bidUsd)}</span><b>${fmtPrice(a.bidW, "$", "CRYPTO")}</b></div>
+            <div class="wall-pill ws"><span>Satış Duvarı ${fmtUsdShort(a.askUsd)}</span><b>${fmtPrice(a.askW, "$", "CRYPTO")}</b></div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="desk-wrap">
+          <div class="desk-head">
+            <span class="karar-pill ${kararPillClass(td.k)}">${kararTx}</span>
+            <span class="onay-pill ${onayPillClass(td.o)}">${td.o || "Açık · Nötr"}</span>
+          </div>
+          <div class="desk-grid">
+            <div class="d-cell"><span class="d-k">Seviye · 52H</span><span class="d-v ${sevCls}">${sevTx}</span></div>
+            <div class="d-cell"><span class="d-k">Konum</span><span class="d-v">${td.kn || "Açık Alan"}</span></div>
+            <div class="d-cell"><span class="d-k">${td.vl || "VWAP"}</span><span class="d-v ${vwCls}">${vwTx}</span></div>
+            <div class="d-cell"><span class="d-k">Hacim</span><span class="d-v ${volCls}">${volTx}</span></div>
+            <div class="d-cell span2"><span class="d-k">Endeks & Göreli Güç (RS)</span><span class="d-v ${rsCls}">${rsTx}</span></div>
+          </div>
+          <div class="levels-row">
+            <div class="lvl-box sup">
+              <div class="lvl-top"><span class="lvl-k">DESTEK · ${td.snm || "Yok"}</span><span class="lvl-sub pos">${supD}</span></div>
+              <div class="lvl-v">${td.sup ? fmtPrice(td.sup, a.cur, a.m) : "Yok"}</div>
+            </div>
+            <div class="lvl-box res">
+              <div class="lvl-top"><span class="lvl-k">DİRENÇ · ${td.rnm || "Yok"}</span><span class="lvl-sub neg">${resD}</span></div>
+              <div class="lvl-v">${td.res ? fmtPrice(td.res, a.cur, a.m) : "Açık Alan"}</div>
+            </div>
+          </div>
+          ${wallHtml}
         </div>
       `;
     }
 
     function cardHtml(a) {
       const isFav = state.favs.includes(a.s);
-      const val = Number(a[state.period] || 0);
-      const cls = classifyApexBucket(a);
-      const cardAccent = cls.cat === "buy" ? "card-bull" : (cls.cat === "wait" ? "card-wait" : (cls.cat === "sell" ? "card-sell" : (cls.cat === "risk" ? "card-bear" : "")));
-      const fazBadge = a.fg ? `<span class="faz-badge faz-${a.fg}">F${a.fg}</span>` : "";
+      const td = getTfData(a);
+      const cat = normCat(td);
+      const sc = td && td.sc !== undefined && td.sc !== null ? td.sc : null;
+      const scCls = sc === null ? "" : (sc >= 65 ? "sc-hi" : (sc <= 40 ? "sc-lo" : "sc-mid"));
+      const scBadge = sc !== null ? `<span class="sc-badge ${scCls}">${sc}</span>` : "";
+
+      const activePctKey = state.sortField === "sc" ? (TF_TO_PCT_KEY[state.tf] || "c24") : state.sortField;
+      const mainVal = Number(a[activePctKey] || 0);
       const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
 
-      const periods = [
-        ["c24", "1G"], ["c1w", "1H"], ["c1m", "1A"],
-        ["c3m", "3A"], ["c6m", "6A"], ["c12m", "12A"]
-      ];
+      const periods = [["c24", "1G"], ["c1w", "1H"], ["c1m", "1A"], ["c3m", "3A"], ["c6m", "6A"], ["c12m", "12A"]];
       const stripHtml = periods.map(([k, lbl]) => `
-        <div class="p-cell ${state.period === k ? "active-p" : ""}">
+        <div class="p-cell ${activePctKey === k ? "active-p" : ""}">
           <span class="p-lbl">${lbl}</span>
           <span class="p-val ${pctClass(a[k])}">${fmtPctCompact(a[k])}</span>
         </div>
       `).join("");
 
       return `
-        <article class="card ${cardAccent}">
+        <article class="card card-${cat}">
           <div class="card-top">
             <div class="card-left">
               <button class="star-btn ${isFav ? "fav" : ""}" data-fav="${a.s}" aria-label="Favori">${isFav ? "★" : "☆"}</button>
@@ -1980,7 +1786,7 @@
                 <div class="sym-line">
                   <span class="sym">${a.s}</span>
                   <span class="mkt-badge">${a.m}</span>
-                  ${fazBadge}
+                  ${scBadge}
                 </div>
                 <div class="name-line">${a.n} • ${a.sec}</div>
               </div>
@@ -1988,16 +1794,16 @@
             <div class="card-right">
               <div class="price-box">
                 <div class="price">${fmtPrice(a.p, a.cur, a.m)}</div>
-                <div class="chg-main ${pctClass(val)}">${fmtPct(val)}</div>
+                <div class="chg-main ${pctClass(mainVal)}">${fmtPct(mainVal)}</div>
               </div>
               <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
             </div>
           </div>
           <div class="perf-wrap">
             <div class="perf-strip-6">${stripHtml}</div>
-            ${buySellBarHtml(a)}
+            ${buySellBarHtml(td, a.m)}
           </div>
-          ${apexStripHtml(a, cls)}
+          ${deskSectionHtml(a, td)}
         </article>
       `;
     }
@@ -2007,84 +1813,67 @@
       renderTabs();
 
       const q = state.query.trim().toLowerCase();
-      let base = q ? getAllAssets().filter(a =>
-        a.s.toLowerCase().includes(q) ||
-        a.n.toLowerCase().includes(q) ||
-        a.sec.toLowerCase().includes(q)
+      const base = q ? getAllAssets().filter(a =>
+        a.s.toLowerCase().includes(q) || a.n.toLowerCase().includes(q) || a.sec.toLowerCase().includes(q)
       ) : getMarketAssets(state.market);
 
-      const buckets = { buy: [], wait: [], mid: [], sell: [], risk: [] };
+      const buckets = { buy: [], pot: [], wait: [], trim: [], sell: [] };
       base.forEach(a => {
-        const c = classifyApexBucket(a).cat;
-        (buckets[c] || buckets.mid).push(a);
+        const c = normCat(getTfData(a));
+        (buckets[c] || buckets.wait).push(a);
       });
 
       document.getElementById("cntAll").textContent  = base.length;
       document.getElementById("cntBuy").textContent  = buckets.buy.length;
+      document.getElementById("cntPot").textContent  = buckets.pot.length;
       document.getElementById("cntWait").textContent = buckets.wait.length;
-      document.getElementById("cntMid").textContent  = buckets.mid.length;
+      document.getElementById("cntTrim").textContent = buckets.trim.length;
       document.getElementById("cntSell").textContent = buckets.sell.length;
-      document.getElementById("cntRisk").textContent = buckets.risk.length;
 
-      const lblRisk = document.getElementById("lblRisk");
-      if (lblRisk) lblRisk.textContent = state.tradeMode === "lev" ? "🔻 Short / Risk" : "🛑 Risk / Uzak Dur";
-
-      if (state.cat === "buy") {
-        document.getElementById("bandText").innerHTML = `🔥 Net Alim: <strong>F2 · Boga ≥30 · Risksiz Tetik · R:R ≥1.8/Acik · ALIM %50+</strong>`;
-      } else if (state.cat === "wait") {
-        document.getElementById("bandText").innerHTML = `⏳ Aday / Takip: <strong>Guclu F2/F1 • Eksik sart kartin icinde yazili</strong>`;
-      } else if (state.cat === "mid") {
-        document.getElementById("bandText").innerHTML = `⚖️ Orta Denge: <strong>Yapisal Yatay (-29 / +29) • Dagitim/Cokus Yok</strong>`;
-      } else if (state.cat === "sell") {
-        document.getElementById("bandText").innerHTML = `💰 Satis / Dagitim: <strong>+2σ Kar Al · Dag D:4+ · Balina Dag · F3 Yorgunluk</strong>`;
-      } else if (state.cat === "risk") {
-        document.getElementById("bandText").innerHTML = state.tradeMode === "lev"
-          ? `🔻 Short / Risk: <strong>F4 / Ayi ≤-30 / Aktif Short Sinyalleri</strong>`
-          : `🛑 Risk / Uzak Dur: <strong>F4 Dusus Trendi / Ayi ≤-30 • Spot Kesin Nakit</strong>`;
-      } else {
-        document.getElementById("bandText").innerHTML = `APEX PRO v7.1: <strong>5'li Keskin Siniflandirma (${PERIOD_LABELS[state.period]})</strong>`;
-      }
+      const sortLbl = state.sortField === "sc"
+        ? `0-100 Fon Puanı (${state.sortDir === "desc" ? "Yüksek ↓" : "Düşük ↑"})`
+        : `${SORT_LABELS[state.sortField]} Gerçek Değişim (${state.sortDir === "desc" ? "Yükselen ↓" : "Düşen ↑"})`;
+      document.getElementById("deskInfo").innerHTML = `<strong>${state.tf} Kurumsal Masa</strong> • ${sortLbl}`;
 
       const filtered = state.cat === "all" ? base : (buckets[state.cat] || base);
       const sorted = sortAssets(filtered);
-      document.getElementById("visibleCount").textContent = `${sorted.length} varlik`;
+      document.getElementById("visibleCount").textContent = `${sorted.length} varlık`;
 
       const area = document.getElementById("contentArea");
       if (!state.yahooLoaded && state.market !== "CRYPTO" && !q && base.length === 0) {
         area.innerHTML = `
           <div class="notice-box">
-            <h3>APEX PRO Verisi Bekleniyor</h3>
-            <div>GitHub Actions calistiginda <strong>ABD, Fon/ETF, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada APEX PRO v7.1 sinyalleriyle gorunecek.</div>
-            <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canliya Git</button>
+            <h3>Kurumsal v4.2 Verisi Bekleniyor</h3>
+            <div>GitHub Actions çalıştığında <strong>ABD, Fon/ETF, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada görünecek.</div>
+            <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canlıya Git</button>
           </div>`;
         document.getElementById("goCryptoBtn").onclick = () => { state.market = "CRYPTO"; fetchCryptoWalls(false); render(); };
         return;
       }
 
       if (sorted.length === 0) {
-        const emptyMsg = state.cat === "buy"
-          ? "Su an tum sert sartlari (F2, risksiz tetik, R:R ≥1.8, ALIM %50+, sifir dagitim) gecen net alim yok — nakdi koruma zamani."
-          : "Bu filtreye uyan varlik su an yok. Farkli bir sekme veya piyasa secebilirsin.";
-        area.innerHTML = `<div class="notice-box"><h3>Sonuc Bulunamadi</h3><div>${emptyMsg}</div></div>`;
+        area.innerHTML = `<div class="notice-box"><h3>Sonuç Bulunamadı</h3><div>Seçili <strong>${state.tf}</strong> zaman diliminde bu filtreye uyan varlık şu an yok.</div></div>`;
         return;
       }
 
       if (state.view === "group") {
-        const g1 = sortAssets(base.filter(a => classify(a[state.period], a.m, state.period) === "gain"));
-        const g2 = [...base.filter(a => classify(a[state.period], a.m, state.period) === "mid")].sort((a, b) => Math.abs(a[state.period] || 0) - Math.abs(b[state.period] || 0));
-        const g3 = [...base.filter(a => classify(a[state.period], a.m, state.period) === "loss")].sort((a, b) => (a[state.period] || 0) - (b[state.period] || 0));
+        const pctKey = state.sortField === "sc" ? (TF_TO_PCT_KEY[state.tf] || "c24") : state.sortField;
+        const gBull = [...buckets.buy, ...buckets.pot].sort((a, b) => getScore(b) - getScore(a));
+        const gLead = [...base].filter(a => Number(a[pctKey] || 0) > 0).sort((a, b) => Number(b[pctKey] || 0) - Number(a[pctKey] || 0));
+        const gBear = [...buckets.trim, ...buckets.sell].sort((a, b) => getScore(a) - getScore(b));
+
         area.innerHTML = `
           <section class="group-section">
-            <div class="group-head gh-gain"><span>🚀 En Cok Kazananlar</span><span>${g1.length}</span></div>
-            <div class="list">${g1.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
+            <div class="group-head gh-bull"><span>🔥 ${state.tf} Net Alım & Yükseliş Potansiyeli</span><span>${gBull.length}</span></div>
+            <div class="list">${gBull.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Bu zaman diliminde aktif alım / destek adayı yok.</div>'}</div>
           </section>
           <section class="group-section">
-            <div class="group-head gh-mid"><span>⚖️ Orta Dengeli (Yatay / Stabil)</span><span>${g2.length}</span></div>
-            <div class="list">${g2.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
+            <div class="group-head gh-lead"><span>📊 En Çok Kazananlar (${SORT_LABELS[pctKey]} Gerçek Değişim)</span><span>${gLead.length}</span></div>
+            <div class="list">${gLead.slice(0, 12).map(cardHtml).join("") || '<div class="notice-box">Pozitif değişim gösteren varlık yok.</div>'}</div>
           </section>
           <section class="group-section">
-            <div class="group-head gh-loss"><span>🔻 En Cok Dusenler</span><span>${g3.length}</span></div>
-            <div class="list">${g3.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Yok</div>'}</div>
+            <div class="group-head gh-bear"><span>🛑 ${state.tf} Kâr Al, Satış & Düşüş Potansiyeli</span><span>${gBear.length}</span></div>
+            <div class="list">${gBear.slice(0, 15).map(cardHtml).join("") || '<div class="notice-box">Satış veya dağıtım bölgesinde varlık yok.</div>'}</div>
           </section>`;
       } else {
         area.innerHTML = `<div class="list">${sorted.map(cardHtml).join("")}</div>`;
@@ -2102,32 +1891,11 @@
     }
 
     // ==================== OLAY DINLEYICILERI ====================
-    function syncModeButtons() {
-      document.querySelectorAll("#modeBar .mode-btn").forEach(btn => {
-        btn.classList.remove("active-spot", "active-lev");
-        if (btn.dataset.mode === state.tradeMode) {
-          btn.classList.add(state.tradeMode === "spot" ? "active-spot" : "active-lev");
-        }
-      });
-    }
-    syncModeButtons();
-
-    document.querySelectorAll("#modeBar .mode-btn").forEach(btn => {
+    document.querySelectorAll("#tfBar .tf-btn").forEach(btn => {
       btn.onclick = () => {
-        state.tradeMode = btn.dataset.mode;
-        localStorage.setItem("gp_tmode", state.tradeMode);
-        syncModeButtons();
-        render();
-      };
-    });
-
-    document.querySelectorAll("#periodBar .seg-btn").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll("#periodBar .seg-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("#tfBar .tf-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        state.period = btn.dataset.p;
-        state.sortField = btn.dataset.p;
-        updateSortButtons();
+        state.tf = btn.dataset.tf;
         render();
       };
     });
@@ -2146,12 +1914,10 @@
         document.querySelectorAll("#catBar .filter-pill").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         state.cat = btn.dataset.c;
-        if (state.cat === "buy" || state.cat === "wait") {
-          state.sortField = "sc"; state.sortMode = "desc"; updateSortButtons();
-        } else if (state.cat === "risk") {
-          state.sortField = "sc"; state.sortMode = "asc"; updateSortButtons();
-        } else if (state.cat === "mid") {
-          state.sortField = "sc"; state.sortMode = "mid"; updateSortButtons();
+        if (state.cat === "buy" || state.cat === "pot") {
+          state.sortField = "sc"; state.sortDir = "desc"; updateSortButtons();
+        } else if (state.cat === "sell" || state.cat === "trim") {
+          state.sortField = "sc"; state.sortDir = "asc"; updateSortButtons();
         }
         if (state.view === "group" && state.cat !== "all") {
           state.view = "list";
@@ -2162,20 +1928,15 @@
     });
 
     function updateSortButtons() {
-      const arrow = state.sortMode === "desc" ? "↓" : (state.sortMode === "asc" ? "↑" : "⚖️");
-      const modeNames = state.sortField === "sc"
-        ? { desc: "En Guclu Boga (A+)", asc: "En Sert Ayi", mid: "Dengeli (0)" }
-        : { desc: "Yukselen", asc: "Dusen", mid: "En Dengeli" };
-      document.getElementById("sortModeLbl").textContent = modeNames[state.sortMode];
-      const labels = { c24: "1G", c1w: "1H", c1m: "1A", c3m: "3A", c6m: "6A", c12m: "12A", sc: "APEX" };
+      const arrow = state.sortDir === "desc" ? "↓" : "↑";
       document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
         const s = btn.dataset.s;
         if (s === state.sortField) {
           btn.classList.add("active");
-          btn.textContent = `${labels[s]} ${arrow}`;
+          btn.textContent = `${SORT_LABELS[s]} ${arrow}`;
         } else {
           btn.classList.remove("active");
-          btn.textContent = labels[s];
+          btn.textContent = SORT_LABELS[s];
         }
       });
     }
@@ -2184,10 +1945,10 @@
       btn.onclick = () => {
         const s = btn.dataset.s;
         if (state.sortField === s) {
-          state.sortMode = state.sortMode === "desc" ? "asc" : (state.sortMode === "asc" ? "mid" : "desc");
+          state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
         } else {
           state.sortField = s;
-          state.sortMode = "desc";
+          state.sortDir = "desc";
         }
         updateSortButtons();
         render();
@@ -2220,7 +1981,7 @@
 
     document.getElementById("refreshBtn").onclick = refreshAll;
 
-    // Baslangic & Akilli Yenileme (Canli fiyat 45sn · Agir APEX & Yahoo 5dk)
+    // Baslangic & Canli Akis (Binance Fiyat 45sn · Yahoo & Agir v4.2 5dk)
     refreshAll();
     setInterval(() => fetchBinanceLive(false), 45000);
     setInterval(async () => {
@@ -2231,4 +1992,3 @@
   </script>
 </body>
 </html>
-    
