@@ -29,12 +29,16 @@ jobs:
       - name: data.json kaydet
         run: |
           if [ -f data.json ]; then
+            cp data.json /tmp/data.json
+            rm -f data.json
+            git reset --hard HEAD
+            git pull --rebase
+            mv /tmp/data.json data.json
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add data.json
             if ! git diff --staged --quiet; then
               git commit -m "v4.2 canli kurumsal piyasa verisi guncellendi"
-              git pull --rebase --autostash
               git push
             fi
           fi
