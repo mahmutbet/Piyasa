@@ -239,8 +239,7 @@
     .filter-pill.f-wait.active  { border-color: var(--amber); color: var(--amber-hi); background: var(--amber-soft); }
     .filter-pill.f-trim.active  { border-color: var(--orange); color: #fdba74; background: var(--orange-soft); }
     .filter-pill.f-sell.active  { border-color: var(--red); color: var(--red-hi); background: var(--red-soft); }
-
-    /* Sade Tek Satir Siralama & Durum Bari */
+        /* Sade Tek Satir Siralama & Durum Bari */
     .sort-bar {
       background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 10px; padding: 7px 9px; margin-bottom: 9px;
@@ -513,7 +512,7 @@
       <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
       </svg>
-      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, şirket, fon veya coin ara (NVDA, THYAO, BTC...)" autocomplete="off" />
+      <input id="searchInput" class="search-input" type="text" placeholder="Sembol, şirket, ETF veya coin ara (NVDA, THYAO, GLD, BTC...)" autocomplete="off" />
       <button id="clearSearch" class="search-clear" aria-label="Temizle">✕</button>
     </div>
 
@@ -646,15 +645,12 @@
         } else { fb(); }
       }, true);
     })();
-
-    // ==================== SABITLER & TERMINAL DURUMU ====================
+        // ==================== SABITLER & TERMINAL DURUMU ====================
     const MARKETS = [
       { id: "FAV", label: "★ Favori" },
       { id: "US", label: "🇺🇸 ABD" },
-      { id: "ETF", label: "📊 Fon / ETF" },
+      { id: "ETF", label: "📊 ETF / Emtia" },
       { id: "BIST", label: "🇹🇷 BIST 100" },
-      { id: "FX", label: "💱 Parite" },
-      { id: "CMD", label: "🪙 Emtia" },
       { id: "EU", label: "🇪🇺 Avrupa" },
       { id: "ASIA", label: "🌏 Asya" },
       { id: "CRYPTO", label: "₿ Kripto" }
@@ -709,7 +705,7 @@
       sortField: "sc",
       sortDir: "desc",
       query: "",
-      favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["SPY","VOO","NVDA","THYAO","ASELS","XAU/USD","BTC"]'),
+      favs: JSON.parse(localStorage.getItem("gp_favs_v2") || '["SPY","VOO","NVDA","THYAO","ASELS","GLD","SLV","BTC"]'),
       yahooAssets: [],
       cryptoAssets: [],
       compass: null,
@@ -727,12 +723,13 @@
       if (p === null || p === undefined || isNaN(p)) return "-";
       const num = Number(p);
       let digits = 2;
-      if (market === "FX") digits = num < 10 ? 4 : 3;
-      else if (market === "CRYPTO") {
+      if (market === "CRYPTO") {
         if (num < 0.0001) digits = 8;
         else if (num < 0.01) digits = 6;
         else if (num < 1) digits = 4;
         else digits = 2;
+      } else if (num < 1) {
+        digits = 3;
       }
       const formatted = num.toLocaleString("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
       return cur ? `${cur}${formatted}` : formatted;
@@ -983,7 +980,7 @@
 
       const close = last.c, open_ = last.o, high = last.h, low = last.l;
 
-      // ATR14 (Wilder) + Gercek 20B/12B Hacim & CLV Serisi (Sifir Pace RVOL)
+      // ATR14 (Wilder) + Gercek 20B/12B Hacim & CLV Serisi
       const atrArr = new Float64Array(n);
       const clvArr = new Float64Array(n);
       const volSmaArr = new Float64Array(n);
@@ -1019,7 +1016,11 @@
       const atrExtPct = close > 0 ? ((2.0 * atr14) / close) * 100.0 : tfMaxExtPct;
       const maxEntryDist = Math.min(atrExtPct, tfMaxExtPct);
 
-      const hasVol = volSmaArr[n - 1] > 0;
+      const vTailLen = Math.min(rvolLen, n);
+      let nzVol = 0;
+      for (let i = n - vTailLen; i < n; i++) if (bars[i].v > 0) nzVol++;
+      const minVReq = Math.min(8, Math.max(3, Math.floor(vTailLen * 0.5)));
+      const hasVol = volSmaArr[n - 1] > 0 && nzVol >= minVReq;
       const clv = clvArr[n - 1];
 
       // Tamamlanmis Mum Kayitlari & Fitil Oranlari
@@ -1058,7 +1059,7 @@
       const liveRedBrake = isLiveOpen && ((liveChgPct <= -liveBrakeThr) || (close < open_ && clv <= 0.30 && close < confC));
       const liveGrnBrake = isLiveOpen && ((liveChgPct >= liveBrakeThr) || (close > open_ && clv >= 0.70 && close > confC));
 
-      // Son 5 Tamamlanmis Mum Hafizasi (Taze 1-2 Bar Kirilim & ⚡)
+      // Son 5 Tamamlanmis Mum Hafizasi (Taze 1-2 Bar Kirilim & ⚡ — TV v5.0 hasVol Kilidiyle Birebir)
       const cfHist = [];
       for (let back = 0; back < Math.min(5, confI + 1); back++) {
         const k = confI - back;
@@ -1073,50 +1074,50 @@
         if (!use2c) return cc > lvl;
         const twoOk = cc2 !== null && cc > lvl && cc2 > lvl;
         const buf = Math.min(lvl * 0.005, (catr > 0 ? catr : lvl * 0.01) * 0.25);
-        const volOk = hasVol ? (crv >= 1.5 && cclv >= 0.65) : (cclv >= 0.70 && cc >= lvl + buf * 1.5);
+        const volOk = hasVol && crv >= 1.5 && cclv >= 0.65;
         return twoOk || (cc >= lvl + buf && cc >= co && volOk);
       };
       const flipBrkDn = (lvl, cc, cc2, co, cclv, crv, catr) => {
         if (!use2c) return cc < lvl;
         const twoOk = cc2 !== null && cc < lvl && cc2 < lvl;
         const buf = Math.min(lvl * 0.005, (catr > 0 ? catr : lvl * 0.01) * 0.25);
-        const volOk = hasVol ? (crv >= 1.5 && cclv <= 0.35) : (cclv <= 0.30 && cc <= lvl - buf * 1.5);
+        const volOk = hasVol && crv >= 1.5 && cclv <= 0.35;
         return twoOk || (cc <= lvl - buf && cc <= co && volOk);
       };
       const isBullFast = (lvl) => {
-        if (!use2c || lvl === null) return false;
+        if (!use2c || !hasVol || lvl === null) return false;
         const buf = Math.min(lvl * 0.005, (confAtr > 0 ? confAtr : lvl * 0.01) * 0.25);
-        const volOk = hasVol ? (confRvol >= 1.5 && confClv >= 0.65) : (confClv >= 0.70 && confC >= lvl + buf * 1.5);
+        const volOk = confRvol >= 1.5 && confClv >= 0.65;
         return confC >= lvl + buf && confC >= confO && close > lvl && volOk;
       };
       const isBearFast = (lvl) => {
-        if (!use2c || lvl === null) return false;
+        if (!use2c || !hasVol || lvl === null) return false;
         const buf = Math.min(lvl * 0.005, (confAtr > 0 ? confAtr : lvl * 0.01) * 0.25);
-        const volOk = hasVol ? (confRvol >= 1.5 && confClv <= 0.35) : (confClv <= 0.30 && confC <= lvl - buf * 1.5);
+        const volOk = confRvol >= 1.5 && confClv <= 0.35;
         return confC <= lvl - buf && confC <= confO && close < lvl && volOk;
       };
       const isBullConf = (lvl) => lvl !== null && (use2c ? ((confC2 !== null && confC > lvl && confC2 > lvl && close > lvl) || isBullFast(lvl)) : (confC > lvl && close > lvl));
       const isBearConf = (lvl) => lvl !== null && (use2c ? ((confC2 !== null && confC < lvl && confC2 < lvl && close < lvl) || isBearFast(lvl)) : (confC < lvl && close < lvl));
 
       const isFreshFastBull = (lvl) => {
-        if (!use2c || !cfHist.length || lvl === null || close <= lvl) return false;
+        if (!use2c || !hasVol || !cfHist.length || lvl === null || close <= lvl) return false;
         for (let i = 0; i < Math.min(2, cfHist.length); i++) {
           const it = cfHist[i];
           if (it.ck <= lvl) return false;
           const bufK = Math.min(lvl * 0.005, (it.atrk > 0 ? it.atrk : lvl * 0.01) * 0.25);
-          const vokK = hasVol ? (it.rvk >= 1.5 && it.clvk >= 0.65) : (it.clvk >= 0.70 && it.ck >= lvl + bufK * 1.5);
+          const vokK = it.rvk >= 1.5 && it.clvk >= 0.65;
           const fromB = (it.pck !== null && it.pck <= lvl) || it.ok <= lvl || it.lk <= lvl * 1.003;
           if (fromB && it.ck >= lvl + bufK && it.ck >= it.ok && vokK) return true;
         }
         return false;
       };
       const isFreshFastBear = (lvl) => {
-        if (!use2c || !cfHist.length || lvl === null || close >= lvl) return false;
+        if (!use2c || !hasVol || !cfHist.length || lvl === null || close >= lvl) return false;
         for (let i = 0; i < Math.min(2, cfHist.length); i++) {
           const it = cfHist[i];
           if (it.ck >= lvl) return false;
           const bufK = Math.min(lvl * 0.005, (it.atrk > 0 ? it.atrk : lvl * 0.01) * 0.25);
-          const vokK = hasVol ? (it.rvk >= 1.5 && it.clvk <= 0.35) : (it.clvk <= 0.30 && it.ck <= lvl - bufK * 1.5);
+          const vokK = it.rvk >= 1.5 && it.clvk <= 0.35;
           const fromA = (it.pck !== null && it.pck >= lvl) || it.ok >= lvl || it.hk >= lvl * 0.997;
           if (fromA && it.ck <= lvl - bufK && it.ck <= it.ok && vokK) return true;
         }
@@ -1204,21 +1205,36 @@
         if (pvw.means.length > 0) prevVwap12Val = pvw.means[pvw.means.length - 1];
       }
 
-      // 52H Konum + Gercek Binance Taker Alici/Satici Dengesi
+      // 52H Konum + Gercek Binance Taker Alici/Satici Dengesi (Eksikse Gap Korumali CLV Yedegi)
       const w52 = Math.min(lb52h, n);
-      let hi52w = -Infinity, lo52w = Infinity, totQ52 = 0, buyQ52 = 0;
+      let hi52w = -Infinity, lo52w = Infinity, totQ52 = 0, buyQ52 = 0, upClv52 = 0, dnClv52 = 0;
       for (let i = n - w52; i < n; i++) {
-        if (bars[i].h > hi52w) hi52w = bars[i].h;
-        if (bars[i].l < lo52w) lo52w = bars[i].l;
-        totQ52 += bars[i].qv;
-        buyQ52 += bars[i].tbq;
+        const b = bars[i];
+        if (b.h > hi52w) hi52w = b.h;
+        if (b.l < lo52w) lo52w = b.l;
+        totQ52 += b.qv;
+        buyQ52 += b.tbq;
+        if (b.v > 0) {
+          const refC = i > 0 ? bars[i - 1].c : b.o;
+          const trHi = Math.max(b.h, refC);
+          const trLo = Math.min(b.l, refC);
+          const clvGap = trHi > trLo ? Math.max(0, Math.min(1, (b.c - trLo) / (trHi - trLo))) : clvArr[i];
+          upClv52 += b.v * clvGap;
+          dnClv52 += b.v * (1 - clvGap);
+        }
       }
       const pos52w = hi52w > lo52w ? Math.max(0, Math.min(100, ((close - lo52w) / (hi52w - lo52w)) * 100)) : 50;
       const dd52w = hi52w > 0 ? ((close - hi52w) / hi52w) * 100 : 0;
       const up52w = lo52w > 0 ? ((close - lo52w) / lo52w) * 100 : 999;
       const is52wHigh = pos52w >= 97.0 || dd52w >= -0.5;
       const is52wLow = !is52wHigh && (pos52w <= 3.0 || up52w <= 2.0);
-      const bpI = (hasVol && totQ52 > 0) ? Math.round(Math.max(0, Math.min(100, (buyQ52 / totQ52) * 100))) : null;
+      let bpI = null, b52Src = "taker";
+      if (hasVol && totQ52 > 0 && buyQ52 > 0) {
+        bpI = Math.round(Math.max(0, Math.min(100, (buyQ52 / totQ52) * 100)));
+      } else if (hasVol && (upClv52 + dnClv52) > 0) {
+        bpI = Math.round(Math.max(0, Math.min(100, (upClv52 / (upClv52 + dnClv52)) * 100)));
+        b52Src = "clv";
+      }
 
       // BTC Goreli Guc (RS)
       const symBarChg = n >= 2 && bars[n - 2].c > 0 ? ((close - bars[n - 2].c) / bars[n - 2].c) * 100 : null;
@@ -1309,8 +1325,8 @@
       if (vwapVal !== null) coreLvls.push({ p: vwapVal, nm: `${vwTag} VWAP`, w: 3.0 });
       if (prevVwap12Val !== null) coreLvls.push({ p: prevVwap12Val, nm: "ÖNC.12A VWAP", w: 3.0 });
             // ---- v5.0 KURUMSAL MASA TARAMA & LIKIDITE SUPURME (STOP AVI) MOTORU ----
-      const baseBullSweep = confLoWick >= 0.35 && confClv >= 0.65 && (!hasVol || confRvol >= 1.2);
-      const baseBearSweep = confHiWick >= 0.35 && confClv <= 0.35 && (!hasVol || confRvol >= 1.2);
+      const baseBullSweep = hasVol && confLoWick >= 0.35 && confClv >= 0.65 && confRvol >= 1.2;
+      const baseBearSweep = hasVol && confHiWick >= 0.35 && confClv <= 0.35 && confRvol >= 1.2;
 
       let nAbv = 0, nBlw = 0, wAbv = 0, wBlw = 0;
       let nrResD = 1e10, nrResNm = "Yok", nrResP = null;
@@ -1669,11 +1685,11 @@
         sw: validBullSweep ? 1 : (validBearSweep ? -1 : 0),
         o: onayTx, kn: konumTx, au: nAbv, aa: nBlw, p52: Math.round(pos52w),
         p52t: is52wHigh ? "52H:Zirve" : (is52wLow ? "52H:Dip" : `52H:%${Math.round(pos52w)}`),
-        b52: bpI, b52_src: "taker",
+        b52: bpI, b52_src: b52Src,
         vw: vwapVal, vz: Number(vwapZ.toFixed(1)), vzt: vwZtag,
         vd: vwapSlp > 0.12 ? "↗" : (vwapSlp < -0.12 ? "↘" : "→"),
         vs: vwapPocCf ? 1 : 0, vl: `${vwTag} VWAP`,
-        rv: Number(confRvol.toFixed(1)), lv: isLiveOpen ? 1 : 0, vf: volLbl,
+        rv: hasVol ? Number(confRvol.toFixed(1)) : 0.0, lv: isLiveOpen ? 1 : 0, vf: volLbl,
         rs: rsVal, rst: rsTxt,
         sup: dSupD < 1e9 ? dSupP : null, snm: dSupD < 1e9 ? jsShortNm(dSupNm) : "Yok", supd: dSupD < 1e9 ? Number(dSupD.toFixed(1)) : null,
         res: dResD < 1e9 ? dResP : null, rnm: dResD < 1e9 ? jsShortNm(dResNm) : "Yok", resd: dResD < 1e9 ? Number(dResD.toFixed(1)) : null,
@@ -2012,9 +2028,6 @@
 
     function buySellBarHtml(td, market) {
       if (!td || td.b52 === null || td.b52 === undefined || isNaN(td.b52)) {
-        if (market === "FX") {
-          return `<div class="bs-wrap"><div class="bs-empty">Merkezi hacim akışı yok (FX)</div></div>`;
-        }
         return "";
       }
       const bp = Math.max(0, Math.min(100, Math.round(Number(td.b52))));
@@ -2023,7 +2036,9 @@
       const hotCls = bp >= 70 ? "hot" : "";
       const bWarn = bp >= 70 ? "⚠" : "";
       const sWarn = sp >= 70 ? "⚠" : "";
-      const srcTip = market === "CRYPTO" ? "Binance Gerçek 52H Taker Hacim Dengesi" : "v5.0 Gap Korumalı CLV 52H Alıcı/Satıcı Dengesi";
+      const srcTip = (market === "CRYPTO" && td.b52_src === "taker")
+        ? "Binance Gerçek 52H Taker Hacim Dengesi"
+        : "v5.0 Gap Korumalı CLV 52H Alıcı/Satıcı Dengesi";
       return `
         <div class="bs-wrap" title="${srcTip}">
           <div class="bs-bar ${lowCls}">
@@ -2065,7 +2080,6 @@
       const kararTx = sc !== null ? `${td.k} · ${sc}` : td.k;
       const sevCls = (td.au || 0) > (td.aa || 0) ? "pos" : ((td.aa || 0) > (td.au || 0) ? "neg" : "neu");
 
-      // iPhone 12 kirpilma cozumlu 52H gostergesi ("52H:" tekrari olmadan)
       const p52Clean = td.p52t
         ? String(td.p52t).replace(/^52H:/, "")
         : (td.p52 !== undefined && td.p52 !== null ? `%${td.p52}` : "");
@@ -2081,15 +2095,18 @@
         : "-";
       const vwCls = vwZ >= 2.0 ? "neg" : (vwZ >= 1.0 ? "warn" : (vwZ <= -2.0 ? "pos" : (vwZ < -0.3 ? "teal" : "neu")));
 
-      // Tamamlanmis Mum Kesin Hacim (Eski ~ tahmini kaldirildi)
+      // Tamamlanmis Mum Kesin Hacim
       const vf = td.vf || "";
       const volTx = vf === "Hacimsiz" ? "Hacimsiz" : `${Number(td.rv || 0).toFixed(1)}x ${vf}`;
       const volCls = (vf.includes("Birikim") || vf.includes("Süpür↑") || vf.includes("Supur↑")) ? "pos"
         : ((vf.includes("Dağıtım") || vf.includes("Dagitim") || vf.includes("Süpür↓") || vf.includes("Supur↓")) ? "neg"
         : (vf.includes("Emilim") ? "warn" : "neu"));
 
+      // Endeks RS + Emtia ETF (DXY 20B / 12A) Renk Esitlemesi (TV v5.0 Birebir)
       const rsTx = td.rst || "-";
-      const rsCls = rsTx.includes("Lider") ? "pos" : (rsTx.includes("Zayıf") || rsTx.includes("Zayif") ? "neg" : "neu");
+      const rsCls = rsTx.includes("Lider") ? "pos"
+        : ((rsTx.includes("Zayıf") || rsTx.includes("Zayif")) ? "neg"
+        : (rsTx.startsWith("DXY") && td.rs !== null && td.rs !== undefined ? (Number(td.rs) >= 0 ? "pos" : "neg") : "neu"));
 
       const supD = (td.supd !== undefined && td.supd !== null) ? `-${td.supd}%` : ((td.sup && a.p) ? fmtPctCompact(((td.sup - a.p) / a.p) * 100) : "");
       const resD = (td.resd !== undefined && td.resd !== null) ? `+${td.resd}%` : ((td.res && a.p) ? fmtPctCompact(((td.res - a.p) / a.p) * 100) : "");
@@ -2245,7 +2262,7 @@
         area.innerHTML = `
           <div class="notice-box">
             <h3>Kurumsal v5.0 Verisi Bekleniyor</h3>
-            <div>GitHub Actions çalıştığında <strong>ABD, Fon/ETF, BIST 100, Parite, Emtia, Avrupa ve Asya</strong> verileri burada görünecek.</div>
+            <div>GitHub Actions çalıştığında <strong>ABD, ETF / Emtia, BIST 100, Avrupa ve Asya</strong> verileri burada görünecek.</div>
             <button class="notice-btn" id="goCryptoBtn">₿ Kripto Canlıya Git</button>
           </div>`;
         document.getElementById("goCryptoBtn").onclick = () => { state.market = "CRYPTO"; fetchCryptoWalls(false); render(); };
