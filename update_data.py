@@ -435,7 +435,7 @@ def calc_pct(series: pd.Series, days: int) -> float:
     if math.isnan(prev_val) or prev_val == 0:
         return 0.0
     return round(((last_val - prev_val) / prev_val) * 100.0, 2)
- def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 5) -> pd.DataFrame | None:
+def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 5) -> pd.DataFrame | None:
     """Yahoo Finance OHLCV temizleyici: tekrarli tarih ve bozuk mumlari ayiklar."""
     if df is None or df.empty:
         return None
