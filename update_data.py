@@ -522,12 +522,40 @@ def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 
 
 
 def resample_weekly(df_d: pd.DataFrame) -> pd.DataFrame | None:
-    """Gunluk mumlardan gercek haftalik (W-FRI) OHLCV uretir."""
+    """Gunluk mumlardan TradingView ile birebir (haftanin ilk islem gunu tarihli) haftalik OHLCV uretir."""
     if df_d is None or len(df_d) < 10:
         return None
-    agg = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
-    w = df_d.resample("W-FRI").agg(agg).dropna(subset=["Close"])
+    tmp = df_d.copy()
+    tmp["_wk"] = tmp.index - pd.to_timedelta(tmp.index.weekday, unit="D")
+    tmp["_dt"] = tmp.index
+    w = tmp.groupby("_wk", sort=True).agg(
+        _dt=("_dt", "first"),
+        Open=("Open", "first"),
+        High=("High", "max"),
+        Low=("Low", "min"),
+        Close=("Close", "last"),
+        Volume=("Volume", "sum"),
+    )
+    w = w.set_index("_dt").dropna(subset=["Close"])
+    w.index.name = None
     return w if len(w) >= 6 else None
+
+
+def build_monthly_clean(df_d: pd.DataFrame | None, df_m_sub: pd.DataFrame | None) -> pd.DataFrame | None:
+    """Son 3 yilin aylik mumlarini temiz 1G verisinden uretir, 10Y VWAP icin eski 1A gecmisiyle birlestirir."""
+    if df_d is None or len(df_d) < 10:
+        return df_m_sub
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    m_d = df_d[cols].resample("MS").agg(
+        {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
+    ).dropna(subset=["Close"])
+    if df_m_sub is not None and len(m_d) > 2:
+        m_d = m_d.iloc[1:]
+        cut_dt = m_d.index[0]
+        old_m = df_m_sub[df_m_sub.index < cut_dt][cols]
+        merged = pd.concat([old_m, m_d]).sort_index()
+        return merged if len(merged) >= 6 else df_m_sub
+    return m_d if len(m_d) >= 6 else df_m_sub
 
 
 def is_last_bar_live(last_dt: pd.Timestamp, mode: str, market: str, now_utc: datetime) -> bool:
@@ -1901,7 +1929,8 @@ def main():
             decimals = 4 if (market == "FX" and last_price < 10) else (3 if market == "FX" else 2)
 
             sub_w = resample_weekly(sub_d)
-            sub_m = extract_sub_df(df_m, ysym, single, min_rows=6) if df_m is not None else None
+            sub_m_raw = extract_sub_df(df_m, ysym, single, min_rows=6) if df_m is not None else None
+            sub_m = build_monthly_clean(sub_d, sub_m_raw)
 
             b_ser_d, b_lbl, eff_dxy, dxy_corr = resolve_benchmark(ysym, disp_sym, market, currency, bm_d)
             b_ser_w, _, _, _ = resolve_benchmark(ysym, disp_sym, market, currency, bm_w)
