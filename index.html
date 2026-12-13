@@ -1777,15 +1777,16 @@
       }));
     }
 
-    function buildBtcMaps(btcDaily) {
+        function buildBtcMaps(btcDaily, btcMonthly) {
       const m1G = new Map(), m1H = new Map(), m1A = new Map();
       btcDaily.forEach(b => m1G.set(b.t, b.c));
       jsResampleBars(btcDaily, "1H").forEach(b => m1H.set(b.t, b.c));
-      jsResampleBars(btcDaily, "1A").forEach(b => m1A.set(b.t, b.c));
+      const src1A = (Array.isArray(btcMonthly) && btcMonthly.length >= 6) ? btcMonthly : jsResampleBars(btcDaily, "1A");
+      src1A.forEach(b => m1A.set(b.t, b.c));
       return { "1G": m1G, "1H": m1H, "1A": m1A };
     }
 
-    function applyCryptoKlines(target, kl, btcMaps) {
+    function applyCryptoKlines(target, kl, btcMaps, kl1m) {
       const dailyBars = parseBinanceKlines(kl);
       if (dailyBars.length < 10) return;
       const last = dailyBars[dailyBars.length - 1].c;
@@ -1802,7 +1803,7 @@
 
       const nowMs = Date.now();
       const weeklyBars = jsResampleBars(dailyBars, "1H");
-      const monthlyBars = jsResampleBars(dailyBars, "1A");
+      const monthlyBars = (Array.isArray(kl1m) && kl1m.length >= 6) ? parseBinanceKlines(kl1m) : jsResampleBars(dailyBars, "1A");
       target.tfs = {
         "1G": runJsV50Tf(dailyBars, "1G", btcMaps["1G"], target.s, nowMs),
         "1H": weeklyBars.length >= 6 ? runJsV50Tf(weeklyBars, "1H", btcMaps["1H"], target.s, nowMs) : null,
@@ -1847,28 +1848,37 @@
           try {
             let btcMaps = { "1G": new Map(), "1H": new Map(), "1A": new Map() };
             try {
-              const rb = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000");
+              const [rb, rbm] = await Promise.all([
+                fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000"),
+                fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=120").catch(() => null)
+              ]);
               if (rb.ok) {
                 const bkl = await rb.json();
+                const bkl1m = (rbm && rbm.ok) ? await rbm.json() : null;
                 if (Array.isArray(bkl) && bkl.length >= 20) {
-                  btcMaps = buildBtcMaps(parseBinanceKlines(bkl));
+                  const btcMonBars = (Array.isArray(bkl1m) && bkl1m.length >= 6) ? parseBinanceKlines(bkl1m) : null;
+                  btcMaps = buildBtcMaps(parseBinanceKlines(bkl), btcMonBars);
                   const btcAsset = state.cryptoAssets.find(a => a.s === "BTC");
-                  if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMaps);
+                  if (btcAsset) applyCryptoKlines(btcAsset, bkl, btcMaps, bkl1m);
                 }
               }
             } catch (_) {}
 
             const rest = CRYPTO_LIST.filter(c => c.s !== "BTC");
-            for (let i = 0; i < rest.length; i += 6) {
-              const batch = rest.slice(i, i + 6);
+            for (let i = 0; i < rest.length; i += 5) {
+              const batch = rest.slice(i, i + 5);
               await Promise.all(batch.map(async (c) => {
                 const target = state.cryptoAssets.find(a => a.s === c.s);
                 if (!target) return;
                 try {
-                  const rk = await fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=1000`);
+                  const [rk, rkm] = await Promise.all([
+                    fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1d&limit=1000`),
+                    fetch(`https://api.binance.com/api/v3/klines?symbol=${c.b}&interval=1M&limit=120`).catch(() => null)
+                  ]);
                   if (!rk.ok) return;
                   const kl = await rk.json();
-                  if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMaps);
+                  const kl1m = (rkm && rkm.ok) ? await rkm.json() : null;
+                  if (Array.isArray(kl) && kl.length >= 20) applyCryptoKlines(target, kl, btcMaps, kl1m);
                 } catch (_) {}
               }));
             }
