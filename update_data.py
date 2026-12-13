@@ -1693,7 +1693,7 @@ def run_v50_tf(
     if eff_idx_dxy:
         dxy_lbl = "12A" if is_monthly else "20B"
         rs_val = round(sym_rs_chg, 1) if sym_rs_chg is not None else None
-        rs_txt = f"{bench_lbl} {dxy_lbl}: {'+' if rs_val > 0 else ''}{rs_val}%" if rs_val is not None else f"{bench_lbl}: -"
+        rs_txt = f"{bench_lbl} " + (f"{idx_bar_chg:+.1f}%" if idx_bar_chg is not None else "-") + f" · {dxy_lbl} " + (f"{rs_val:+.1f}%" if rs_val is not None else "-")
     else:
         rs_val = round(eff_rs_diff, 1) if eff_rs_diff is not None else None
         if rs_val is None:
