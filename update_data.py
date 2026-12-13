@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 GlobalPiyasa - Kurumsal Yapi & FRVP PRO [v5.0] Veri & Karar Motoru
-Sifir tahmin, %100 gercek OHLCV + Hacim verisi (Yahoo Finance, auto_adjust=False):
+Sifir tahmin, %100 gercek borsa OHLCV + Hacim verisi (Yahoo Finance, auto_adjust=False):
 - TradingView v5.0 Anayasasiyla %100 Birebir 1G / 1H / 1A Cekirdegi
 - Tamamlanmis Mum Kilidi (Hafta Sonu / Ay Ortasi %0 Sapma) + Canli Kirmizi/Yesil Fren
 - 5 VWAP Bolgesi (Dip / Isk / Mrk / Prm / Zrv) + ATR14 Destekli Akilli Mesafe Kilidi
-- Taze 1-2 Bar Kirilim & ⚡ + Seviye Isimli Likidite Supurme (Stop Avi) + VWAP Bantlari
+- Hacim Kilitli Taze 1-2 Bar Kirilim & ⚡ + Seviye Isimli Likidite Supurme (Stop Avi)
 - 200 Satir CLV FRVP (Guncel + ONC.12A / ONC.3A) + Welford VWAP (12A / 10Y) + ONC.12A VWAP
 - Global Endeksler (SPY / XU100 / SX5E / AAXJ / NI225 / DXY) + 4 Sutunlu 0-100 Fon Puani
 - Yonlu Yapisal R:R (↑/↓) + Coklu Zaman Dilimi (MTF 1A·1H·1G) + Piyasa Genisligi (Breadth)
@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-# Piyasa Pusulasi Gostergeleri (Makro Nabiz)
+# Piyasa Pusulasi Gostergeleri (Makro Nabiz - Sadece Ust Bar)
 COMPASS_SYMBOLS = [
     ("SPY", "S&P 500", "ABD Genis Piyasa"),
     ("QQQ", "NASDAQ 100", "ABD Teknoloji"),
@@ -33,15 +33,14 @@ COMPASS_SYMBOLS = [
 BENCHMARK_MAP = {
     "US": ("SPY", "SPY"),
     "ETF": ("SPY", "SPY"),
-    "CMD": ("DX-Y.NYB", "DXY"),
     "BIST": ("XU100.IS", "XU100"),
     "EU": ("^STOXX50E", "SX5E"),
     "ASIA": ("AAXJ", "AAXJ"),
     "JPN": ("^N225", "NI225"),
-    "FX": ("DX-Y.NYB", "DXY"),
+    "DXY": ("DX-Y.NYB", "DXY"),
 }
 
-# Emtia ETF'leri (TV v5.0 is_cmd_etf ile birebir -> DXY ters korelasyonlu)
+# Kurumsal Emtia ETF'leri (TV v5.0 is_cmd_etf ile birebir -> DXY ters korelasyonlu)
 CMD_ETF_SYMS = {"GLD", "SLV", "IAU", "USO", "UNG", "PPLT", "CPER", "DBC", "GSG", "SGOL", "SIVR"}
 
 # Piyasa bazli gunluk kapanis UTC saatleri (Tamamlanmis mum / Acik mum ayirimi)
@@ -51,8 +50,6 @@ MARKET_HOURS_UTC = {
     "EU": (7, 17),
     "US": (13, 21),
     "ETF": (13, 21),
-    "CMD": (0, 22),
-    "FX": (0, 22),
 }
 
 # (Yahoo Sembol, Ekranda Gorunen Sembol, Ad, Sektor, Piyasa, Para Birimi, TradingView Sembol)
@@ -158,8 +155,7 @@ ASSETS = [
     ("SPCX", "SPCX", "Space Exploration Tech.", "Uzay / Havacilik", "US", "$", "NASDAQ:SPCX"),
     ("IONQ", "IONQ", "IonQ Inc.", "Kuantum Tek.", "US", "$", "NYSE:IONQ"),
     ("NGS", "NGS", "Natural Gas Services", "Enerji", "US", "$", "NYSE:NGS"),
-
-    # ==================== FON / ETF (ABD & AVRUPA - 25 FON) ====================
+        # ==================== FON / ETF & EMTIA ETF (30 KURUMSAL FON) ====================
     ("SPY", "SPY", "SPDR S&P 500 ETF", "ABD Endeks", "ETF", "$", "AMEX:SPY"),
     ("VOO", "VOO", "Vanguard S&P 500 ETF", "ABD Endeks", "ETF", "$", "AMEX:VOO"),
     ("QQQM", "QQQM", "Invesco NASDAQ 100 ETF", "ABD Teknoloji", "ETF", "$", "NASDAQ:QQQM"),
@@ -167,6 +163,12 @@ ASSETS = [
     ("SCHD", "SCHD", "Schwab US Dividend ETF", "ABD Temettu", "ETF", "$", "AMEX:SCHD"),
     ("SPMO", "SPMO", "Invesco S&P 500 Momentum", "ABD Momentum", "ETF", "$", "AMEX:SPMO"),
     ("GLD", "GLD", "SPDR Gold Shares", "Altin ETF", "ETF", "$", "AMEX:GLD"),
+    ("SLV", "SLV", "iShares Silver Trust", "Gumus ETF", "ETF", "$", "AMEX:SLV"),
+    ("USO", "USO", "United States Oil Fund", "Petrol ETF", "ETF", "$", "AMEX:USO"),
+    ("CPER", "CPER", "US Copper Index Fund", "Bakir ETF", "ETF", "$", "AMEX:CPER"),
+    ("UNG", "UNG", "United States Natural Gas", "Dogalgaz ETF", "ETF", "$", "AMEX:UNG"),
+    ("PPLT", "PPLT", "abrdn Physical Platinum", "Platin ETF", "ETF", "$", "AMEX:PPLT"),
+    ("DBC", "DBC", "Invesco DB Commodity", "Genis Emtia ETF", "ETF", "$", "AMEX:DBC"),
     ("QQQ", "QQQ", "Invesco QQQ Trust", "ABD Teknoloji", "ETF", "$", "NASDAQ:QQQ"),
     ("SMH", "SMH", "VanEck Semiconductor ETF", "Yari Iletken", "ETF", "$", "NASDAQ:SMH"),
     ("SOXX", "SOXX", "iShares Semiconductor", "Yari Iletken", "ETF", "$", "NASDAQ:SOXX"),
@@ -176,7 +178,6 @@ ASSETS = [
     ("XLF", "XLF", "Financial Select SPDR", "ABD Finans", "ETF", "$", "AMEX:XLF"),
     ("XLE", "XLE", "Energy Select SPDR", "ABD Enerji", "ETF", "$", "AMEX:XLE"),
     ("XLV", "XLV", "Health Care Select SPDR", "ABD Saglik", "ETF", "$", "AMEX:XLV"),
-    ("SLV", "SLV", "iShares Silver Trust", "Gumus ETF", "ETF", "$", "AMEX:SLV"),
     ("VGK", "VGK", "Vanguard FTSE Europe ETF", "Avrupa Endeks", "ETF", "$", "AMEX:VGK"),
     ("EZU", "EZU", "iShares MSCI Eurozone", "Euro Bolgesi", "ETF", "$", "AMEX:EZU"),
     ("FEZ", "FEZ", "SPDR EURO STOXX 50", "Avrupa Devleri", "ETF", "$", "AMEX:FEZ"),
@@ -282,46 +283,7 @@ ASSETS = [
     ("QUAGR.IS", "QUAGR", "QUA Granite", "Insaat Malz.", "BIST", "₺", "BIST:QUAGR"),
     ("SELEC.IS", "SELEC", "Selcuk Ecza", "Saglik", "BIST", "₺", "BIST:SELEC"),
     ("TRGYO.IS", "TRGYO", "Torunlar GYO", "GYO", "BIST", "₺", "BIST:TRGYO"),
-        # ==================== PARITE (FOREX - 20 PARITE) ====================
-    ("EURUSD=X", "EUR/USD", "Euro / ABD Dolari", "Major Parite", "FX", "", "FX:EURUSD"),
-    ("GBPUSD=X", "GBP/USD", "Sterlin / ABD Dolari", "Major Parite", "FX", "", "FX:GBPUSD"),
-    ("USDJPY=X", "USD/JPY", "ABD Dolari / Yen", "Major Parite", "FX", "", "FX:USDJPY"),
-    ("USDCHF=X", "USD/CHF", "ABD Dolari / Frank", "Major Parite", "FX", "", "FX:USDCHF"),
-    ("AUDUSD=X", "AUD/USD", "Avustralya D. / USD", "Major Parite", "FX", "", "FX:AUDUSD"),
-    ("USDCAD=X", "USD/CAD", "ABD Dolari / Kanada D.", "Major Parite", "FX", "", "FX:USDCAD"),
-    ("NZDUSD=X", "NZD/USD", "Yeni Zelanda D. / USD", "Major Parite", "FX", "", "FX:NZDUSD"),
-    ("USDTRY=X", "USD/TRY", "ABD Dolari / Turk Lirasi", "TRY Parite", "FX", "₺", "FX:USDTRY"),
-    ("EURTRY=X", "EUR/TRY", "Euro / Turk Lirasi", "TRY Parite", "FX", "₺", "FX:EURTRY"),
-    ("GBPTRY=X", "GBP/TRY", "Sterlin / Turk Lirasi", "TRY Parite", "FX", "₺", "FX:GBPTRY"),
-    ("CHFTRY=X", "CHF/TRY", "Isvicre Frangi / TL", "TRY Parite", "FX", "₺", "FX:CHFTRY"),
-    ("EURGBP=X", "EUR/GBP", "Euro / Sterlin", "Capraz Parite", "FX", "", "FX:EURGBP"),
-    ("EURJPY=X", "EUR/JPY", "Euro / Japon Yeni", "Capraz Parite", "FX", "", "FX:EURJPY"),
-    ("GBPJPY=X", "GBP/JPY", "Sterlin / Japon Yeni", "Capraz Parite", "FX", "", "FX:GBPJPY"),
-    ("EURCHF=X", "EUR/CHF", "Euro / Isvicre Frangi", "Capraz Parite", "FX", "", "FX:EURCHF"),
-    ("AUDJPY=X", "AUD/JPY", "Avustralya D. / Yen", "Capraz Parite", "FX", "", "FX:AUDJPY"),
-    ("CADJPY=X", "CAD/JPY", "Kanada D. / Yen", "Capraz Parite", "FX", "", "FX:CADJPY"),
-    ("EURAUD=X", "EUR/AUD", "Euro / Avustralya D.", "Capraz Parite", "FX", "", "FX:EURAUD"),
-    ("USDCNY=X", "USD/CNY", "ABD Dolari / Cin Yuani", "Asya Parite", "FX", "", "FX:USDCNH"),
-    ("DX-Y.NYB", "DXY", "ABD Dolar Endeksi", "Endeks", "FX", "", "TVC:DXY"),
-
-    # ==================== EMTIA (COMMODITIES - 15 EMTIA) ====================
-    ("GC=F", "XAU/USD", "Ons Altin (Vadeli)", "Degerli Metal", "CMD", "$", "OANDA:XAUUSD"),
-    ("SI=F", "XAG/USD", "Ons Gumus (Vadeli)", "Degerli Metal", "CMD", "$", "OANDA:XAGUSD"),
-    ("PL=F", "PLATIN", "Ons Platin", "Degerli Metal", "CMD", "$", "TVC:PLATINUM"),
-    ("PA=F", "PALADYUM", "Ons Paladyum", "Degerli Metal", "CMD", "$", "TVC:PALLADIUM"),
-    ("HG=F", "BAKIR", "Bakir (Copper)", "Sanayi Metali", "CMD", "$", "COMEX:HG1!"),
-    ("CL=F", "WTI", "WTI Ham Petrol", "Enerji", "CMD", "$", "TVC:USOIL"),
-    ("BZ=F", "BRENT", "Brent Petrol", "Enerji", "CMD", "$", "TVC:UKOIL"),
-    ("NG=F", "DOGALGAZ", "Dogalgaz (Natural Gas)", "Enerji", "CMD", "$", "NYMEX:NG1!"),
-    ("ZW=F", "BUGDAY", "Bugday (Wheat)", "Tarim", "CMD", "$", "CBOT:ZW1!"),
-    ("ZC=F", "MISIR", "Misir (Corn)", "Tarim", "CMD", "$", "CBOT:ZC1!"),
-    ("ZS=F", "SOYA", "Soya Fasulyesi", "Tarim", "CMD", "$", "CBOT:ZS1!"),
-    ("KC=F", "KAHVE", "Kahve (Coffee)", "Tarim", "CMD", "$", "ICEUS:KC1!"),
-    ("SB=F", "SEKER", "Seker (Sugar)", "Tarim", "CMD", "$", "ICEUS:SB1!"),
-    ("CC=F", "KAKAO", "Kakao (Cocoa)", "Tarim", "CMD", "$", "ICEUS:CC1!"),
-    ("CT=F", "PAMUK", "Pamuk (Cotton)", "Tarim", "CMD", "$", "ICEUS:CT1!"),
-
-    # ==================== AVRUPA (EUROPE - 50 DEV HISSE) ====================
+        # ==================== AVRUPA (EUROPE - 50 DEV HISSE) ====================
     ("ASML.AS", "ASML", "ASML Holding", "Yari Iletken", "EU", "€", "EURONEXT:ASML"),
     ("SAP.DE", "SAP", "SAP SE", "Yazilim", "EU", "€", "XETR:SAP"),
     ("MC.PA", "MC", "LVMH Moet Hennessy", "Luks Tuketim", "EU", "€", "EURONEXT:MC"),
@@ -440,16 +402,7 @@ def sanitize_json(obj):
 
 def resolve_benchmark(ysym: str, disp_sym: str, market: str, currency: str, benchmarks: dict):
     """TradingView v5.0 Endeks & Korelasyon Haritasiyla %100 Birebir."""
-    if market == "FX":
-        if ysym == "DX-Y.NYB":
-            return None, "DXY", True, 0
-        if ysym.endswith("USD=X"):
-            return benchmarks.get("DX-Y.NYB"), "DXY", True, -1
-        if ysym.startswith("USD"):
-            return benchmarks.get("DX-Y.NYB"), "DXY", True, 1
-        return benchmarks.get("DX-Y.NYB"), "DXY", True, 0
-
-    if market == "CMD" or disp_sym.upper() in CMD_ETF_SYMS:
+    if disp_sym.upper() in CMD_ETF_SYMS:
         return benchmarks.get("DX-Y.NYB"), "DXY", True, -1
 
     if market == "ASIA":
@@ -459,12 +412,10 @@ def resolve_benchmark(ysym: str, disp_sym: str, market: str, currency: str, benc
             bm_sym, bm_lbl = BENCHMARK_MAP["ASIA"]
         return benchmarks.get(bm_sym), bm_lbl, False, 1
 
-    if market == "ETF" and currency == "€" and "^STOXX50E" in benchmarks:
+    if market == "ETF" and (currency == "€" or ysym.endswith(".DE")) and "^STOXX50E" in benchmarks:
         return benchmarks["^STOXX50E"], "SX5E", False, 1
 
     bm_sym, bm_lbl = BENCHMARK_MAP.get(market, ("SPY", "SPY"))
-    if ysym == bm_sym:
-        return None, bm_lbl, False, 1
     return benchmarks.get(bm_sym), bm_lbl, False, 1
 
 
@@ -484,9 +435,8 @@ def calc_pct(series: pd.Series, days: int) -> float:
     if math.isnan(prev_val) or prev_val == 0:
         return 0.0
     return round(((last_val - prev_val) / prev_val) * 100.0, 2)
-
-
-def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 5) -> pd.DataFrame | None:
+ def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 5) -> pd.DataFrame | None:
+    """Yahoo Finance OHLCV temizleyici: tekrarli tarih ve bozuk mumlari ayiklar."""
     if df is None or df.empty:
         return None
     try:
@@ -507,15 +457,21 @@ def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 
         sub = sub.dropna(subset=["Close"]).sort_index()
         if getattr(sub.index, "tz", None) is not None:
             sub.index = sub.index.tz_localize(None)
+        sub = sub[~sub.index.duplicated(keep="last")]
+        sub = sub[sub["Close"] > 0]
         for col in ("Open", "High", "Low"):
             if col not in sub.columns:
                 sub[col] = sub["Close"]
             else:
                 sub[col] = sub[col].fillna(sub["Close"])
+        sub.loc[sub["Open"] <= 0, "Open"] = sub.loc[sub["Open"] <= 0, "Close"]
+        sub.loc[sub["Low"] <= 0, "Low"] = sub.loc[sub["Low"] <= 0, "Close"]
+        sub["High"] = np.maximum(sub["High"], np.maximum(sub["Open"], sub["Close"]))
+        sub["Low"] = np.minimum(sub["Low"], np.minimum(sub["Open"], sub["Close"]))
         if "Volume" not in sub.columns:
             sub["Volume"] = 0.0
         else:
-            sub["Volume"] = sub["Volume"].fillna(0.0)
+            sub["Volume"] = sub["Volume"].fillna(0.0).clip(lower=0.0)
         return sub if len(sub) >= min_rows else None
     except Exception:
         return None
@@ -558,15 +514,26 @@ def build_monthly_clean(df_d: pd.DataFrame | None, df_m_sub: pd.DataFrame | None
     return m_d if len(m_d) >= 6 else df_m_sub
 
 
-def is_last_bar_live(last_dt: pd.Timestamp, mode: str, market: str, now_utc: datetime) -> bool:
+def is_last_bar_live(
+    last_dt: pd.Timestamp,
+    mode: str,
+    market: str,
+    now_utc: datetime,
+    ysym: str = "",
+    currency: str = "",
+) -> bool:
     """Son mumun henuz kapanmamis acik mum olup olmadigini kesin belirler (Sifir Repaint)."""
-    _, close_h = MARKET_HOURS_UTC.get(market, (13, 21))
-    is_24h = market in ("FX", "CMD")
+    if market == "ETF" and (currency == "€" or ysym.endswith(".DE")):
+        close_h = 17
+    elif market == "ASIA" and ysym.endswith(".NS"):
+        close_h = 10
+    else:
+        _, close_h = MARKET_HOURS_UTC.get(market, (13, 21))
 
     if mode == "1G":
         if last_dt.date() < now_utc.date():
             return False
-        if now_utc.weekday() >= 5 and not is_24h:
+        if now_utc.weekday() >= 5:
             return False
         cur_h = now_utc.hour + now_utc.minute / 60.0
         return cur_h < close_h
@@ -592,7 +559,7 @@ def is_last_bar_live(last_dt: pd.Timestamp, mode: str, market: str, now_utc: dat
         days_in_m = (next_m - datetime(now_utc.year, now_utc.month, 1, tzinfo=timezone.utc)).days
         if now_utc.day >= days_in_m and now_utc.hour >= close_h:
             return False
-        if (days_in_m - now_utc.day) <= 2 and now_utc.weekday() >= 5 and not is_24h:
+        if (days_in_m - now_utc.day) <= 2 and now_utc.weekday() >= 5:
             return False
         return True
 
@@ -751,6 +718,8 @@ def run_v50_tf(
     eff_idx_dxy: bool,
     dxy_corr: int,
     now_utc: datetime,
+    ysym: str = "",
+    currency: str = "",
 ) -> dict | None:
     """Kurumsal Yapi & FRVP PRO [v5.0] — TradingView v5.0 ile %100 Birebir 1G / 1H / 1A Motoru."""
     if sub is None or len(sub) < 6:
@@ -781,7 +750,7 @@ def run_v50_tf(
         lb_52h, rvol_len, rs_len, vw_tag = 12, 12, 12, "10Y"
 
     # Tamamlanmis Mum Kilidi (Hafta sonu / ay ortasi %0 sapma)
-    is_live_open = is_last_bar_live(dates[-1], mode, market, now_utc)
+    is_live_open = is_last_bar_live(dates[-1], mode, market, now_utc, ysym, currency)
     conf_i = (n - 2) if (is_live_open and n >= 3) else (n - 1)
     conf_i2 = (conf_i - 1) if conf_i >= 1 else None
 
@@ -802,7 +771,7 @@ def run_v50_tf(
     atr_ext_pct = ((2.0 * atr14) / close) * 100.0 if close > 0 else tf_max_ext_pct
     max_entry_dist = min(atr_ext_pct, tf_max_ext_pct)
 
-    # Gercek 20B/12B Hacim & CLV Serisi (Sifir Pace RVOL Tahmini)
+    # Gercek 20B/12B Hacim & CLV Serisi
     vol_s = pd.Series(v)
     vol_sma_raw = vol_s.rolling(rvol_len, min_periods=rvol_len).mean()
     vol_sma_prev = vol_sma_raw.shift(1)
@@ -822,7 +791,7 @@ def run_v50_tf(
 
     v_tail = v[-min(rvol_len, n):]
     min_v_req = min(8, max(3, int(len(v_tail) * 0.5)))
-    has_vol = (market != "FX") and (vol_sma_arr[-1] > 0) and (int(np.count_nonzero(v_tail)) >= min_v_req)
+    has_vol = (vol_sma_arr[-1] > 0) and (int(np.count_nonzero(v_tail)) >= min_v_req)
 
     raw_rvol_arr = np.where(vol_sma_arr > 0, v / np.maximum(vol_sma_arr, 1e-12), 1.0)
     bar_rng_arr = h - l
@@ -845,8 +814,8 @@ def run_v50_tf(
     conf_rng = max(confirm_h - confirm_l, 1e-9)
     confirm_lo_wick = (min(confirm_o, confirm_c) - confirm_l) / conf_rng
     confirm_hi_wick = (confirm_h - max(confirm_o, confirm_c)) / conf_rng
-    confirm_lo5_prev = float(np.min(l[max(0, conf_i - 5):conf_i])) if conf_i >= 5 else None
-    confirm_hi5_prev = float(np.max(h[max(0, conf_i - 5):conf_i])) if conf_i >= 5 else None
+    confirm_lo5_prev = float(np.min(l[conf_i - 5 : conf_i])) if conf_i >= 5 else None
+    confirm_hi5_prev = float(np.max(h[conf_i - 5 : conf_i])) if conf_i >= 5 else None
 
     conf_high_vol = has_vol and confirm_rvol >= 1.5
     conf_is_green = confirm_c > confirm_o and confirm_clv >= 0.55
@@ -885,7 +854,7 @@ def run_v50_tf(
             return cc > lvl
         two_ok = (cc2 is not None) and (cc > lvl) and (cc2 > lvl)
         buf = min(lvl * 0.005, (catr if catr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = (crv >= 1.5 and cclv >= 0.65) if has_vol else (cclv >= 0.70 and cc >= lvl + buf * 1.5)
+        vol_ok = has_vol and (crv >= 1.5 and cclv >= 0.65)
         return two_ok or ((cc >= lvl + buf) and (cc >= co) and vol_ok)
 
     def flip_brk_dn(lvl, cc, cc2, co, cclv, crv, catr):
@@ -893,21 +862,21 @@ def run_v50_tf(
             return cc < lvl
         two_ok = (cc2 is not None) and (cc < lvl) and (cc2 < lvl)
         buf = min(lvl * 0.005, (catr if catr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = (crv >= 1.5 and cclv <= 0.35) if has_vol else (cclv <= 0.30 and cc <= lvl - buf * 1.5)
+        vol_ok = has_vol and (crv >= 1.5 and cclv <= 0.35)
         return two_ok or ((cc <= lvl - buf) and (cc <= co) and vol_ok)
 
     def is_bull_fast(lvl):
-        if not use_2candle or lvl is None:
+        if not use_2candle or not has_vol or lvl is None:
             return False
         buf = min(lvl * 0.005, (confirm_atr if confirm_atr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = (confirm_rvol >= 1.5 and confirm_clv >= 0.65) if has_vol else (confirm_clv >= 0.70 and confirm_c >= lvl + buf * 1.5)
+        vol_ok = confirm_rvol >= 1.5 and confirm_clv >= 0.65
         return confirm_c >= lvl + buf and confirm_c >= confirm_o and close > lvl and vol_ok
 
     def is_bear_fast(lvl):
-        if not use_2candle or lvl is None:
+        if not use_2candle or not has_vol or lvl is None:
             return False
         buf = min(lvl * 0.005, (confirm_atr if confirm_atr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = (confirm_rvol >= 1.5 and confirm_clv <= 0.35) if has_vol else (confirm_clv <= 0.30 and confirm_c <= lvl - buf * 1.5)
+        vol_ok = confirm_rvol >= 1.5 and confirm_clv <= 0.35
         return confirm_c <= lvl - buf and confirm_c <= confirm_o and close < lvl and vol_ok
 
     def is_bull_conf(lvl):
@@ -925,26 +894,26 @@ def run_v50_tf(
         return confirm_c < lvl and close < lvl
 
     def is_fresh_fast_bull(lvl):
-        if not use_2candle or not cf_hist or lvl is None or close <= lvl:
+        if not use_2candle or not has_vol or not cf_hist or lvl is None or close <= lvl:
             return False
         for ck, pck, ok, hk, lk, clvk, rvk, atrk in cf_hist[:2]:
             if ck <= lvl:
                 return False
             buf_k = min(lvl * 0.005, (atrk if atrk > 0 else lvl * 0.01) * 0.25)
-            vok_k = (rvk >= 1.5 and clvk >= 0.65) if has_vol else (clvk >= 0.70 and ck >= lvl + buf_k * 1.5)
+            vok_k = rvk >= 1.5 and clvk >= 0.65
             from_b = (pck is not None and pck <= lvl) or (ok <= lvl) or (lk <= lvl * 1.003)
             if from_b and ck >= lvl + buf_k and ck >= ok and vok_k:
                 return True
         return False
 
     def is_fresh_fast_bear(lvl):
-        if not use_2candle or not cf_hist or lvl is None or close >= lvl:
+        if not use_2candle or not has_vol or not cf_hist or lvl is None or close >= lvl:
             return False
         for ck, pck, ok, hk, lk, clvk, rvk, atrk in cf_hist[:2]:
             if ck >= lvl:
                 return False
             buf_k = min(lvl * 0.005, (atrk if atrk > 0 else lvl * 0.01) * 0.25)
-            vok_k = (rvk >= 1.5 and clvk <= 0.35) if has_vol else (clvk <= 0.30 and ck <= lvl - buf_k * 1.5)
+            vok_k = rvk >= 1.5 and clvk <= 0.35
             from_a = (pck is not None and pck >= lvl) or (ok >= lvl) or (hk >= lvl * 0.997)
             if from_a and ck <= lvl - buf_k and ck <= ok and vok_k:
                 return True
@@ -1218,10 +1187,9 @@ def run_v50_tf(
         core_lvls.append({"p": vwap_val, "nm": f"{vw_tag} VWAP", "w": 3.0})
     if prev_vwap12_val is not None:
         core_lvls.append({"p": prev_vwap12_val, "nm": "ÖNC.12A VWAP", "w": 3.0})
-
-    # ---- v5.0 KURUMSAL MASA TARAMA & LİKİDİTE SÜPÜRME (STOP AVI) MOTORU ----
-    base_bull_sweep = confirm_lo_wick >= 0.35 and confirm_clv >= 0.65 and (not has_vol or confirm_rvol >= 1.2)
-    base_bear_sweep = confirm_hi_wick >= 0.35 and confirm_clv <= 0.35 and (not has_vol or confirm_rvol >= 1.2)
+         # ---- v5.0 KURUMSAL MASA TARAMA & LİKİDİTE SÜPÜRME (STOP AVI) MOTORU ----
+    base_bull_sweep = has_vol and confirm_lo_wick >= 0.35 and confirm_clv >= 0.65 and confirm_rvol >= 1.2
+    base_bear_sweep = has_vol and confirm_hi_wick >= 0.35 and confirm_clv <= 0.35 and confirm_rvol >= 1.2
 
     n_abv, n_blw = 0, 0
     w_abv, w_blw = 0.0, 0.0
@@ -1439,7 +1407,8 @@ def run_v50_tf(
         konum_tx = "Kır↑ " + tbl_short_nm(fresh_bull_nm)
     elif fresh_bear_brk and fresh_bear_nm:
         konum_tx = "Kır↓ " + tbl_short_nm(fresh_bear_nm)
-        # ---- v5.0 ONAY, 5 VWAP BOLGESI, 4 SUTUNLU PUAN & SIMETRIK KARAR MOTORU ----
+
+    # ---- v5.0 ONAY, 5 VWAP BOLGESI, 4 SUTUNLU PUAN & SIMETRIK KARAR MOTORU ----
     onay_tx = "Açık · Nötr"
     if in_test:
         onay_tx = "Testte"
@@ -1896,7 +1865,7 @@ def main():
     print("Piyasa Pusulasi ve Global Endeksler (v5.0 • SPY/XU100/SX5E/AAXJ/NI225/DXY) cekiliyor...")
     compass_data, bm_d, bm_w, bm_m = build_compass_and_benchmarks()
 
-    print(f"Toplam {len(all_tickers)} varlik icin Kurumsal Yapi & FRVP PRO [v5.0] (1G / 1H / 1A) verisi cekiliyor...")
+    print(f"Toplam {len(all_tickers)} kurumsal varlik icin FRVP PRO [v5.0] (1G / 1H / 1A) verisi cekiliyor...")
     for i in range(0, len(all_tickers), chunk_size):
         chunk = all_tickers[i : i + chunk_size]
         print(f"Grup {i // chunk_size + 1}: {len(chunk)} sembol isleniyor...")
@@ -1926,7 +1895,7 @@ def main():
             price_scale = 0.01 if (ysym.endswith(".L") and last_price > 200) else 1.0
             last_price *= price_scale
             series = close_raw * price_scale
-            decimals = 4 if (market == "FX" and last_price < 10) else (3 if market == "FX" else 2)
+            decimals = 3 if last_price < 1.0 else 2
 
             sub_w = resample_weekly(sub_d)
             sub_m_raw = extract_sub_df(df_m, ysym, single, min_rows=6) if df_m is not None else None
@@ -1938,17 +1907,17 @@ def main():
 
             tfs = {}
             try:
-                tfs["1G"] = run_v50_tf(sub_d, "1G", price_scale, decimals, market, b_ser_d, b_lbl, eff_dxy, dxy_corr, now_utc)
+                tfs["1G"] = run_v50_tf(sub_d, "1G", price_scale, decimals, market, b_ser_d, b_lbl, eff_dxy, dxy_corr, now_utc, ysym, currency)
             except Exception as e:
                 print(f"v5.0 1G uyarisi ({disp_sym}): {e}")
             try:
                 if sub_w is not None:
-                    tfs["1H"] = run_v50_tf(sub_w, "1H", price_scale, decimals, market, b_ser_w, b_lbl, eff_dxy, dxy_corr, now_utc)
+                    tfs["1H"] = run_v50_tf(sub_w, "1H", price_scale, decimals, market, b_ser_w, b_lbl, eff_dxy, dxy_corr, now_utc, ysym, currency)
             except Exception as e:
                 print(f"v5.0 1H uyarisi ({disp_sym}): {e}")
             try:
                 if sub_m is not None:
-                    tfs["1A"] = run_v50_tf(sub_m, "1A", price_scale, decimals, market, b_ser_m, b_lbl, eff_dxy, dxy_corr, now_utc)
+                    tfs["1A"] = run_v50_tf(sub_m, "1A", price_scale, decimals, market, b_ser_m, b_lbl, eff_dxy, dxy_corr, now_utc, ysym, currency)
             except Exception as e:
                 print(f"v5.0 1A uyarisi ({disp_sym}): {e}")
 
@@ -1998,4 +1967,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()   
