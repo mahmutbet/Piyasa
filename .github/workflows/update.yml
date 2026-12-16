@@ -24,7 +24,7 @@ jobs:
           python-version: '3.11'
       - name: Kutuphaneleri yukle
         run: pip install --upgrade yfinance pandas numpy
-      - name: Yahoo Finance v4.2 verisini cek
+      - name: Kurumsal Masa verisini cek
         run: python update_data.py
       - name: data.json kaydet
         run: |
@@ -38,7 +38,7 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add data.json
             if ! git diff --staged --quiet; then
-              git commit -m "v4.2 canli kurumsal piyasa verisi guncellendi"
+              git commit -m "Kurumsal Masa canli piyasa verisi guncellendi"
               git push
             fi
           fi
