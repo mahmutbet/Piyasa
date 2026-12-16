@@ -657,7 +657,7 @@ def is_last_bar_live(last_dt: pd.Timestamp, mode: str, market: str, now_utc: dat
 
     return False
     def resolve_benchmark(ysym: str, disp_sym: str, market: str, currency: str, benchmarks: dict):
-    """Kurumsal Masa Pine Script Endeks & DXY Korelasyon Haritasiyla Birebir."""
+"""Kurumsal Masa Pine Script Endeks & DXY Korelasyon Haritasiyla Birebir."""
     if disp_sym.upper() in CMD_ETF_SYMS:
         return benchmarks.get("DX-Y.NYB"), "DXY", True, -1
     if market == "ASIA":
