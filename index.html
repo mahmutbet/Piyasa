@@ -282,6 +282,7 @@
     .sym-line { display: flex; align-items: center; gap: 4.5px; flex-wrap: wrap; }
     .sym { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; color: #ffffff; }
     .mkt-badge { font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 4px; background: var(--bg-elev); color: #94a3b8; letter-spacing: 0.3px; }
+    .dt-badge { font-size: 8.2px; font-weight: 700; padding: 2px 5px; border-radius: 4px; background: var(--bg-cell); color: var(--muted); border: 1px solid rgba(255, 255, 255, 0.06); font-variant-numeric: tabular-nums; }
     .sc-badge {
       font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 4px;
       font-variant-numeric: tabular-nums; letter-spacing: 0.2px;
@@ -290,18 +291,7 @@
     .sc-mid { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.35); }
     .sc-lo  { background: var(--red-soft); color: var(--red-hi); border: 1px solid rgba(239, 68, 68, 0.35); }
 
-    /* MTF Rozeti (1H / 1A) */
-    .mtf-badge {
-      font-size: 8.8px; font-weight: 800; padding: 2px 5.5px; border-radius: 4px;
-      letter-spacing: 0.2px; white-space: nowrap;
-    }
-    .mtf-bull-hi { background: rgba(0, 200, 83, 0.24); color: #4ade80; border: 1px solid rgba(0, 200, 83, 0.45); }
-    .mtf-bull    { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .mtf-bear-hi { background: rgba(183, 28, 28, 0.32); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.48); }
-    .mtf-bear    { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .mtf-mix     { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.32); }
-
-    .name-line { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; margin-top: 2px; }
+    .name-line { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; margin-top: 2px; }
 
     .card-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .price-box { text-align: right; }
@@ -324,7 +314,7 @@
     .p-lbl { font-size: 8px; color: var(--muted); display: block; font-weight: 800; }
     .p-val { font-size: 9.5px; font-weight: 800; }
 
-    /* 52H Gercek Alici / Satici Oran Bari */
+    /* Sade Alici / Satici Oran Bari */
     .bs-wrap { margin-top: 6px; }
     .bs-bar {
       position: relative; height: 18px; border-radius: 6px; overflow: hidden;
@@ -371,13 +361,15 @@
     }
     .on-bull-f { background: rgba(0, 200, 83, 0.24); color: #4ade80; border: 1px solid rgba(0, 200, 83, 0.44); }
     .on-bull   { background: var(--green-soft); color: var(--green-hi); border: 1px solid rgba(16, 185, 129, 0.32); }
+    .on-bull-s { background: rgba(16, 185, 129, 0.09); color: #86efac; border: 1px solid rgba(16, 185, 129, 0.22); }
     .on-bear-f { background: rgba(183, 28, 28, 0.32); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.46); }
     .on-bear   { background: var(--red-soft); color: var(--red-hi); border: 1px solid rgba(239, 68, 68, 0.32); }
+    .on-bear-s { background: rgba(239, 68, 68, 0.09); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.22); }
     .on-wait   { background: var(--amber-soft); color: var(--amber-hi); border: 1px solid rgba(245, 158, 11, 0.32); }
     .on-test   { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.2); }
     .on-neu    { background: var(--bg-cell); color: var(--muted); border: 1px solid rgba(255, 255, 255, 0.06); }
 
-    /* Endeks & RS Ust Seridi (TradingView Tablo Satir 0 ile Birebir) */
+    /* Endeks & RS Ust Seridi */
     .idx-strip {
       display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 4px;
       font-variant-numeric: tabular-nums;
@@ -393,7 +385,7 @@
     .idx-dr { background: rgba(183, 28, 28, 0.28); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
     .idx-n  { color: var(--text-soft); }
 
-    /* 4'lu ve 3'lu Tablo Izgaralari (iPhone Kirpilmasiz) */
+    /* 4'lu ve 3'lu Tablo Izgaralari */
     .desk-grid-4 {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
       font-variant-numeric: tabular-nums;
@@ -790,7 +782,7 @@
       if (!a || !a.tfs) return null;
       return a.tfs[state.tf] || a.tfs["1G"] || null;
     }
-        // ==================== KURUMSAL MASA BINANCE CANLI MOTORU (12 SEVIYE) ====================
+       // ==================== KURUMSAL MASA BINANCE CANLI MOTORU (YAPISAL / BANT AYRIMLI) ====================
     function jsResampleBars(dailyBars, mode) {
       if (!dailyBars || dailyBars.length < 6) return [];
       const groups = new Map(), order = [];
@@ -821,11 +813,11 @@
       return order;
     }
 
-    function jsFrvp52w(bars, sIdx, eIdx, hasVol, rows = 200, vaPct = 0.70) {
+    function jsFrvp52w(bars, sIdx, eIdx, hasVol, rows = 200, vaPct = 0.70, pHiIn = null, pLoIn = null) {
       const len = eIdx - sIdx + 1;
       if (len < 1) return { poc: null, vah: null, val: null };
       if (len === 1) return { poc: bars[sIdx].c, vah: bars[sIdx].h, val: bars[sIdx].l };
-      let pHi = -Infinity, pLo = Infinity;
+      let pHi = pHiIn !== null ? pHiIn : -Infinity, pLo = pLoIn !== null ? pLoIn : Infinity;
       for (let i = sIdx; i <= eIdx; i++) {
         if (bars[i].h > pHi) pHi = bars[i].h;
         if (bars[i].l < pLo) pLo = bars[i].l;
@@ -979,7 +971,7 @@
       return { ib, i12, reg, rsS, rsM };
     }
 
-    function runJsKurumsalTf(bars, mode, btcInfo, sym, mtfW, mtfM, nowMs) {
+    function runJsKurumsalTf(bars, mode, btcInfo, sym, mtfW, mtfM, nowMs, ltfBars = null) {
       if (!bars || bars.length < 6) return null;
       const n = bars.length;
       const isTfM = mode === "1A", isTfW = mode === "1H", isTfD = mode === "1G";
@@ -1039,7 +1031,6 @@
       const isIlliquid = MIN_LIQ_M > 0 && hasVol && dayTurnUsd !== null && dayTurnUsd < (MIN_LIQ_M * 1e6);
       const maxEntryDist = Math.min(2.0 * atrPct, isTfM ? 8.0 : (isTfW ? 6.0 : 4.0));
 
-      // Yuvarlanan 52H Zirve/Dip & 52H Kirilim Hafizasi
       const hi52Arr = new Float64Array(n), lo52Arr = new Float64Array(n);
       for (let i = 0; i < n; i++) {
         let mh = -Infinity, ml = Infinity;
@@ -1165,7 +1156,17 @@
       const vwapZ = vwapStd > 0 ? (close - vwapVal) / vwapStd : 0;
       const vwapZr = pRound(vwapZ, 1);
       const vwapSlp = vwPrev > 0 ? ((vwapVal - vwPrev) / vwPrev) * 100 : 0;
-      const frvp = jsFrvp52w(bars, s52, n - 1, hasVol, 200);
+
+      // 1H ve 1A icin Gunluk LTF FRVP
+      let frvp = null;
+      if (ltfBars && (isTfW || isTfM)) {
+        const startT = bars[s52].t;
+        let lIdx = ltfBars.findIndex(b => b.t >= startT);
+        if (lIdx >= 0 && (ltfBars.length - lIdx) >= Math.max(5, n - s52)) {
+          frvp = jsFrvp52w(ltfBars, lIdx, ltfBars.length - 1, hasVol, 200, 0.70, hi52, lo52);
+        }
+      }
+      if (!frvp) frvp = jsFrvp52w(bars, s52, n - 1, hasVol, 200, 0.70, hi52, lo52);
 
       const levels = [
         [vwapU2, "VW +2σ", "+2σ", 1.2], [frvp.vah, "VAH", "VAH", 2.0], [vwapU1, "VW +1σ", "+1σ", 1.5],
@@ -1180,6 +1181,8 @@
       let clsD = 1e10, clsSn = "", clsP = null;
       let fbHit = false, fbFast = false, fbSn = "", fbD = 1e10, fbW = -1;
       let fsHit = false, fsFast = false, fsSn = "", fsD = 1e10, fsW = -1;
+      let bndBHit = false, bndBSn = "", bndBD = 1e10, bndBW = -1;
+      let bndSHit = false, bndSSn = "", bndSD = 1e10, bndSW = -1;
       let w2Dir = 0, w2Sn = "", w2D = 1e10, w2W = -1;
       let swpBHit = false, swpBSn = "", swpBD = 1e10, swpBW = -1;
       let swpSHit = false, swpSSn = "", swpSD = 1e10, swpSW = -1;
@@ -1187,6 +1190,7 @@
       for (let i = 0; i < 12; i++) {
         const [p, nm, sn, w] = levels[i];
         if (p === null || isNaN(p)) continue;
+        const isStr = i === 1 || i === 3 || i === 4 || i === 5 || i === 6 || i === 7;
         const dfPct = (Math.abs(close - p) / Math.max(close, 1e-8)) * 100;
         if (dfPct < clsD) { clsD = dfPct; clsSn = sn; clsP = p; }
         if (baseBullSwp && confL < p && confC > p && close > p && (w > swpBW || (w === swpBW && dfPct < swpBD))) { swpBHit = true; swpBSn = sn; swpBD = dfPct; swpBW = w; }
@@ -1196,10 +1200,15 @@
         if (i <= 9) {
           const ffB = fFreshFast(p, true), fb = ffB || fFreshBrk(p, true);
           const ffS = fFreshFast(p, false), fs = ffS || fFreshBrk(p, false);
-          if (fb && (w > fbW || (w === fbW && dfPct < fbD))) { fbHit = true; fbFast = ffB; fbSn = sn; fbD = dfPct; fbW = w; }
-          if (fs && (w > fsW || (w === fsW && dfPct < fsD))) { fsHit = true; fsFast = ffS; fsSn = sn; fsD = dfPct; fsW = w; }
-          const wd = fWaitBrk(p);
-          if (wd !== 0 && (w > w2W || (w === w2W && dfPct < w2D))) { w2Dir = wd; w2Sn = sn; w2D = dfPct; w2W = w; }
+          if (isStr) {
+            if (fb && (w > fbW || (w === fbW && dfPct < fbD))) { fbHit = true; fbFast = ffB; fbSn = sn; fbD = dfPct; fbW = w; }
+            if (fs && (w > fsW || (w === fsW && dfPct < fsD))) { fsHit = true; fsFast = ffS; fsSn = sn; fsD = dfPct; fsW = w; }
+            const wd = fWaitBrk(p);
+            if (wd !== 0 && (w > w2W || (w === w2W && dfPct < w2D))) { w2Dir = wd; w2Sn = sn; w2D = dfPct; w2W = w; }
+          } else {
+            if (fb && (w > bndBW || (w === bndBW && dfPct < bndBD))) { bndBHit = true; bndBSn = sn; bndBD = dfPct; bndBW = w; }
+            if (fs && (w > bndSW || (w === bndSW && dfPct < bndSD))) { bndSHit = true; bndSSn = sn; bndSD = dfPct; bndSW = w; }
+          }
         }
       }
 
@@ -1213,7 +1222,6 @@
       const validBullSwp = baseBullSwp && (swpBHit || vwapZr <= -1.0 || (confLo5 !== null && confL < confLo5 && confC > confLo5));
       const validBearSwp = baseBearSwp && (swpSHit || vwapZr >= 1.0 || (confHi5 !== null && confH > confHi5 && confC < confHi5));
 
-      // BTC Endeks Rejimi & Cift Pencereli RS
       const isBtc = sym === "BTC";
       const symBarChg = n >= 2 && bars[n - 2].c > 0 ? ((close - bars[n - 2].c) / bars[n - 2].c) * 100 : null;
       const symRsChg = n > rsLen && bars[n - 1 - rsLen].c > 0 ? ((close - bars[n - 1 - rsLen].c) / bars[n - 1 - rsLen].c) * 100 : symBarChg;
@@ -1244,6 +1252,8 @@
       else if (validBearSwp && swpSSn) { onyT = `${swpSSn} Süpür↓`; onyC = "s"; }
       else if (w2Dir === 1) { onyT = `${w2Sn} Üst Bekle`; onyC = "w"; }
       else if (w2Dir === -1) { onyT = `${w2Sn} Alt Bekle`; onyC = "w"; }
+      else if (bndBHit && !bndSHit) { onyT = `${bndBSn} Üst`; onyC = "bs"; }
+      else if (bndSHit && !bndBHit) { onyT = `${bndSSn} Alt`; onyC = (bndSSn === "+2σ" || bndSSn === "+1σ") ? "w" : "ss"; }
       else if (nearCls) { onyT = `${clsSn} Onay Bekle`; onyC = "t"; }
 
       const barUpV = confC > confO || (confC === confO && confClv >= 0.55);
@@ -1292,30 +1302,29 @@
 
       let kLbl = "Denge · Bekle";
       if (zExt) {
-        if (confDist || validBearSwp || confIsRed || liveRedBrake || hasBearOnay) kLbl = "Kâr Al ⚠";
+        if (confDist || validBearSwp || confIsRed || liveRedBrake || hasBearOnay || bndSHit) kLbl = "Kâr Al ⚠";
         else if (is52hLead) kLbl = buyCaut ? "Temkinli Al ⚠" : ((fbFast && isRsLead && volOk) ? "Güçlü Alım" : "Alım Başladı");
         else kLbl = "Aşırı Primli · Tut";
       } else if (waitOnly) {
-        kLbl = (w2Dir === -1 && skor <= 35) ? "Nakitte Kal" : "Onay Bekle";
+        if (w2Dir === -1 && skor <= 35) kLbl = "Nakitte Kal";
+        else if (w2Dir === 1 && skor >= 70 && abvS && mtfOk) kLbl = "Trend Güçlü · Tut";
+        else kLbl = "Onay Bekle";
       } else if (zPrem) {
         if ((hasBearOnay || (confDist && !hasBullOnay)) && !confAbsrbB && !liveGrnBrake) kLbl = (bearWin && !supW) ? "Satış Başladı" : "Kâr Al ⚠";
+        else if (bndSHit && !hasBullOnay && !confAbsrbB && !liveGrnBrake) kLbl = bndSSn === "+2σ" ? "Kâr Al ⚠" : "Düzeltme · İzle";
         else if (liveRedBrake || confIsRed) kLbl = "Düzeltme · İzle";
         else if (is52hLead) kLbl = resW ? "Direnç · Bekle" : (buyCaut ? "Temkinli Al ⚠" : ((fbFast && isRsLead && volOk) ? "Güçlü Alım" : "Alım Başladı"));
         else if (vwapZr < 1.5 && hasBullOnay && gOk && !liveRedBrake && !resW && !rrBad && skor >= 68 && abvF && abvS && mtfOk && bpI >= 52) kLbl = isOverext ? "Uzamış · Bekle" : (buyCaut ? "Temkinli Al ⚠" : "Alım Başladı");
         else if (skor >= 68 && abvS && mtfOk) kLbl = "Trend Güçlü · Tut";
       } else if (zDip) {
-        if ((validBullSwp || (hasBullOnay && confAccum)) && gOk && !liveRedBrake) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOverext ? "Uzamış · Bekle" : ((isIlliquid || idxRegBear || volWeak) ? "Dip · Temkinli ⚠" : "Dip Dönüş · Pilot"));
+        if ((validBullSwp || ((hasBullOnay || bndBHit) && confAccum)) && gOk && !liveRedBrake) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOverext ? "Uzamış · Bekle" : ((isIlliquid || idxRegBear || volWeak) ? "Dip · Temkinli ⚠" : "Dip Dönüş · Pilot"));
         else if ((hasBearOnay || (confDist && !hasBullOnay)) && rOk && !liveGrnBrake && !confAbsrbB) kLbl = supW ? (skor <= 32 ? "Nakitte Kal" : "Destek İzle") : ((clrD5 && volOk && skor <= 38 && bpI <= 48) ? "Güçlü Satış" : "Satış Başladı");
         else if (confAbsrbB || (supW && gOk && !liveRedBrake && (confRvol >= 1.2 || skor > 35))) kLbl = "Destek İzle";
         else kLbl = skor <= 35 ? "Nakitte Kal" : "Destek İzle";
       } else if (zDisc) {
         if ((hasBearOnay || (confDist && !hasBullOnay)) && rOk && !liveGrnBrake && !confAbsrbB) kLbl = supW ? (skor <= 32 ? "Nakitte Kal" : "Destek İzle") : ((clrD5 && volOk && skor <= 40 && bpI <= 48) ? "Güçlü Satış" : "Satış Başladı");
         else if (hasBullOnay && gOk && !liveRedBrake) {
-          if (resW || rrBad) kLbl = "Direnç · Bekle";
-          else if (isOverext) kLbl = "Uzamış · Bekle";
-          else if (mtfBear) kLbl = "Tepki · İzle";
-          else if (skor >= 55 && bpI >= 50) kLbl = buyCaut ? "Temkinli Al ⚠" : "Alım Başladı";
-          else kLbl = "Tepki · İzle";
+          kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOverext ? "Uzamış · Bekle" : (mtfBear ? "Tepki · İzle" : ((skor >= 55 && bpI >= 50) ? (buyCaut ? "Temkinli Al ⚠" : "Alım Başladı") : "Tepki · İzle")));
         } else if (skor <= 35 && !abvS) kLbl = "Nakitte Kal";
         else if (supW || confAbsrbB) kLbl = "Destek İzle";
       } else {
@@ -1433,7 +1442,9 @@
     function applyCryptoKlines(target, kl, btcInfos, kl1m) {
       const dailyBars = parseBinanceKlines(kl);
       if (dailyBars.length < 10) return;
-      const last = dailyBars[dailyBars.length - 1].c;
+      const lastBar = dailyBars[dailyBars.length - 1], last = lastBar.c;
+      const dObj = new Date(lastBar.t);
+      target.dt = `${String(dObj.getUTCDate()).padStart(2, "0")}.${String(dObj.getUTCMonth() + 1).padStart(2, "0")}`;
       const pctAgo = (days) => {
         const old = dailyBars[Math.max(0, dailyBars.length - 1 - days)].c;
         return old > 0 ? Number((((last - old) / old) * 100).toFixed(2)) : 0;
@@ -1446,9 +1457,9 @@
       const mtfW = jsMtfState(weeklyBars, 10, 40, 52, nowMs);
       const mtfM = jsMtfState(monthlyBars, 12, 36, 12, nowMs);
       target.tfs = {
-        "1G": runJsKurumsalTf(dailyBars, "1G", btcInfos["1G"], target.s, mtfW, mtfM, nowMs),
-        "1H": weeklyBars.length >= 6 ? runJsKurumsalTf(weeklyBars, "1H", btcInfos["1H"], target.s, mtfW, mtfM, nowMs) : null,
-        "1A": monthlyBars.length >= 6 ? runJsKurumsalTf(monthlyBars, "1A", btcInfos["1A"], target.s, mtfW, mtfM, nowMs) : null
+        "1G": runJsKurumsalTf(dailyBars, "1G", btcInfos["1G"], target.s, mtfW, mtfM, nowMs, null),
+        "1H": weeklyBars.length >= 6 ? runJsKurumsalTf(weeklyBars, "1H", btcInfos["1H"], target.s, mtfW, mtfM, nowMs, dailyBars) : null,
+        "1A": monthlyBars.length >= 6 ? runJsKurumsalTf(monthlyBars, "1A", btcInfos["1A"], target.s, mtfW, mtfM, nowMs, dailyBars) : null
       };
     }
 
@@ -1639,19 +1650,13 @@
     function onayPillClass(oc) {
       if (oc === "bf") return "on-bull-f";
       if (oc === "b")  return "on-bull";
+      if (oc === "bs") return "on-bull-s";
       if (oc === "sf") return "on-bear-f";
       if (oc === "s")  return "on-bear";
+      if (oc === "ss") return "on-bear-s";
       if (oc === "w")  return "on-wait";
       if (oc === "t")  return "on-test";
       return "on-neu";
-    }
-
-    function mtfBadgeClass(mw, mm) {
-      if (mw >= 2 && mm >= 2) return "mtf-bull-hi";
-      if (mw >= 1 && mm >= 1) return "mtf-bull";
-      if (mw <= -2 && mm <= -2) return "mtf-bear-hi";
-      if (mw <= -1 && mm <= -1) return "mtf-bear";
-      return "mtf-mix";
     }
 
     function buySellBarHtml(td, market) {
@@ -1668,7 +1673,7 @@
               ${sp > 0 ? `<div class="bs-sell" style="width:${sp}%"></div>` : ""}
             </div>
             <div class="bs-labels">
-              <span class="bs-lbl-l">52H ALICI %${bp}${bp >= 70 ? "⚠" : ""}</span>
+              <span class="bs-lbl-l">ALICI %${bp}${bp >= 70 ? "⚠" : ""}</span>
               <span class="bs-lbl-r">%${sp}${sp >= 70 ? "⚠" : ""} SATICI</span>
             </div>
           </div>
@@ -1693,9 +1698,8 @@
       const rrCls = (td.rrs === "Açık" || Number(td.rr) >= 2.0) ? "pos" : (Number(td.rr) >= 1.2 ? "warn" : "neg");
       const mtfCls = td.mw >= 1 && td.mm >= 1 ? "pos" : (td.mw <= -1 && td.mm <= -1 ? "neg" : "warn");
 
-      // Endeks & RS Ust Seridi (TV Tablo Satir 0 ile Birebir)
       const i1Cls = td.ibp === 1 ? "idx-g" : (td.ibp === -1 ? "idx-r" : "idx-n");
-      const i2Cls = td.i12 === null || td.i12 === undefined ? "idx-n" : (td.ir >= 2 ? "idx-g" : (td.ir === 1 ? "idx-g" : (td.ir === 0 ? "idx-a" : (td.ir === -1 ? "idx-r" : "idx-dr"))));
+      const i2Cls = td.i12 === null || td.i12 === undefined ? "idx-n" : (td.ir >= 1 ? "idx-g" : (td.ir === 0 ? "idx-a" : (td.ir === -1 ? "idx-r" : "idx-dr")));
       const i3Cls = td.rsc === "g" ? "idx-g" : (td.rsc === "r" ? "idx-r" : "idx-n");
       const bm = td.bm || "END";
       const idxStripHtml = `
@@ -1754,7 +1758,7 @@
       const td = getTfData(a), cat = normCat(td);
       const sc = td && td.sc !== undefined && td.sc !== null ? td.sc : null;
       const scBadge = sc !== null ? `<span class="sc-badge ${sc >= 65 ? "sc-hi" : (sc <= 40 ? "sc-lo" : "sc-mid")}">${sc}</span>` : "";
-      const mtfBadge = td && td.mtft ? `<span class="mtf-badge ${mtfBadgeClass(td.mw || 0, td.mm || 0)}">${td.mtft}</span>` : "";
+      const dtBadge = a.dt ? `<span class="dt-badge">${a.dt}</span>` : "";
       const activePctKey = state.sortField === "sc" ? (TF_TO_PCT_KEY[state.tf] || "c24") : state.sortField;
       const mainVal = Number(a[activePctKey] || 0);
       const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
@@ -1775,7 +1779,7 @@
                   <span class="sym">${a.s}</span>
                   <span class="mkt-badge">${a.m}</span>
                   ${scBadge}
-                  ${mtfBadge}
+                  ${dtBadge}
                 </div>
                 <div class="name-line">${a.n} • ${a.sec}</div>
               </div>
