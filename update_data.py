@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """
-GlobalPiyasa - Kurumsal Yapi & FRVP PRO [v5.0] Veri & Karar Motoru
-Sifir tahmin, %100 gercek borsa OHLCV + Hacim verisi (Yahoo Finance, auto_adjust=False):
-- TradingView v5.0 Anayasasiyla %100 Birebir 1G / 1H / 1A Cekirdegi
-- Tamamlanmis Mum Kilidi (Hafta Sonu / Ay Ortasi %0 Sapma) + Canli Kirmizi/Yesil Fren
-- 5 VWAP Bolgesi (Dip / Isk / Mrk / Prm / Zrv) + ATR14 Destekli Akilli Mesafe Kilidi
-- Hacim Kilitli Taze 1-2 Bar Kirilim & ⚡ + Seviye Isimli Likidite Supurme (Stop Avi)
-- 200 Satir CLV FRVP (Guncel + ONC.12A / ONC.3A) + Welford VWAP (12A / 10Y) + ONC.12A VWAP
-- Global Endeksler (SPY / XU100 / SX5E / AAXJ / NI225 / DXY) + 4 Sutunlu 0-100 Fon Puani
-- Yonlu Yapisal R:R (↑/↓) + Coklu Zaman Dilimi (MTF 1A·1H·1G) + Piyasa Genisligi (Breadth)
+GlobalPiyasa - Kurumsal Masa (12 Seviye Tek Merkez Karar Motoru)
+%100 Gercek Borsa OHLCV + Hacim (Yahoo Finance, auto_adjust=False):
+- Muhurlu TradingView Kurumsal Masa Pine Script v6 ile Birebir 1G / 1H / 1A Motoru
+- 12 Kurumsal Seviye: 52H Ust/Alt, 200 Satir 52H FRVP (VAH/POC/VAL), 52H VWAP (±1σ/±2σ), SMA 50/200
+- Gercek Uclu MTF (1H / 1A: SMA 50/200 + 52H VWAP + POC) & Endeks Rejimi + Cift Pencereli RS
+- Gercek 11 Doviz Kurlu USD Likidite & $5M Sig Tahta Kalkani + Evrensel VCP Hazir + Dip Korumali Uzama
+- 1.5x Hizli Kirilim (⚡), 1G 2-Mum Teyidi, 52H Kirilim Hafizasi, Supur↑/↓, R:R (1.2R/1.8R) · ATR
 """
 
 import json
@@ -19,7 +17,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-# Piyasa Pusulasi Gostergeleri (Makro Nabiz - Sadece Ust Bar)
+# Piyasa Pusulasi Gostergeleri (Makro Nabiz - Ust Bar)
 COMPASS_SYMBOLS = [
     ("SPY", "S&P 500", "ABD Genis Piyasa"),
     ("QQQ", "NASDAQ 100", "ABD Teknoloji"),
@@ -29,7 +27,7 @@ COMPASS_SYMBOLS = [
     ("DX-Y.NYB", "DXY", "Dolar Endeksi"),
 ]
 
-# Evrensel RS & Endeks Haritasi (TradingView v5.0 ile %100 Birebir)
+# Global Endeks & RS Haritasi (Kurumsal Masa Pine Script ile Birebir)
 BENCHMARK_MAP = {
     "US": ("SPY", "SPY"),
     "ETF": ("SPY", "SPY"),
@@ -40,17 +38,35 @@ BENCHMARK_MAP = {
     "DXY": ("DX-Y.NYB", "DXY"),
 }
 
-# Kurumsal Emtia ETF'leri (TV v5.0 is_cmd_etf ile birebir -> DXY ters korelasyonlu)
+# Kurumsal Emtia ETF'leri (DXY Ters Korelasyonlu: dxy_corr = -1)
 CMD_ETF_SYMS = {"GLD", "SLV", "IAU", "USO", "UNG", "PPLT", "CPER", "DBC", "GSG", "SGOL", "SIVR"}
 
-# Piyasa bazli gunluk kapanis UTC saatleri (Tamamlanmis mum / Acik mum ayirimi)
+# Gercek Dolar Likidite Donusumu Icin FX Haritasi: (Yahoo FX Sembol, direct_to_usd)
+# direct_to_usd=True -> usd_rate = rate ; False -> usd_rate = 1.0 / rate
+FX_MAP = {
+    "€": ("EURUSD=X", True),
+    "£": ("GBPUSD=X", True),
+    "A$": ("AUDUSD=X", True),
+    "₺": ("USDTRY=X", False),
+    "CHF ": ("USDCHF=X", False),
+    "kr": ("USDDKK=X", False),
+    "NT$": ("USDTWD=X", False),
+    "₩": ("USDKRW=X", False),
+    "¥": ("USDJPY=X", False),
+    "HK$": ("USDHKD=X", False),
+    "₹": ("USDINR=X", False),
+}
+
+# Piyasa bazli gunluk kapanis UTC saatleri (Tamamlanmis / Acik Mum Ayirimi)
 MARKET_HOURS_UTC = {
-    "ASIA": (0, 9),
+    "ASIA": (0, 8),
     "BIST": (7, 16),
     "EU": (7, 17),
     "US": (13, 21),
     "ETF": (13, 21),
 }
+
+MIN_LIQ_M = 5.0  # $5M Sig Tahta Kalkani (Pine Script varsayilan)
 
 # (Yahoo Sembol, Ekranda Gorunen Sembol, Ad, Sektor, Piyasa, Para Birimi, TradingView Sembol)
 ASSETS = [
@@ -155,7 +171,8 @@ ASSETS = [
     ("SPCX", "SPCX", "Space Exploration Tech.", "Uzay / Havacilik", "US", "$", "NASDAQ:SPCX"),
     ("IONQ", "IONQ", "IonQ Inc.", "Kuantum Tek.", "US", "$", "NYSE:IONQ"),
     ("NGS", "NGS", "Natural Gas Services", "Enerji", "US", "$", "NYSE:NGS"),
-        # ==================== FON / ETF & EMTIA ETF (30 KURUMSAL FON) ====================
+
+    # ==================== FON / ETF & EMTIA ETF (30 KURUMSAL FON) ====================
     ("SPY", "SPY", "SPDR S&P 500 ETF", "ABD Endeks", "ETF", "$", "AMEX:SPY"),
     ("VOO", "VOO", "Vanguard S&P 500 ETF", "ABD Endeks", "ETF", "$", "AMEX:VOO"),
     ("QQQM", "QQQM", "Invesco NASDAQ 100 ETF", "ABD Teknoloji", "ETF", "$", "NASDAQ:QQQM"),
@@ -283,7 +300,8 @@ ASSETS = [
     ("QUAGR.IS", "QUAGR", "QUA Granite", "Insaat Malz.", "BIST", "₺", "BIST:QUAGR"),
     ("SELEC.IS", "SELEC", "Selcuk Ecza", "Saglik", "BIST", "₺", "BIST:SELEC"),
     ("TRGYO.IS", "TRGYO", "Torunlar GYO", "GYO", "BIST", "₺", "BIST:TRGYO"),
-        # ==================== AVRUPA (EUROPE - 50 DEV HISSE) ====================
+
+    # ==================== AVRUPA (EUROPE - 50 DEV HISSE) ====================
     ("ASML.AS", "ASML", "ASML Holding", "Yari Iletken", "EU", "€", "EURONEXT:ASML"),
     ("SAP.DE", "SAP", "SAP SE", "Yazilim", "EU", "€", "XETR:SAP"),
     ("MC.PA", "MC", "LVMH Moet Hennessy", "Luks Tuketim", "EU", "€", "EURONEXT:MC"),
@@ -384,8 +402,47 @@ ASSETS = [
 ]
 
 
+def p_round(x: float, nd: int = 0) -> float:
+    """Pine Script math.round ile uyumlu yaridan yukari yuvarlama."""
+    m = 10.0 ** nd
+    return math.copysign(math.floor(abs(x) * m + 0.5) / m, x)
+
+
+def fmt_pct(v: float | None) -> str:
+    if v is None or math.isnan(v):
+        return "-"
+    r = p_round(v, 1)
+    s = f"{r:.1f}".rstrip("0").rstrip(".") if abs(r) >= 10 else f"{r:.1f}"
+    if s in ("-0", "-0.0"):
+        s = "0"
+    return f"+{s}%" if r > 0 else f"{s}%"
+
+
+def fmt_usd(v: float | None) -> str:
+    if v is None or math.isnan(v) or v <= 0:
+        return "-"
+    if v >= 1e9:
+        return f"${p_round(v / 1e9, 1):.1f}B"
+    if v >= 1e7:
+        return f"${int(p_round(v / 1e6, 0))}M"
+    if v >= 1e6:
+        return f"${p_round(v / 1e6, 1):.1f}M"
+    return f"${int(p_round(v / 1e3, 0))}K"
+
+
+def mtf_icon(st: int) -> str:
+    if st >= 2:
+        return "▲"
+    if st == 1:
+        return "↗"
+    if st == 0:
+        return "•"
+    if st == -1:
+        return "↘"
+    return "▼"
+
+
 def sanitize_json(obj):
-    """NaN / Inf degerlerin data.json dosyasini bozmasini engeller."""
     if isinstance(obj, float):
         return None if (math.isnan(obj) or math.isinf(obj)) else obj
     if isinstance(obj, np.floating):
@@ -400,27 +457,7 @@ def sanitize_json(obj):
     return obj
 
 
-def resolve_benchmark(ysym: str, disp_sym: str, market: str, currency: str, benchmarks: dict):
-    """TradingView v5.0 Endeks & Korelasyon Haritasiyla %100 Birebir."""
-    if disp_sym.upper() in CMD_ETF_SYMS:
-        return benchmarks.get("DX-Y.NYB"), "DXY", True, -1
-
-    if market == "ASIA":
-        if ysym.endswith(".T") or currency == "¥":
-            bm_sym, bm_lbl = BENCHMARK_MAP["JPN"]
-        else:
-            bm_sym, bm_lbl = BENCHMARK_MAP["ASIA"]
-        return benchmarks.get(bm_sym), bm_lbl, False, 1
-
-    if market == "ETF" and (currency == "€" or ysym.endswith(".DE")) and "^STOXX50E" in benchmarks:
-        return benchmarks["^STOXX50E"], "SX5E", False, 1
-
-    bm_sym, bm_lbl = BENCHMARK_MAP.get(market, ("SPY", "SPY"))
-    return benchmarks.get(bm_sym), bm_lbl, False, 1
-
-
 def calc_pct(series: pd.Series, days: int) -> float:
-    """Son gercek kapanisa gore belirtilen takvim gunu kadar gerideki fiyattan % degisim."""
     if series is None or len(series) < 2:
         return 0.0
     last_val = float(series.iloc[-1])
@@ -435,8 +472,9 @@ def calc_pct(series: pd.Series, days: int) -> float:
     if math.isnan(prev_val) or prev_val == 0:
         return 0.0
     return round(((last_val - prev_val) / prev_val) * 100.0, 2)
+
+
 def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 5) -> pd.DataFrame | None:
-    """Yahoo Finance OHLCV temizleyici: tekrarli tarih ve bozuk mumlari ayiklar."""
     if df is None or df.empty:
         return None
     try:
@@ -478,7 +516,6 @@ def extract_sub_df(df: pd.DataFrame, ticker: str, single: bool, min_rows: int = 
 
 
 def resample_weekly(df_d: pd.DataFrame) -> pd.DataFrame | None:
-    """Gunluk mumlardan TradingView ile birebir (haftanin ilk islem gunu tarihli) haftalik OHLCV uretir."""
     if df_d is None or len(df_d) < 10:
         return None
     tmp = df_d.copy()
@@ -498,7 +535,6 @@ def resample_weekly(df_d: pd.DataFrame) -> pd.DataFrame | None:
 
 
 def build_monthly_clean(df_d: pd.DataFrame | None, df_m_sub: pd.DataFrame | None) -> pd.DataFrame | None:
-    """Son 3 yilin aylik mumlarini temiz 1G verisinden uretir, 10Y VWAP icin eski 1A gecmisiyle birlestirir."""
     if df_d is None or len(df_d) < 10:
         return df_m_sub
     cols = ["Open", "High", "Low", "Close", "Volume"]
@@ -522,30 +558,26 @@ def is_last_bar_live(
     ysym: str = "",
     currency: str = "",
 ) -> bool:
-    """Son mumun henuz kapanmamis acik mum olup olmadigini kesin belirler (Sifir Repaint)."""
     if market == "ETF" and (currency == "€" or ysym.endswith(".DE")):
         close_h = 17
     elif market == "ASIA" and ysym.endswith(".NS"):
         close_h = 10
+    elif market == "ASIA" and (ysym.endswith(".T") or ysym.endswith(".AX")):
+        close_h = 6
     else:
         _, close_h = MARKET_HOURS_UTC.get(market, (13, 21))
 
     if mode == "1G":
-        if last_dt.date() < now_utc.date():
+        if last_dt.date() < now_utc.date() or now_utc.weekday() >= 5:
             return False
-        if now_utc.weekday() >= 5:
-            return False
-        cur_h = now_utc.hour + now_utc.minute / 60.0
-        return cur_h < close_h
+        return (now_utc.hour + now_utc.minute / 60.0) < close_h
 
     if mode == "1H":
         if last_dt.isocalendar()[:2] != now_utc.isocalendar()[:2]:
             return False
         wd = now_utc.weekday()
         cur_h = now_utc.hour + now_utc.minute / 60.0
-        if wd >= 5 or (wd == 4 and cur_h >= close_h):
-            return False
-        return True
+        return not (wd >= 5 or (wd == 4 and cur_h >= close_h))
 
     if mode == "1A":
         if (last_dt.year != now_utc.year) or (last_dt.month != now_utc.month):
@@ -564,21 +596,31 @@ def is_last_bar_live(
         return True
 
     return False
+   def resolve_benchmark(ysym: str, disp_sym: str, market: str, currency: str, benchmarks: dict):
+    """Kurumsal Masa Pine Script Endeks & DXY Korelasyon Haritasiyla Birebir."""
+    if disp_sym.upper() in CMD_ETF_SYMS:
+        return benchmarks.get("DX-Y.NYB"), "DXY", True, -1
+    if market == "ASIA":
+        bm_sym, bm_lbl = BENCHMARK_MAP["JPN"] if (ysym.endswith(".T") or currency == "¥") else BENCHMARK_MAP["ASIA"]
+        return benchmarks.get(bm_sym), bm_lbl, False, 1
+    if market == "ETF" and (currency == "€" or ysym.endswith(".DE")) and "^STOXX50E" in benchmarks:
+        return benchmarks["^STOXX50E"], "SX5E", False, 1
+    bm_sym, bm_lbl = BENCHMARK_MAP.get(market, ("SPY", "SPY"))
+    return benchmarks.get(bm_sym), bm_lbl, False, 1
 
 
-def calc_frvp_clv(h, l, c, o, v, has_vol: bool, rows: int = 200, va_pct: float = 0.70):
-    """v5.0 200 Satir FRVP (CME %70 Deger Alani -> POC / VAH / VAL / POC Vol)."""
+def calc_frvp_52w(h, l, c, v, has_vol: bool, rows: int = 200, va_pct: float = 0.70):
+    """Kurumsal Masa 200 Satir 52H FRVP (CME %70 Deger Alani -> POC / VAH / VAL)."""
     n = len(c)
     if n < 1:
-        return None, None, None, 0.0
+        return None, None, None
     if n == 1:
-        p = float(c[0])
-        return p, float(h[0]), float(l[0]), float(v[0]) if has_vol else 1.0
+        return float(c[0]), float(h[0]), float(l[0])
 
     p_hi, p_lo = float(np.max(h)), float(np.min(l))
     span = p_hi - p_lo
     if span <= 1e-9:
-        return p_lo, p_hi, p_lo, float(np.sum(v)) if has_vol else float(n)
+        return p_lo, p_hi, p_lo
 
     rh = span / rows
     tot_arr = np.zeros(rows, dtype=float)
@@ -603,7 +645,7 @@ def calc_frvp_clv(h, l, c, o, v, has_vol: bool, rows: int = 200, va_pct: float =
 
     tot_v = float(np.sum(tot_arr))
     if tot_v <= 0:
-        return (p_hi + p_lo) * 0.5, p_hi, p_lo, 0.0
+        return (p_hi + p_lo) * 0.5, p_hi, p_lo
 
     poc_i = int(np.argmax(tot_arr))
     max_rv = float(tot_arr[poc_i])
@@ -635,93 +677,167 @@ def calc_frvp_clv(h, l, c, o, v, has_vol: bool, rows: int = 200, va_pct: float =
                 li -= 1
                 acc += d2
 
-    poc_p = p_lo + (poc_i + 0.5) * rh
-    vah_p = p_lo + (ui + 1) * rh
-    val_p = p_lo + li * rh
-    return poc_p, vah_p, val_p, max_rv
+    return p_lo + (poc_i + 0.5) * rh, p_lo + (ui + 1) * rh, p_lo + li * rh
 
 
-def calc_period_bounds(dates: pd.DatetimeIndex, active_tfs: tuple):
-    """Takvim bazli mevcut & onceki donem sinirlarini bulur (cekirdek: 12A / 3A / 1A)."""
-    keys_map = {
-        "12A": [d.year for d in dates],
-        "3A": [(d.year, (d.month - 1) // 3) for d in dates],
-        "1A": [(d.year, d.month) for d in dates],
-    }
-    bounds = {}
-    n = len(dates)
-    for tf in active_tfs:
-        ks = keys_map[tf]
-        cur_k = ks[-1]
-        cur_s = n - 1
-        while cur_s > 0 and ks[cur_s - 1] == cur_k:
-            cur_s -= 1
-        prev_s, prev_e = None, None
-        if cur_s > 0:
-            prev_e = cur_s - 1
-            prev_k = ks[prev_e]
-            prev_s = prev_e
-            while prev_s > 0 and ks[prev_s - 1] == prev_k:
-                prev_s -= 1
-        bounds[tf] = (cur_s, n - 1, prev_s, prev_e)
-    return bounds
+def calc_rolling_vwap_at(h, l, c, v, has_vol: bool, end_idx: int, win_len: int):
+    """Yuvarlanan 52H VWAP ve Standart Sapma (Pine Script Section 6 ile Birebir)."""
+    s_idx = max(0, end_idx - win_len + 1)
+    hlc = (h[s_idx : end_idx + 1] + l[s_idx : end_idx + 1] + c[s_idx : end_idx + 1]) / 3.0
+    if len(hlc) == 0:
+        return None, 0.0
+    v_seg = v[s_idx : end_idx + 1]
+    if has_vol and float(np.sum(v_seg)) > 0:
+        w = np.where(v_seg > 0, v_seg, 0.0)
+    else:
+        w = np.ones(len(hlc), dtype=float)
+    w_sum = float(np.sum(w))
+    if w_sum <= 0:
+        return float(hlc[-1]), 0.0
+    ref = float(hlc[0])
+    d = hlc - ref
+    mean_d = float(np.sum(d * w)) / w_sum
+    m2_d = float(np.sum(d * d * w)) / w_sum
+    return ref + mean_d, math.sqrt(max(0.0, m2_d - mean_d * mean_d))
 
 
-def calc_welford_vwap(hlc3, vols, start_idx: int, end_idx: int | None = None):
-    """v5.0 Welford Agirlikli VWAP & Standart Sapma (sayisal tasma korumali)."""
-    if end_idx is None:
-        end_idx = len(hlc3) - 1
-    seg_p = hlc3[start_idx : end_idx + 1]
-    seg_v = np.where(vols[start_idx : end_idx + 1] > 0, vols[start_idx : end_idx + 1], 1.0)
-    if len(seg_p) == 0:
-        return np.array([]), np.array([])
-    mean = float(seg_p[0])
-    m2 = 0.0
-    sum_v = float(seg_v[0])
-    means = [mean]
-    stds = [0.0]
-    for i in range(1, len(seg_p)):
-        p = float(seg_p[i])
-        w = float(seg_v[i])
-        sum_v += w
-        d1 = p - mean
-        mean += (w / sum_v) * d1
-        d2 = p - mean
-        m2 += w * d1 * d2
-        means.append(mean)
-        stds.append(math.sqrt(m2 / sum_v) if (sum_v > 0 and m2 > 0) else 0.0)
-    return np.array(means), np.array(stds)
+def calc_mtf_score(c1, sf1, sf2, ss1, vw1, poc1) -> int:
+    if c1 is None or sf1 is None:
+        return 0
+    sma_b2 = (c1 > sf1) if ss1 is None else (c1 > sf1 and c1 > ss1)
+    sma_s2 = (c1 < sf1) if ss1 is None else (c1 < sf1 and c1 < ss1)
+    sma_b1 = (c1 > sf1) if ss1 is None else (c1 > ss1 or (c1 > sf1 and sf2 is not None and sf1 > sf2))
+    abv_vw = vw1 is not None and c1 > vw1
+    blw_vw = vw1 is not None and c1 < vw1
+    abv_pc = poc1 is not None and c1 > poc1
+    blw_pc = poc1 is not None and c1 < poc1
+    if sma_b2 and abv_vw and abv_pc:
+        return 2
+    if sma_s2 and blw_vw and blw_pc:
+        return -2
+    bc = (2 if sma_b2 else (1 if sma_b1 else 0)) + (1 if abv_vw else 0) + (1 if abv_pc else 0)
+    sc = (2 if sma_s2 else (1 if not sma_b1 else 0)) + (1 if blw_vw else 0) + (1 if blw_pc else 0)
+    return 1 if bc > sc else (-1 if sc > bc else 0)
 
 
-def tbl_short_nm(s: str) -> str:
-    return (
-        s.replace("Flip Direnç", "F.Dir")
-        .replace("Flip Destek", "F.Dst")
-        .replace("Direnç", "Dir")
-        .replace("Talep", "Tlp")
-    )
+def calc_mtf_state(sub: pd.DataFrame | None, lf: int, ls: int, w_len: int, is_open: bool, price_scale: float) -> int:
+    """Pine Script f_mtf_core ile %100 Birebir (1H ve 1A MTF Rejimi)."""
+    if sub is None or len(sub) < lf:
+        return 0
+    c = sub["Close"].values.astype(float) * price_scale
+    h = sub["High"].values.astype(float) * price_scale
+    l = sub["Low"].values.astype(float) * price_scale
+    v = sub["Volume"].values.astype(float)
+    n = len(c)
+    end_i = (n - 2) if (is_open and n >= 2) else (n - 1)
+    if end_i < lf - 1:
+        return 0
+
+    c1 = float(c[end_i])
+    sf1 = float(np.mean(c[end_i - lf + 1 : end_i + 1]))
+    sf2 = float(np.mean(c[end_i - lf : end_i])) if end_i >= lf else sf1
+    ss1 = float(np.mean(c[end_i - ls + 1 : end_i + 1])) if end_i >= ls - 1 else None
+
+    s_idx = max(0, end_i - w_len + 1)
+    hw, lw, cw, vw = h[s_idx : end_i + 1], l[s_idx : end_i + 1], c[s_idx : end_i + 1], v[s_idx : end_i + 1]
+    wk = np.where(vw > 0, vw, 1.0)
+    sum_w = float(np.sum(wk))
+    vw1 = c1 + float(np.sum((((hw + lw + cw) / 3.0) - c1) * wk)) / sum_w if sum_w > 0 else c1
+
+    p_hi, p_lo = float(np.max(hw)), float(np.min(lw))
+    span = p_hi - p_lo
+    poc1 = vw1
+    if span > 0 and sum_w > 0:
+        bins = 48
+        rh = span / bins
+        bv = np.zeros(bins, dtype=float)
+        for k in range(len(hw)):
+            hk, lk, w_k = float(hw[k]), float(lw[k]), float(wk[k])
+            rng = hk - lk
+            r0 = max(0, min(bins - 1, int(math.floor((lk - p_lo) / rh))))
+            r1 = max(r0, min(bins - 1, int(math.floor((hk - p_lo) / rh))))
+            if rng <= 0 or r0 == r1:
+                bv[r0] += w_k
+            else:
+                for r in range(r0, r1 + 1):
+                    rb = p_lo + r * rh
+                    ov = max(0.0, min(hk, rb + rh) - max(lk, rb))
+                    if ov > 0:
+                        bv[r] += w_k * (ov / rng)
+        poc1 = p_lo + (int(np.argmax(bv)) + 0.5) * rh
+
+    return calc_mtf_score(c1, sf1, sf2, ss1, vw1, poc1)
 
 
-def lvl_rank(nm: str) -> int:
-    rk = 50 if ("12A" in nm or "10Y" in nm) else (40 if "6A" in nm else (30 if "3A" in nm else (20 if "1A" in nm else 15)))
-    if "POC" in nm or "VWAP" in nm:
-        rk += 5
-    return rk
-def run_v50_tf(
+def calc_benchmark_metrics(bm_df: pd.DataFrame | None, dates: pd.DatetimeIndex, lf: int, ls: int, w_len: int, rs_len: int, rs_mid_len: int):
+    """Pine Script f_idx_metrics + RS hizalamasi ile Birebir."""
+    if bm_df is None or len(bm_df) < 3:
+        return None, None, 0, None, None
+
+    b_sub = bm_df.reindex(dates, method="ffill").dropna(subset=["Close"])
+    if len(b_sub) < 2:
+        return None, None, 0, None, None
+
+    bc = b_sub["Close"].values.astype(float)
+    bh = b_sub["High"].values.astype(float)
+    bl = b_sub["Low"].values.astype(float)
+    bo = b_sub["Open"].values.astype(float)
+    bv = b_sub["Volume"].values.astype(float)
+    bn = len(bc)
+
+    idx_bar_chg = ((bc[-1] - bc[-2]) / bc[-2]) * 100.0 if bc[-2] != 0 else None
+    c_12 = bc[-1 - w_len] if bn > w_len else bo[0]
+    idx_12m_chg = ((bc[-1] - c_12) / c_12) * 100.0 if c_12 != 0 else None
+
+    idx_rs_chg = ((bc[-1] - bc[-1 - rs_len]) / bc[-1 - rs_len]) * 100.0 if (bn > rs_len and bc[-1 - rs_len] != 0) else None
+    idx_rs_mid = ((bc[-1] - bc[-1 - rs_mid_len]) / bc[-1 - rs_mid_len]) * 100.0 if (bn > rs_mid_len and bc[-1 - rs_mid_len] != 0) else None
+
+    # Endeks Rejimi (SMA 50/200 + 52H VWAP)
+    i_sf = float(np.mean(bc[-lf:])) if bn >= lf else None
+    i_sf_prev = float(np.mean(bc[-lf - 1 : -1])) if bn >= lf + 1 else i_sf
+    i_ss = float(np.mean(bc[-ls:])) if bn >= ls else None
+    has_bv = float(np.sum(bv[-min(w_len, bn):])) > 0
+    i_vwap, _ = calc_rolling_vwap_at(bh, bl, bc, bv, has_bv, bn - 1, w_len)
+
+    if i_sf is None:
+        idx_reg = 0
+    else:
+        sf_up = i_sf_prev is not None and i_sf >= i_sf_prev
+        abv_vw = i_vwap is not None and bc[-1] > i_vwap
+        blw_vw = i_vwap is not None and bc[-1] < i_vwap
+        sma_b2 = (bc[-1] > i_sf) if i_ss is None else (bc[-1] > i_sf and bc[-1] > i_ss)
+        sma_s2 = (bc[-1] < i_sf) if i_ss is None else (bc[-1] < i_sf and bc[-1] < i_ss)
+        sma_b1 = (bc[-1] > i_sf) if i_ss is None else (bc[-1] > i_ss or (bc[-1] > i_sf and sf_up))
+        i_bc = (2 if sma_b2 else (1 if sma_b1 else 0)) + (1 if abv_vw else 0)
+        i_sc = (2 if sma_s2 else (1 if not sma_b1 else 0)) + (1 if blw_vw else 0)
+        if sma_b2 and abv_vw:
+            idx_reg = 2
+        elif sma_s2 and blw_vw:
+            idx_reg = -2
+        else:
+            idx_reg = 1 if i_bc > i_sc else (-1 if i_sc > i_bc else 0)
+
+    return idx_bar_chg, idx_12m_chg, idx_reg, idx_rs_chg, idx_rs_mid
+
+
+def run_kurumsal_tf(
     sub: pd.DataFrame,
     mode: str,
     price_scale: float,
     decimals: int,
     market: str,
-    bench_series: pd.Series | None,
+    bm_df: pd.DataFrame | None,
     bench_lbl: str,
     eff_idx_dxy: bool,
     dxy_corr: int,
+    usd_rate: float | None,
+    mtf_w: int,
+    mtf_m: int,
     now_utc: datetime,
     ysym: str = "",
     currency: str = "",
 ) -> dict | None:
-    """Kurumsal Yapi & FRVP PRO [v5.0] — TradingView v5.0 ile %100 Birebir 1G / 1H / 1A Motoru."""
+    """Muhurlu Kurumsal Masa Pine Script v6 — %100 Birebir 1G / 1H / 1A Karar Motoru."""
     if sub is None or len(sub) < 6:
         return None
 
@@ -733,66 +849,56 @@ def run_v50_tf(
     dates = sub.index
     n = len(c)
 
-    is_monthly = mode == "1A"
-    is_weekly = mode == "1H"
-    is_daily = mode == "1G"
-    use_2candle = is_daily
+    is_tf_m = mode == "1A"
+    is_tf_w = mode == "1H"
+    is_tf_d = mode == "1G"
 
-    # Varsayilan acik cekirdek (6A ve 1H kapali)
-    if is_daily:
-        active_tfs = ("12A", "3A", "1A")
-        lb_52h, rvol_len, rs_len, vw_tag = 252, 20, 20, "12A"
-    elif is_weekly:
-        active_tfs = ("12A", "3A")
-        lb_52h, rvol_len, rs_len, vw_tag = 52, 20, 20, "12A"
-    else:
-        active_tfs = ("12A",)
-        lb_52h, rvol_len, rs_len, vw_tag = 12, 12, 12, "10Y"
+    win_52 = 12 if is_tf_m else (52 if is_tf_w else 252)
+    rvol_len = 12 if is_tf_m else 20
+    sma_f_len = 12 if is_tf_m else (10 if is_tf_w else 50)
+    sma_s_len = 36 if is_tf_m else (40 if is_tf_w else 200)
+    rs_len = 12 if is_tf_m else 20
+    rs_mid_len = 24 if is_tf_m else (52 if is_tf_w else 63)
+    use_2c_conf = is_tf_d
 
-    # Tamamlanmis Mum Kilidi (Hafta sonu / ay ortasi %0 sapma)
-    is_live_open = is_last_bar_live(dates[-1], mode, market, now_utc, ysym, currency)
-    conf_i = (n - 2) if (is_live_open and n >= 3) else (n - 1)
-    conf_i2 = (conf_i - 1) if conf_i >= 1 else None
+    is_last_bar_open = is_last_bar_live(dates[-1], mode, market, now_utc, ysym, currency)
+    conf_i = (n - 2) if (is_last_bar_open and n >= 2) else (n - 1)
 
-    close = float(c[-1])
-    open_ = float(o[-1])
-    high = float(h[-1])
-    low = float(l[-1])
+    close, open_, high, low = float(c[-1]), float(o[-1]), float(h[-1]), float(l[-1])
 
-    # ATR 14 (Wilder RMA) + ATR14 Destekli Akilli Mesafe Tavani
+    # ATR 14 / 5 / 20 (Wilder RMA)
     prev_c_arr = np.roll(c, 1)
     prev_c_arr[0] = c[0]
     tr_arr = np.maximum(h - l, np.maximum(np.abs(h - prev_c_arr), np.abs(l - prev_c_arr)))
-    atr_arr = pd.Series(tr_arr).ewm(alpha=1.0 / 14.0, adjust=False, min_periods=1).mean().values
-    atr14 = float(atr_arr[-1]) if atr_arr[-1] > 0 else close * 0.015
-    touch_tol = min(max(atr14 * 0.20, close * 0.002), close * 0.015)
+    tr_s = pd.Series(tr_arr)
+    atr14_arr = tr_s.ewm(alpha=1.0 / 14.0, adjust=False, min_periods=1).mean().values
+    atr5_arr = tr_s.ewm(alpha=1.0 / 5.0, adjust=False, min_periods=1).mean().values
+    atr20_arr = tr_s.ewm(alpha=1.0 / 20.0, adjust=False, min_periods=1).mean().values
 
-    tf_max_ext_pct = 8.0 if is_monthly else (6.0 if is_weekly else 4.0)
-    atr_ext_pct = ((2.0 * atr14) / close) * 100.0 if close > 0 else tf_max_ext_pct
-    max_entry_dist = min(atr_ext_pct, tf_max_ext_pct)
+    atr14 = float(atr14_arr[-1]) if atr14_arr[-1] > 0 else close * 0.02
+    atr5_prev = float(atr5_arr[-2]) if n >= 6 else None
+    atr20_prev = float(atr20_arr[-2]) if n >= 21 else None
+    atr_pct = (atr14 / max(close, 1e-4)) * 100.0
+    touch_tol = min(max(atr14 * 0.25, close * 0.003), close * 0.015)
 
-    # Gercek 20B/12B Hacim & CLV Serisi
-    vol_s = pd.Series(v)
-    vol_sma_raw = vol_s.rolling(rvol_len, min_periods=rvol_len).mean()
-    vol_sma_prev = vol_sma_raw.shift(1)
-    cum_vol = np.cumsum(v)
+    # Hacim Ortalamasi (Mevcut Bar Haric [1]) & CLV
+    v_s = pd.Series(v)
+    v_sma_raw = v_s.rolling(rvol_len, min_periods=rvol_len).mean()
+    v_sma_prev = v_sma_raw.shift(1)
+    cum_v = np.cumsum(v)
     vol_sma_arr = np.zeros(n, dtype=float)
     for i in range(n):
-        pv = vol_sma_prev.iloc[i]
-        rv_raw = vol_sma_raw.iloc[i]
+        pv, rv_raw = v_sma_prev.iloc[i], v_sma_raw.iloc[i]
         if not pd.isna(pv) and pv > 0:
             vol_sma_arr[i] = float(pv)
         elif not pd.isna(rv_raw) and rv_raw > 0:
             vol_sma_arr[i] = float(rv_raw)
         elif i > 0:
-            vol_sma_arr[i] = float((cum_vol[i] - v[i]) / float(i))
+            vol_sma_arr[i] = float((cum_v[i] - v[i]) / float(i))
         else:
             vol_sma_arr[i] = float(v[i])
 
-    v_tail = v[-min(rvol_len, n):]
-    min_v_req = min(8, max(3, int(len(v_tail) * 0.5)))
-    has_vol = (vol_sma_arr[-1] > 0) and (int(np.count_nonzero(v_tail)) >= min_v_req)
-
+    has_vol = vol_sma_arr[-1] > 0 and int(np.count_nonzero(v[-min(rvol_len, n):])) >= 3
     raw_rvol_arr = np.where(vol_sma_arr > 0, v / np.maximum(vol_sma_arr, 1e-12), 1.0)
     bar_rng_arr = h - l
     clv_arr = np.where(
@@ -801,21 +907,87 @@ def run_v50_tf(
         np.where(c > o, 1.0, np.where(c < o, 0.0, 0.5)),
     )
     clv = float(clv_arr[-1])
+    safe_rng = np.maximum(bar_rng_arr, 1e-9)
+    lo_wick_arr = (np.minimum(o, c) - l) / safe_rng
+    hi_wick_arr = (h - np.maximum(o, c)) / safe_rng
 
-    # Tamamlanmis Mum Kayitlari & Fitil Oranlari
-    confirm_c = float(c[conf_i])
-    confirm_c2 = float(c[conf_i2]) if conf_i2 is not None else None
-    confirm_o = float(o[conf_i])
-    confirm_h = float(h[conf_i])
-    confirm_l = float(l[conf_i])
+    # VCP Daralma & Gercek USD Likidite
+    vs5_prev = float(np.mean(v[-6:-1])) if n >= 6 else None
+    vs20_prev = float(np.mean(v[-21:-1])) if n >= 21 else None
+    vcp_ready = (
+        atr5_prev is not None
+        and atr20_prev is not None
+        and atr20_prev > 0
+        and (atr5_prev / atr20_prev < 0.80)
+        and (not has_vol or (vs5_prev is not None and vs20_prev is not None and vs5_prev < vs20_prev * 0.90))
+    )
+    avg_turn = float(np.mean(c[-min(20, n):] * v[-min(20, n):])) if has_vol else None
+    liq_tf_mult = 21.0 if is_tf_m else (5.0 if is_tf_w else 1.0)
+    day_turn_usd = (avg_turn * usd_rate / liq_tf_mult) if (avg_turn is not None and usd_rate is not None) else None
+    is_illiquid = MIN_LIQ_M > 0.0 and has_vol and day_turn_usd is not None and day_turn_usd < (MIN_LIQ_M * 1e6)
+    tf_ext_cap = 8.0 if is_tf_m else (6.0 if is_tf_w else 4.0)
+    max_entry_dist = min(2.0 * atr_pct, tf_ext_cap)
+
+    # Yuvarlanan 52H Zirve / Dip Serisi & 52H Kirilim Durum Makinesi (Pine Section 5)
+    hi_52_s = pd.Series(h).rolling(win_52, min_periods=1).max().values
+    lo_52_s = pd.Series(l).rolling(win_52, min_periods=1).min().values
+    hi_52, lo_52 = float(hi_52_s[-1]), float(lo_52_s[-1])
+    pos_52 = max(0.0, min(100.0, ((close - lo_52) / (hi_52 - lo_52)) * 100.0)) if hi_52 > lo_52 else 50.0
+
+    h52_wait_lvl, l52_wait_lvl, h52_brk_lvl, l52_brk_lvl = None, None, None, None
+    h52_prev_abv, l52_prev_blw = False, False
+    h52_sig_fast, h52_sig_2c, l52_sig_fast, l52_sig_2c = False, False, False, False
+
+    start_52_sim = max(0, conf_i - 30)
+    for k in range(start_52_sim, conf_i + 1):
+        prev_h52_w, prev_l52_w = h52_wait_lvl, l52_wait_lvl
+        ck, ok_, clvk = float(c[k]), float(o[k]), float(clv_arr[k])
+        rvk = float(raw_rvol_arr[k]) if has_vol else 1.0
+        ch52_p = float(hi_52_s[k - 1]) if k > 0 else float(hi_52_s[0])
+        cl52_p = float(lo_52_s[k - 1]) if k > 0 else float(lo_52_s[0])
+
+        c_acc_now = has_vol and rvk >= 1.5 and clvk >= 0.65 and ck >= ok_
+        c_dst_now = has_vol and rvk >= 1.5 and clvk <= 0.35 and ck <= ok_
+        c_grn_now = ck > ok_ and clvk >= 0.55
+        c_red_now = ck < ok_ and clvk <= 0.45
+
+        h52_2c_ok = use_2c_conf and prev_h52_w is not None and ck > prev_h52_w and clvk >= 0.45 and not c_dst_now
+        h52_1st_ok = ck > ch52_p and c_grn_now and not h52_prev_abv
+        h52_sig_2c = h52_2c_ok
+        h52_sig_fast = (not h52_2c_ok) and h52_1st_ok and (c_acc_now or not use_2c_conf)
+        h52_brk_lvl = prev_h52_w if h52_2c_ok else (ch52_p if h52_sig_fast else None)
+        h52_wait_lvl = ch52_p if ((not h52_2c_ok) and h52_1st_ok and use_2c_conf and not c_acc_now) else None
+        h52_prev_abv = ck > ch52_p
+
+        l52_2c_ok = use_2c_conf and prev_l52_w is not None and ck < prev_l52_w and clvk <= 0.55 and not c_acc_now
+        l52_1st_ok = ck < cl52_p and c_red_now and not l52_prev_blw
+        l52_sig_2c = l52_2c_ok
+        l52_sig_fast = (not l52_2c_ok) and l52_1st_ok and (c_dst_now or not use_2c_conf)
+        l52_brk_lvl = prev_l52_w if l52_2c_ok else (cl52_p if l52_sig_fast else None)
+        l52_wait_lvl = cl52_p if ((not l52_2c_ok) and l52_1st_ok and use_2c_conf and not c_dst_now) else None
+        l52_prev_blw = ck < cl52_p
+
+    # Tamamlanmis Mum Kayitlari & Son 4 Kapanmis Mum Hafizasi
+    confirm_c, confirm_o = float(c[conf_i]), float(o[conf_i])
+    confirm_h, confirm_l = float(h[conf_i]), float(l[conf_i])
     confirm_clv = float(clv_arr[conf_i])
     confirm_rvol = float(raw_rvol_arr[conf_i]) if has_vol else 1.0
-    confirm_atr = float(atr_arr[conf_i])
-    conf_rng = max(confirm_h - confirm_l, 1e-9)
-    confirm_lo_wick = (min(confirm_o, confirm_c) - confirm_l) / conf_rng
-    confirm_hi_wick = (confirm_h - max(confirm_o, confirm_c)) / conf_rng
-    confirm_lo5_prev = float(np.min(l[conf_i - 5 : conf_i])) if conf_i >= 5 else None
-    confirm_hi5_prev = float(np.max(h[conf_i - 5 : conf_i])) if conf_i >= 5 else None
+    confirm_lo_wick = float(lo_wick_arr[conf_i])
+    confirm_hi_wick = float(hi_wick_arr[conf_i])
+    confirm_lo5 = float(np.min(l[conf_i - 5 : conf_i])) if conf_i >= 5 else None
+    confirm_hi5 = float(np.max(h[conf_i - 5 : conf_i])) if conf_i >= 5 else None
+
+    cf = []
+    for back in range(min(4, conf_i + 1)):
+        k = conf_i - back
+        cf.append({
+            "c": float(c[k]),
+            "pc": float(c[k - 1]) if k >= 1 else None,
+            "o": float(o[k]),
+            "clv": float(clv_arr[k]),
+            "rv": float(raw_rvol_arr[k]) if has_vol else 1.0,
+            "atr": float(atr14_arr[k]),
+        })
 
     conf_high_vol = has_vol and confirm_rvol >= 1.5
     conf_is_green = confirm_c > confirm_o and confirm_clv >= 0.55
@@ -824,970 +996,477 @@ def run_v50_tf(
     conf_dist = conf_high_vol and confirm_clv <= 0.35 and confirm_c <= confirm_o
     conf_absrb_bull = conf_high_vol and confirm_clv >= 0.50 and confirm_lo_wick >= 0.30 and not conf_dist
     conf_absrb = conf_high_vol and not conf_accum and not conf_dist
+    base_bull_swp = has_vol and confirm_lo_wick >= 0.35 and confirm_clv >= 0.60 and confirm_rvol >= 1.4
+    base_bear_swp = has_vol and confirm_hi_wick >= 0.35 and confirm_clv <= 0.40 and confirm_rvol >= 1.4
 
-    # Canli Kirmizi / Yesil Mum Freni
     live_chg_pct = ((close - confirm_c) / confirm_c) * 100.0 if confirm_c > 0 else 0.0
-    live_brake_thr = 3.0 if is_monthly else (2.5 if is_weekly else 1.5)
-    live_red_brake = is_live_open and ((live_chg_pct <= -live_brake_thr) or (close < open_ and clv <= 0.30 and close < confirm_c))
-    live_grn_brake = is_live_open and ((live_chg_pct >= live_brake_thr) or (close > open_ and clv >= 0.70 and close > confirm_c))
+    live_brake_thr = 3.0 if is_tf_m else (2.5 if is_tf_w else 1.5)
+    live_red_brake = is_last_bar_open and ((live_chg_pct <= -live_brake_thr) or (close < open_ and clv <= 0.30 and close < confirm_c))
+    live_grn_brake = is_last_bar_open and ((live_chg_pct >= live_brake_thr) or (close > open_ and clv >= 0.70 and close > confirm_c))
 
-    # Son 5 Tamamlanmis Mum Hafizasi (Taze 1-2 Bar Kirilim & ⚡ Tespiti)
-    cf_hist = []
-    for back in range(0, min(5, conf_i + 1)):
-        k = conf_i - back
-        pck = float(c[k - 1]) if k >= 1 else None
-        cf_hist.append(
-            (
-                float(c[k]),
-                pck,
-                float(o[k]),
-                float(h[k]),
-                float(l[k]),
-                float(clv_arr[k]),
-                float(raw_rvol_arr[k]) if has_vol else 1.0,
-                float(atr_arr[k]),
-            )
-        )
-
-    def flip_brk_up(lvl, cc, cc2, co, cclv, crv, catr):
-        if not use_2candle:
-            return cc > lvl
-        two_ok = (cc2 is not None) and (cc > lvl) and (cc2 > lvl)
-        buf = min(lvl * 0.005, (catr if catr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = has_vol and (crv >= 1.5 and cclv >= 0.65)
-        return two_ok or ((cc >= lvl + buf) and (cc >= co) and vol_ok)
-
-    def flip_brk_dn(lvl, cc, cc2, co, cclv, crv, catr):
-        if not use_2candle:
-            return cc < lvl
-        two_ok = (cc2 is not None) and (cc < lvl) and (cc2 < lvl)
-        buf = min(lvl * 0.005, (catr if catr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = has_vol and (crv >= 1.5 and cclv <= 0.35)
-        return two_ok or ((cc <= lvl - buf) and (cc <= co) and vol_ok)
-
-    def is_bull_fast(lvl):
-        if not use_2candle or not has_vol or lvl is None:
+    def f_fast_at(lvl, is_up: bool, k: int) -> bool:
+        if not has_vol or k < 0 or k >= len(cf) or lvl is None:
             return False
-        buf = min(lvl * 0.005, (confirm_atr if confirm_atr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = confirm_rvol >= 1.5 and confirm_clv >= 0.65
-        return confirm_c >= lvl + buf and confirm_c >= confirm_o and close > lvl and vol_ok
-
-    def is_bear_fast(lvl):
-        if not use_2candle or not has_vol or lvl is None:
+        it = cf[k]
+        ck, pck, ok_, clvk, rvk, atrk = it["c"], it["pc"], it["o"], it["clv"], it["rv"], it["atr"]
+        if not (ck > lvl if is_up else ck < lvl):
             return False
-        buf = min(lvl * 0.005, (confirm_atr if confirm_atr > 0 else lvl * 0.01) * 0.25)
-        vol_ok = confirm_rvol >= 1.5 and confirm_clv <= 0.35
-        return confirm_c <= lvl - buf and confirm_c <= confirm_o and close < lvl and vol_ok
+        buf = min(lvl * 0.005, (atrk if atrk > 0 else lvl * 0.01) * 0.25)
+        vok = (rvk >= 1.5 and clvk >= 0.65 and ck >= lvl + buf and ck >= ok_) if is_up else (rvk >= 1.5 and clvk <= 0.35 and ck <= lvl - buf and ck <= ok_)
+        frm = ((pck is not None and pck <= lvl) or ok_ <= lvl) if is_up else ((pck is not None and pck >= lvl) or ok_ >= lvl)
+        return frm and vok
 
-    def is_bull_conf(lvl):
-        if lvl is None:
+    def f_fresh_fast(lvl, is_up: bool) -> bool:
+        if not cf or lvl is None:
             return False
-        if use_2candle:
-            return ((confirm_c2 is not None and confirm_c > lvl and confirm_c2 > lvl and close > lvl) or is_bull_fast(lvl))
-        return confirm_c > lvl and close > lvl
-
-    def is_bear_conf(lvl):
-        if lvl is None:
-            return False
-        if use_2candle:
-            return ((confirm_c2 is not None and confirm_c < lvl and confirm_c2 < lvl and close < lvl) or is_bear_fast(lvl))
-        return confirm_c < lvl and close < lvl
-
-    def is_fresh_fast_bull(lvl):
-        if not use_2candle or not has_vol or not cf_hist or lvl is None or close <= lvl:
-            return False
-        for ck, pck, ok, hk, lk, clvk, rvk, atrk in cf_hist[:2]:
-            if ck <= lvl:
-                return False
-            buf_k = min(lvl * 0.005, (atrk if atrk > 0 else lvl * 0.01) * 0.25)
-            vok_k = rvk >= 1.5 and clvk >= 0.65
-            from_b = (pck is not None and pck <= lvl) or (ok <= lvl) or (lk <= lvl * 1.003)
-            if from_b and ck >= lvl + buf_k and ck >= ok and vok_k:
-                return True
+        last_ok = (cf[0]["clv"] >= 0.45 and not conf_dist) if is_up else (cf[0]["clv"] <= 0.55 and not conf_accum)
+        if last_ok and (close > lvl if is_up else close < lvl):
+            return f_fast_at(lvl, is_up, 0)
         return False
 
-    def is_fresh_fast_bear(lvl):
-        if not use_2candle or not has_vol or not cf_hist or lvl is None or close >= lvl:
+    def f_fresh_brk(lvl, is_up: bool) -> bool:
+        if lvl is None or not cf or not (close > lvl if is_up else close < lvl):
             return False
-        for ck, pck, ok, hk, lk, clvk, rvk, atrk in cf_hist[:2]:
-            if ck >= lvl:
-                return False
-            buf_k = min(lvl * 0.005, (atrk if atrk > 0 else lvl * 0.01) * 0.25)
-            vok_k = rvk >= 1.5 and clvk <= 0.35
-            from_a = (pck is not None and pck >= lvl) or (ok >= lvl) or (hk >= lvl * 0.997)
-            if from_a and ck <= lvl - buf_k and ck <= ok and vok_k:
-                return True
-        return False
-
-    def is_fresh_bull_brk(lvl):
-        if lvl is None or not is_bull_conf(lvl) or not cf_hist:
-            return False
-        if is_fresh_fast_bull(lvl):
+        if f_fresh_fast(lvl, is_up):
             return True
-        if use_2candle:
-            if len(cf_hist) >= 2:
-                c0 = cf_hist[0][0]
-                c1, pc1, o1, _, l1, _, _, _ = cf_hist[1]
-                if c0 > lvl and c1 > lvl and ((pc1 is not None and pc1 <= lvl) or o1 <= lvl or l1 <= lvl * 1.003):
-                    return True
-            if len(cf_hist) >= 3:
-                c0, c1 = cf_hist[0][0], cf_hist[1][0]
-                c2, pc2, o2, _, l2, _, _, _ = cf_hist[2]
-                if c0 > lvl and c1 > lvl and c2 > lvl and ((pc2 is not None and pc2 <= lvl) or o2 <= lvl or l2 <= lvl * 1.003):
-                    return True
-        else:
-            for ck, pck, ok, _, lk, _, _, _ in cf_hist[:2]:
-                if ck <= lvl:
-                    return False
-                if (pck is not None and pck <= lvl) or ok <= lvl or lk <= lvl * 1.003:
-                    return True
+        if use_2c_conf and len(cf) >= 2:
+            c0, clv0 = cf[0]["c"], cf[0]["clv"]
+            c1, o1, pc1 = cf[1]["c"], cf[1]["o"], cf[1]["pc"]
+            dir_ok = (c0 > lvl and c1 > lvl and clv0 >= 0.45 and not conf_dist) if is_up else (c0 < lvl and c1 < lvl and clv0 <= 0.55 and not conf_accum)
+            fr1 = ((pc1 is not None and pc1 <= lvl) or o1 <= lvl) if is_up else ((pc1 is not None and pc1 >= lvl) or o1 >= lvl)
+            return dir_ok and fr1 and not f_fast_at(lvl, is_up, 1)
+        if not use_2c_conf:
+            c0, o0, pc0, clv0 = cf[0]["c"], cf[0]["o"], cf[0]["pc"], cf[0]["clv"]
+            fr0 = ((pc0 is not None and pc0 <= lvl) or o0 <= lvl) if is_up else ((pc0 is not None and pc0 >= lvl) or o0 >= lvl)
+            return (c0 > lvl and c0 >= o0 and clv0 >= 0.50 and fr0) if is_up else (c0 < lvl and c0 <= o0 and clv0 <= 0.50 and fr0)
         return False
 
-    def is_fresh_bear_brk(lvl):
-        if lvl is None or not is_bear_conf(lvl) or not cf_hist:
-            return False
-        if is_fresh_fast_bear(lvl):
-            return True
-        if use_2candle:
-            if len(cf_hist) >= 2:
-                c0 = cf_hist[0][0]
-                c1, pc1, o1, h1, _, _, _, _ = cf_hist[1]
-                if c0 < lvl and c1 < lvl and ((pc1 is not None and pc1 >= lvl) or o1 >= lvl or h1 >= lvl * 0.997):
-                    return True
-            if len(cf_hist) >= 3:
-                c0, c1 = cf_hist[0][0], cf_hist[1][0]
-                c2, pc2, o2, h2, _, _, _, _ = cf_hist[2]
-                if c0 < lvl and c1 < lvl and c2 < lvl and ((pc2 is not None and pc2 >= lvl) or o2 >= lvl or h2 >= lvl * 0.997):
-                    return True
-        else:
-            for ck, pck, ok, hk, _, _, _, _ in cf_hist[:2]:
-                if ck >= lvl:
-                    return False
-                if (pck is not None and pck >= lvl) or ok >= lvl or hk >= lvl * 0.997:
-                    return True
-        return False
+    def f_wait_brk(lvl) -> int:
+        if lvl is None or not cf:
+            return 0
+        c0, o0, pc0 = cf[0]["c"], cf[0]["o"], cf[0]["pc"]
+        w_up_1g = use_2c_conf and close > lvl and c0 > lvl and c0 >= o0 and ((pc0 is not None and pc0 <= lvl) or o0 <= lvl) and not f_fresh_brk(lvl, True)
+        w_dn_1g = use_2c_conf and close < lvl and c0 < lvl and c0 <= o0 and ((pc0 is not None and pc0 >= lvl) or o0 >= lvl) and not f_fresh_brk(lvl, False)
+        w_up_lv = is_last_bar_open and confirm_c <= lvl and close > lvl and not f_fresh_brk(lvl, True)
+        w_dn_lv = is_last_bar_open and confirm_c >= lvl and close < lvl and not f_fresh_brk(lvl, False)
+        return 1 if (w_up_1g or w_up_lv) else (-1 if (w_dn_1g or w_dn_lv) else 0)
 
-    # Takvim sinirlari & Welford VWAP (1G/1H: 12A · 1A: 10Y) + Bagimsiz ONC.12A VWAP
-    bounds = calc_period_bounds(dates, active_tfs)
-    hlc3 = (h + l + c) / 3.0
-    vw_vols = v if has_vol else np.ones(n, dtype=float)
+    # SMA 50/200, Gap-CLV 52H Alici/Satici, Yuvarlanan 52H VWAP & 200 Satir 52H FRVP
+    sma_fast = float(np.mean(c[-sma_f_len:])) if n >= sma_f_len else None
+    sma_slow = float(np.mean(c[-sma_s_len:])) if n >= sma_s_len else None
+    sma_slow_eff = sma_slow if sma_slow is not None else sma_fast
 
-    if is_monthly:
-        cur_dec = dates[-1].year // 10
-        vw_start = 0
-        for idx_d in range(n - 1, -1, -1):
-            if dates[idx_d].year // 10 != cur_dec:
-                vw_start = idx_d + 1
-                break
-    else:
-        vw_start = bounds["12A"][0]
-
-    vw_arr, sd_arr = calc_welford_vwap(hlc3, vw_vols, vw_start)
-    vwap_val = float(vw_arr[-1]) if len(vw_arr) > 0 else None
-    stdev = float(sd_arr[-1]) if len(sd_arr) > 0 else 0.0
-    vwap_z = ((close - vwap_val) / stdev) if (vwap_val is not None and stdev > 0) else 0.0
-    vw_bars = len(vw_arr)
-    vw_off = 4 if vw_bars >= 5 else max(0, min(vw_bars - 1, 4))
-    vw_prev = float(vw_arr[-1 - vw_off]) if vw_bars >= 2 else vwap_val
-    vwap_slp = (((vwap_val - vw_prev) / vw_prev) * 100.0) if (vw_bars >= 2 and vwap_val and vw_prev and vw_prev > 0) else 0.0
-
-    # Tamamlanmis Mum VWAP & Bantlari (Stop Avi / Taze Kirilim Teyidi)
-    c_vw_rel = conf_i - vw_start
-    if 0 <= c_vw_rel < len(vw_arr):
-        conf_vwap_val = float(vw_arr[c_vw_rel])
-        conf_sd = float(sd_arr[c_vw_rel])
-        conf_vwap_z = ((confirm_c - conf_vwap_val) / conf_sd) if conf_sd > 0 else 0.0
-        conf_u1, conf_l1 = conf_vwap_val + conf_sd, conf_vwap_val - conf_sd
-        conf_u2, conf_l2 = conf_vwap_val + 2.0 * conf_sd, conf_vwap_val - 2.0 * conf_sd
-    else:
-        conf_vwap_val, conf_vwap_z = vwap_val, vwap_z
-        conf_u1 = (vwap_val + stdev) if vwap_val is not None else None
-        conf_l1 = (vwap_val - stdev) if vwap_val is not None else None
-        conf_u2 = (vwap_val + 2.0 * stdev) if vwap_val is not None else None
-        conf_l2 = (vwap_val - 2.0 * stdev) if vwap_val is not None else None
-
-    # Bagimsiz ONC.12A VWAP
-    prev_vwap12_val = None
-    _, _, p12_s, p12_e = bounds["12A"]
-    if p12_s is not None and p12_e is not None and p12_e >= p12_s:
-        pvw_arr, _ = calc_welford_vwap(hlc3, vw_vols, p12_s, p12_e)
-        if len(pvw_arr) > 0:
-            prev_vwap12_val = float(pvw_arr[-1])
-
-    # Yuvarlanan 52H Konum (%0-100) + Gap Korumali CLV 52H Alici/Satici
-    w52 = min(lb_52h, n)
-    hi_52w = float(np.max(h[-w52:]))
-    lo_52w = float(np.min(l[-w52:]))
-    pos_52w = max(0.0, min(100.0, ((close - lo_52w) / (hi_52w - lo_52w)) * 100.0)) if hi_52w > lo_52w else 50.0
-    dd_52w = ((close - hi_52w) / hi_52w) * 100.0 if hi_52w > 0 else 0.0
-    up_52w = ((close - lo_52w) / lo_52w) * 100.0 if lo_52w > 0 else 999.0
-    is_52w_high = pos_52w >= 97.0 or dd_52w >= -0.5
-    is_52w_low = (not is_52w_high) and (pos_52w <= 3.0 or up_52w <= 2.0)
-
+    s52 = max(0, n - win_52)
     buy_pct_52w = None
     if has_vol:
-        s52 = max(0, n - w52)
-        up_52_sum, dn_52_sum = 0.0, 0.0
+        up_52, dn_52 = 0.0, 0.0
         for i in range(s52, n):
             vi = float(v[i])
             if vi <= 0:
                 continue
             ref_c = float(c[i - 1]) if i > 0 else float(o[i])
-            tr_hi = max(float(h[i]), ref_c)
-            tr_lo = min(float(l[i]), ref_c)
-            clv_gap = max(0.0, min(1.0, (float(c[i]) - tr_lo) / (tr_hi - tr_lo))) if tr_hi > tr_lo else float(clv_arr[i])
-            up_52_sum += vi * clv_gap
-            dn_52_sum += vi * (1.0 - clv_gap)
-        tot_52_v = up_52_sum + dn_52_sum
-        if tot_52_v > 0:
-            buy_pct_52w = (up_52_sum / tot_52_v) * 100.0
+            tr_hi, tr_lo = max(float(h[i]), ref_c), min(float(l[i]), ref_c)
+            clv_g = max(0.0, min(1.0, (float(c[i]) - tr_lo) / (tr_hi - tr_lo))) if tr_hi > tr_lo else float(clv_arr[i])
+            up_52 += vi * clv_g
+            dn_52 += vi * (1.0 - clv_g)
+        if (up_52 + dn_52) > 0:
+            buy_pct_52w = (up_52 / (up_52 + dn_52)) * 100.0
 
-    # Endeks & Goreli Guc (RS) — TV v5.0 Birebir
-    sym_bar_chg = ((close - float(c[-2])) / float(c[-2])) * 100.0 if n >= 2 and c[-2] != 0 else None
-    sym_rs_chg = ((close - float(c[-1 - rs_len])) / float(c[-1 - rs_len])) * 100.0 if n > rs_len and c[-1 - rs_len] != 0 else sym_bar_chg
-    idx_bar_chg, idx_12m_chg, idx_rs_chg = None, None, None
-    if bench_series is not None and len(bench_series) >= 3:
-        b_al = bench_series.reindex(dates, method="ffill").dropna()
-        if len(b_al) >= 2:
-            b_last = float(b_al.iloc[-1])
-            b_prev = float(b_al.iloc[-2])
-            if b_prev != 0:
-                idx_bar_chg = ((b_last - b_prev) / b_prev) * 100.0
-            b_12_idx = max(0, len(b_al) - 1 - lb_52h)
-            b_12 = float(b_al.iloc[b_12_idx])
-            if b_12 != 0:
-                idx_12m_chg = ((b_last - b_12) / b_12) * 100.0
-            if len(b_al) > rs_len:
-                b_rs0 = float(b_al.iloc[-1 - rs_len])
-                if b_rs0 != 0:
-                    idx_rs_chg = ((b_last - b_rs0) / b_rs0) * 100.0
+    vwap_val, vwap_std = calc_rolling_vwap_at(h, l, c, v, has_vol, n - 1, win_52)
+    vwap_prev, _ = calc_rolling_vwap_at(h, l, c, v, has_vol, max(0, n - 5), win_52)
+    vwap_u1 = (vwap_val + vwap_std) if vwap_val is not None else None
+    vwap_d1 = (vwap_val - vwap_std) if vwap_val is not None else None
+    vwap_u2 = (vwap_val + 2.0 * vwap_std) if vwap_val is not None else None
+    vwap_d2 = (vwap_val - 2.0 * vwap_std) if vwap_val is not None else None
+    vwap_z = ((close - vwap_val) / vwap_std) if (vwap_val is not None and vwap_std > 0) else 0.0
+    vwap_zr = p_round(vwap_z, 1)
+    vwap_slp = ((vwap_val - vwap_prev) / vwap_prev) * 100.0 if (vwap_val and vwap_prev and vwap_prev > 0) else 0.0
 
-    rs_diff = (sym_bar_chg - idx_bar_chg) if (sym_bar_chg is not None and idx_bar_chg is not None) else None
-    eff_rs_diff = (sym_rs_chg - idx_rs_chg) if (sym_rs_chg is not None and idx_rs_chg is not None) else rs_diff
+    poc_lvl, vah_lvl, val_lvl = calc_frvp_52w(h[s52:], l[s52:], c[s52:], v[s52:], has_vol, rows=200)
 
-    # ---- KURUMSAL CEKIRDEK SEVIYELERI & HAVUZLARI (TV v5.0 AGIRLIKLARIYLA BIREBIR) ----
-    tf_weights = {
-        "12A": (3.0, 2.0, True),
-        "3A": (2.0, 1.5, True),
-        "1A": (1.2, 0.0, False),
-    }
-    core_pools = []
-    core_lvls = []
-    p12_poc_val = None
-    p12_valid = False
+    # 12 Kurumsal Seviye Agirlikli Tarama (Pine Section 8 ile %100 Birebir)
+    levels = [
+        (vwap_u2, "VW +2σ", "+2σ", 1.2),
+        (vah_lvl, "VAH", "VAH", 2.0),
+        (vwap_u1, "VW +1σ", "+1σ", 1.5),
+        (poc_lvl, "POC", "POC", 3.0),
+        (vwap_val, "VWAP", "VWAP", 3.0),
+        (sma_fast, "SMA 50", "SMA50", 2.0),
+        (sma_slow, "SMA 200", "SMA200", 3.0),
+        (val_lvl, "VAL", "VAL", 2.0),
+        (vwap_d1, "VW -1σ", "-1σ", 1.5),
+        (vwap_d2, "VW -2σ", "-2σ", 1.2),
+        (hi_52, "52H Üst", "52H↑", 2.5),
+        (lo_52, "52H Alt", "52H↓", 2.5),
+    ]
 
-    for tf in active_tfs:
-        w_main, w_va, need_prev_frvp = tf_weights[tf]
-        cs, ce, ps, pe = bounds[tf]
+    n_abv, n_blw, w_abv, w_blw = 0, 0, 0.0, 0.0
+    nr_res_d, nr_res_nm, nr_res_sn, nr_res_p = 1e10, "Yok", "", None
+    nr_sup_d, nr_sup_nm, nr_sup_sn, nr_sup_p = 1e10, "Yok", "", None
+    cls_d, cls_sn, cls_p = 1e10, "", None
+    fb_hit, fb_fast, fb_sn, fb_d, fb_w = False, False, "", 1e10, -1.0
+    fs_hit, fs_fast, fs_sn, fs_d, fs_w = False, False, "", 1e10, -1.0
+    w2_dir, w2_sn, w2_d, w2_w = 0, "", 1e10, -1.0
+    swp_b_hit, swp_b_sn, swp_b_d, swp_bw = False, "", 1e10, -1.0
+    swp_s_hit, swp_s_sn, swp_s_d, swp_sw = False, "", 1e10, -1.0
 
-        co = float(o[cs])
-        core_lvls.append({"p": co, "nm": f"{tf} Aç", "w": w_main})
-
-        poc_p, vah_p, val_p, _ = calc_frvp_clv(h[cs:ce + 1], l[cs:ce + 1], c[cs:ce + 1], o[cs:ce + 1], v[cs:ce + 1], has_vol, rows=200)
-        if poc_p is not None:
-            core_lvls.append({"p": poc_p, "nm": f"{tf} POC", "w": w_main})
-            if w_va > 0:
-                core_lvls.append({"p": vah_p, "nm": f"{tf} VAH", "w": w_va})
-                core_lvls.append({"p": val_p, "nm": f"{tf} VAL", "w": w_va})
-
-        if need_prev_frvp and ps is not None and pe is not None and pe >= ps:
-            ppoc, pvah, pval, _ = calc_frvp_clv(h[ps:pe + 1], l[ps:pe + 1], c[ps:pe + 1], o[ps:pe + 1], v[ps:pe + 1], has_vol, rows=200)
-            if ppoc is not None:
-                poc_init_side = 1 if o[cs] > ppoc else (-1 if o[cs] < ppoc else 0)
-                poc_mitigated = False
-                conf_bars = 0
-                for k in range(cs, conf_i + 1):
-                    ck = float(c[k])
-                    ck2 = float(c[k - 1]) if (conf_bars >= 1 and k >= 1) else None
-                    conf_bars += 1
-                    if poc_init_side == 0:
-                        poc_init_side = 1 if ck > ppoc else (-1 if ck < ppoc else 0)
-                    elif poc_init_side == 1:
-                        if flip_brk_dn(ppoc, ck, ck2, float(o[k]), float(clv_arr[k]), float(raw_rvol_arr[k]) if has_vol else 1.0, float(atr_arr[k])):
-                            poc_mitigated = True
-                            break
-                    elif poc_init_side == -1:
-                        if flip_brk_up(ppoc, ck, ck2, float(o[k]), float(clv_arr[k]), float(raw_rvol_arr[k]) if has_vol else 1.0, float(atr_arr[k])):
-                            poc_mitigated = True
-                            break
-
-                if tf == "12A":
-                    p12_valid = True
-                    p12_poc_val = ppoc
-
-                if not poc_mitigated:
-                    core_lvls.append({"p": ppoc, "nm": f"ÖNC.{tf} POC", "w": w_main})
-                if w_va > 0:
-                    core_lvls.append({"p": pvah, "nm": f"ÖNC.{tf} VAH", "w": w_va})
-                    core_lvls.append({"p": pval, "nm": f"ÖNC.{tf} VAL", "w": w_va})
-
-        if ps is not None and pe is not None and pe >= ps:
-            po, pc = float(o[ps]), float(c[pe])
-            ph, pl_ = float(np.max(h[ps:pe + 1])), float(np.min(l[ps:pe + 1]))
-            b_top, b_bot = max(po, pc), min(po, pc)
-            p_rng = max(ph - pl_, close * 0.0002)
-            m_zh = max(close * 0.0002, p_rng * 0.02)
-            u_bot = (ph - m_zh) if (ph - b_top) < m_zh else b_top
-            d_top = (pl_ + m_zh) if (b_bot - pl_) < m_zh else b_bot
-            m_val, e_val = (b_top + b_bot) * 0.5, (ph + pl_) * 0.5
-            e_top, e_bot = max(m_val, e_val), min(m_val, e_val)
-            if e_top - e_bot < close * 0.0001:
-                e_top += close * 0.00005
-                e_bot -= close * 0.00005
-
-            protect_eq = tf == "12A"
-            up_fl, up_dead, dn_fl, dn_dead, eq_dead = False, False, False, False, False
-            run_h, run_l = -1e18, 1e18
-            for k in range(cs, conf_i + 1):
-                ck = float(c[k])
-                ck2 = float(c[k - 1]) if k >= 1 else None
-                ok_k, clvk = float(o[k]), float(clv_arr[k])
-                rvk = float(raw_rvol_arr[k]) if has_vol else 1.0
-                atrk = float(atr_arr[k])
-                run_h = max(run_h, float(h[k]))
-                run_l = min(run_l, float(l[k]))
-                if not up_dead:
-                    if not up_fl and flip_brk_up(ph, ck, ck2, ok_k, clvk, rvk, atrk):
-                        up_fl = True
-                    elif up_fl and flip_brk_dn(u_bot, ck, ck2, ok_k, clvk, rvk, atrk):
-                        up_dead = True
-                if not dn_dead:
-                    if not dn_fl and flip_brk_dn(pl_, ck, ck2, ok_k, clvk, rvk, atrk):
-                        dn_fl = True
-                    elif dn_fl and flip_brk_up(d_top, ck, ck2, ok_k, clvk, rvk, atrk):
-                        dn_dead = True
-                if (not protect_eq) and (not eq_dead):
-                    e_out = flip_brk_up(e_top, ck, ck2, ok_k, clvk, rvk, atrk) or flip_brk_dn(e_bot, ck, ck2, ok_k, clvk, rvk, atrk)
-                    if (run_h > e_top and run_l < e_bot) and e_out:
-                        eq_dead = True
-
-            if not up_dead:
-                core_pools.append({
-                    "top": ph, "bot": u_bot,
-                    "dir": 1 if up_fl else -1,
-                    "base": f"{tf} {'Flip Destek' if up_fl else 'Direnç'}",
-                    "w": w_main,
-                })
-            if not eq_dead:
-                core_pools.append({
-                    "top": e_top, "bot": e_bot,
-                    "dir": 0,
-                    "base": f"{tf} Orta",
-                    "w": w_main * 0.6,
-                })
-            if not dn_dead:
-                core_pools.append({
-                    "top": d_top, "bot": pl_,
-                    "dir": -1 if dn_fl else 1,
-                    "base": f"{tf} {'Flip Direnç' if dn_fl else 'Talep'}",
-                    "w": w_main,
-                })
-
-    if vwap_val is not None:
-        core_lvls.append({"p": vwap_val, "nm": f"{vw_tag} VWAP", "w": 3.0})
-    if prev_vwap12_val is not None:
-        core_lvls.append({"p": prev_vwap12_val, "nm": "ÖNC.12A VWAP", "w": 3.0})
-         # ---- v5.0 KURUMSAL MASA TARAMA & LİKİDİTE SÜPÜRME (STOP AVI) MOTORU ----
-    base_bull_sweep = has_vol and confirm_lo_wick >= 0.35 and confirm_clv >= 0.65 and confirm_rvol >= 1.2
-    base_bear_sweep = has_vol and confirm_hi_wick >= 0.35 and confirm_clv <= 0.35 and confirm_rvol >= 1.2
-
-    n_abv, n_blw = 0, 0
-    w_abv, w_blw = 0.0, 0.0
-    nr_res_d, nr_res_nm, nr_res_p = 1e10, "Yok", None
-    nr_sup_d, nr_sup_nm, nr_sup_p = 1e10, "Yok", None
-    in_res_top_d, in_res_top_nm, in_res_top_p = 1e10, "", None
-    in_sup_bot_d, in_sup_bot_nm, in_sup_bot_p = 1e10, "", None
-    in_test, wait_2nd = False, False
-    fresh_bull_brk, fresh_bear_brk = False, False
-    fast_bull_brk, fast_bear_brk = False, False
-    fresh_bull_nm, fresh_bear_nm = "", ""
-    vwap_poc_cf = False
-    in_sup_pool, in_res_pool = False, False
-    swept_bull_lvl, swept_bear_lvl = False, False
-    swept_bull_nm, swept_bear_nm = "", ""
-    touch_cnt, best_t_rk, best_t_df, best_t_nm = 0, -1, 1e10, ""
-    best_fb_rk, best_fs_rk, best_sb_rk, best_ss_rk = -1, -1, -1, -1
-
-    for lv in core_lvls:
-        p_lv, nm_lv, w_lv = lv["p"], lv["nm"], lv["w"]
-        df = abs(close - p_lv)
-        rk_l = lvl_rank(nm_lv)
-
-        if base_bull_sweep and confirm_l < p_lv and confirm_c > p_lv and close > p_lv:
-            swept_bull_lvl = True
-            if rk_l > best_sb_rk:
-                best_sb_rk, swept_bull_nm = rk_l, nm_lv
-        if base_bear_sweep and confirm_h > p_lv and confirm_c < p_lv and close < p_lv:
-            swept_bear_lvl = True
-            if rk_l > best_ss_rk:
-                best_ss_rk, swept_bear_nm = rk_l, nm_lv
-
-        if vwap_val is not None and "POC" in nm_lv and abs(vwap_val - p_lv) / max(vwap_val, 1e-4) <= 0.006:
-            vwap_poc_cf = True
-
-        if close > p_lv:
-            if w_lv > 0:
-                n_abv += 1
-                w_abv += w_lv
-            pct_s = ((close - p_lv) / max(close, 1e-4)) * 100.0
-            if pct_s < nr_sup_d:
-                nr_sup_d, nr_sup_nm, nr_sup_p = pct_s, nm_lv, p_lv
-        elif close < p_lv:
-            if w_lv > 0:
-                n_blw += 1
-                w_blw += w_lv
-            pct_r = ((p_lv - close) / max(close, 1e-4)) * 100.0
-            if pct_r < nr_res_d:
-                nr_res_d, nr_res_nm, nr_res_p = pct_r, nm_lv, p_lv
-
-        if df <= max(touch_tol, p_lv * 0.003):
-            in_test = True
-            touch_cnt += 1
-            if rk_l > best_t_rk or (rk_l == best_t_rk and df < best_t_df):
-                best_t_rk, best_t_df, best_t_nm = rk_l, df, nm_lv
-
-        bf_lv = is_fresh_fast_bull(p_lv)
-        sf_lv = is_fresh_fast_bear(p_lv)
-        br_lv = bf_lv or is_fresh_bull_brk(p_lv)
-        sr_lv = sf_lv or is_fresh_bear_brk(p_lv)
-        if bf_lv:
-            fast_bull_brk = True
-        if br_lv:
-            fresh_bull_brk = True
-            if rk_l > best_fb_rk:
-                best_fb_rk, fresh_bull_nm = rk_l, nm_lv
-        if sf_lv:
-            fast_bear_brk = True
-        if sr_lv:
-            fresh_bear_brk = True
-            if rk_l > best_fs_rk:
-                best_fs_rk, fresh_bear_nm = rk_l, nm_lv
-
-        if df <= atr14 * 3.0 and not bf_lv and not sf_lv and not is_bull_fast(p_lv) and not is_bear_fast(p_lv):
-            btwn_live = (close > p_lv and confirm_c < p_lv) or (close < p_lv and confirm_c > p_lv)
-            btwn_c2 = use_2candle and (confirm_c2 is not None) and (
-                (confirm_c > p_lv and confirm_c2 <= p_lv) or (confirm_c < p_lv and confirm_c2 >= p_lv)
-            )
-            if btwn_live or btwn_c2:
-                wait_2nd = True
-
-    # VWAP ±1σ ve ±2σ Bantlari Uzerinden Taze Kirilim & Stop Avi Teyidi
-    for idx_v, (vlp, vnm) in enumerate([(conf_l2, "VWAP -2σ"), (conf_l1, "VWAP -1σ"), (conf_u1, "VWAP +1σ"), (conf_u2, "VWAP +2σ")]):
-        if vlp is None:
+    for i, (p, nm, sn, w) in enumerate(levels):
+        if p is None:
             continue
-        rk_v = 45 if idx_v in (0, 3) else 35
-        if base_bull_sweep and confirm_l < vlp and confirm_c > vlp and close > vlp:
-            swept_bull_lvl = True
-            if rk_v > best_sb_rk:
-                best_sb_rk, swept_bull_nm = rk_v, vnm
-        if base_bear_sweep and confirm_h > vlp and confirm_c < vlp and close < vlp:
-            swept_bear_lvl = True
-            if rk_v > best_ss_rk:
-                best_ss_rk, swept_bear_nm = rk_v, vnm
-        if idx_v <= 1:
-            if is_fresh_fast_bull(vlp):
-                fast_bull_brk, fresh_bull_brk = True, True
-                if rk_v > best_fb_rk:
-                    best_fb_rk, fresh_bull_nm = rk_v, vnm
-            elif is_fresh_bull_brk(vlp):
-                fresh_bull_brk = True
-                if rk_v > best_fb_rk:
-                    best_fb_rk, fresh_bull_nm = rk_v, vnm
-        if is_fresh_fast_bear(vlp):
-            fast_bear_brk, fresh_bear_brk = True, True
-            if rk_v > best_fs_rk:
-                best_fs_rk, fresh_bear_nm = rk_v, vnm
-        elif is_fresh_bear_brk(vlp):
-            fresh_bear_brk = True
-            if rk_v > best_fs_rk:
-                best_fs_rk, fresh_bear_nm = rk_v, vnm
+        df_pct = (abs(close - p) / max(close, 1e-4)) * 100.0
+        if df_pct < cls_d:
+            cls_d, cls_sn, cls_p = df_pct, sn, p
+        if base_bull_swp and confirm_l < p and confirm_c > p and close > p and (w > swp_bw or (w == swp_bw and df_pct < swp_b_d)):
+            swp_b_hit, swp_b_sn, swp_b_d, swp_bw = True, sn, df_pct, w
+        if base_bear_swp and confirm_h > p and confirm_c < p and close < p and (w > swp_sw or (w == swp_sw and df_pct < swp_s_d)):
+            swp_s_hit, swp_s_sn, swp_s_d, swp_sw = True, sn, df_pct, w
+        if close >= p:
+            n_abv += 1
+            w_abv += w
+            if p < close and df_pct < nr_sup_d:
+                nr_sup_d, nr_sup_nm, nr_sup_sn, nr_sup_p = df_pct, nm, sn, p
+        else:
+            n_blw += 1
+            w_blw += w
+            if df_pct < nr_res_d:
+                nr_res_d, nr_res_nm, nr_res_sn, nr_res_p = df_pct, nm, sn, p
+        if i <= 9:
+            ff_b = f_fresh_fast(p, True)
+            fb = ff_b or f_fresh_brk(p, True)
+            ff_s = f_fresh_fast(p, False)
+            fs = ff_s or f_fresh_brk(p, False)
+            if fb and (w > fb_w or (w == fb_w and df_pct < fb_d)):
+                fb_hit, fb_fast, fb_sn, fb_d, fb_w = True, ff_b, sn, df_pct, w
+            if fs and (w > fs_w or (w == fs_w and df_pct < fs_d)):
+                fs_hit, fs_fast, fs_sn, fs_d, fs_w = True, ff_s, sn, df_pct, w
+            wd = f_wait_brk(p)
+            if wd != 0 and (w > w2_w or (w == w2_w and df_pct < w2_d)):
+                w2_dir, w2_sn, w2_d, w2_w = wd, sn, df_pct, w
 
-    if base_bull_sweep and confirm_lo5_prev is not None and confirm_l < confirm_lo5_prev and confirm_c > confirm_lo5_prev and close > confirm_lo5_prev:
-        if not swept_bull_lvl:
-            swept_bull_lvl, swept_bull_nm = True, "5B Dip"
-    if base_bear_sweep and confirm_hi5_prev is not None and confirm_h > confirm_hi5_prev and confirm_c < confirm_hi5_prev and close < confirm_hi5_prev:
-        if not swept_bear_lvl:
-            swept_bear_lvl, swept_bear_nm = True, "5B Zirve"
+    h52_fresh = close >= hi_52 * 0.98 and not live_red_brake and not (is_last_bar_open and close < open_ and vwap_zr >= 2.0)
+    l52_fresh = close <= lo_52 * 1.02 and not live_grn_brake and not (is_last_bar_open and close > open_ and vwap_zr <= -2.0)
+    if h52_fresh and (h52_sig_fast or h52_sig_2c) and h52_brk_lvl is not None and close >= h52_brk_lvl:
+        fb_hit, fb_fast, fb_sn, fb_d, fb_w = True, (h52_sig_fast and conf_accum), "52H↑", 0.0, 3.2
+    elif h52_fresh and h52_wait_lvl is not None and close >= h52_wait_lvl and (w2_dir == 0 or 3.2 > w2_w):
+        w2_dir, w2_sn, w2_d, w2_w = 1, "52H↑", 0.0, 3.2
+    if l52_fresh and (l52_sig_fast or l52_sig_2c) and l52_brk_lvl is not None and close <= l52_brk_lvl:
+        fs_hit, fs_fast, fs_sn, fs_d, fs_w = True, (l52_sig_fast and conf_dist), "52H↓", 0.0, 3.2
+    elif l52_fresh and l52_wait_lvl is not None and close <= l52_wait_lvl and (w2_dir == 0 or 3.2 > w2_w):
+        w2_dir, w2_sn, w2_d, w2_w = -1, "52H↓", 0.0, 3.2
 
-    hit_parts = []
-    for p in core_pools:
-        pt, pb, pd_, pbase, pw = p["top"], p["bot"], p["dir"], p["base"], p["w"]
-        rk_p = 50 if pbase.startswith("12A") else (30 if pbase.startswith("3A") else 20)
+    valid_bull_swp = base_bull_swp and (swp_b_hit or vwap_zr <= -1.0 or (confirm_lo5 is not None and confirm_l < confirm_lo5 and confirm_c > confirm_lo5))
+    valid_bear_swp = base_bear_swp and (swp_s_hit or vwap_zr >= 1.0 or (confirm_hi5 is not None and confirm_h > confirm_hi5 and confirm_c < confirm_hi5))
 
-        if base_bull_sweep and pd_ == 1 and confirm_l <= pt and confirm_c >= pb and close >= pb:
-            swept_bull_lvl = True
-            if rk_p > best_sb_rk:
-                best_sb_rk, swept_bull_nm = rk_p, pbase
-        if base_bear_sweep and pd_ == -1 and confirm_h >= pb and confirm_c <= pt and close <= pt:
-            swept_bear_lvl = True
-            if rk_p > best_ss_rk:
-                best_ss_rk, swept_bear_nm = rk_p, pbase
+    # Endeks Rejimi & Cift Pencereli Goreli Guc (RS)
+    idx_bar_chg, idx_12m_chg, idx_reg, idx_rs_chg, idx_rs_mid = calc_benchmark_metrics(bm_df, dates, sma_f_len, sma_s_len, win_52, rs_len, rs_mid_len)
+    sym_bar_chg = ((close - float(c[-2])) / float(c[-2])) * 100.0 if n >= 2 and c[-2] != 0 else None
+    sym_rs_chg = ((close - float(c[-1 - rs_len])) / float(c[-1 - rs_len])) * 100.0 if (n > rs_len and c[-1 - rs_len] != 0) else sym_bar_chg
+    sym_rs_mid = ((close - float(c[-1 - rs_mid_len])) / float(c[-1 - rs_mid_len])) * 100.0 if (n > rs_mid_len and c[-1 - rs_mid_len] != 0) else None
+    eff_rs_diff = (sym_rs_chg - idx_rs_chg) if (sym_rs_chg is not None and idx_rs_chg is not None) else ((sym_bar_chg - idx_bar_chg) if (sym_bar_chg is not None and idx_bar_chg is not None) else None)
+    mid_rs_diff = (sym_rs_mid - idx_rs_mid) if (sym_rs_mid is not None and idx_rs_mid is not None) else None
+    rs_comp = (eff_rs_diff * 0.50 + mid_rs_diff * 0.50) if (eff_rs_diff is not None and mid_rs_diff is not None) else eff_rs_diff
 
-        bf_p = is_fresh_fast_bull(pt)
-        sf_p = is_fresh_fast_bear(pb)
-        br_p = bf_p or is_fresh_bull_brk(pt)
-        sr_p = sf_p or is_fresh_bear_brk(pb)
-        if bf_p:
-            fast_bull_brk = True
-        if br_p:
-            fresh_bull_brk = True
-            if rk_p > best_fb_rk:
-                best_fb_rk, fresh_bull_nm = rk_p, pbase
-        if sf_p:
-            fast_bear_brk = True
-        if sr_p:
-            fresh_bear_brk = True
-            if rk_p > best_fs_rk:
-                best_fs_rk, fresh_bear_nm = rk_p, pbase
+    rs_thr = 1.5 if idx_rs_chg is not None else 0.2
+    idx_ok = (idx_bar_chg is not None) or (idx_12m_chg is not None)
+    eff_idx_reg = dxy_corr * idx_reg
+    idx_reg_pos = dxy_corr != 0 and eff_idx_reg >= 1
+    idx_reg_neg = dxy_corr != 0 and eff_idx_reg <= -1
+    idx_reg_bear = dxy_corr != 0 and eff_idx_reg <= -2
+    idx_b_pos = dxy_corr != 0 and idx_bar_chg is not None and (idx_bar_chg < 0 if dxy_corr == -1 else idx_bar_chg > 0)
+    idx_12_neg = dxy_corr != 0 and idx_12m_chg is not None and (idx_12m_chg > 0 if dxy_corr == -1 else idx_12m_chg < 0)
+    is_rs_lead = (sym_rs_chg is not None and sym_rs_chg >= 2.0 and (sym_rs_mid is None or sym_rs_mid >= 0.0)) if eff_idx_dxy else (rs_comp is not None and rs_comp >= rs_thr and (eff_rs_diff is None or eff_rs_diff > 0.0))
+    is_rs_weak = (sym_rs_chg is not None and sym_rs_chg <= -2.0 and (sym_rs_mid is None or sym_rs_mid <= 0.0)) if eff_idx_dxy else (rs_comp is not None and rs_comp <= -rs_thr and (eff_rs_diff is None or eff_rs_diff < 0.0))
+    idx_headw = idx_ok and dxy_corr != 0 and (idx_reg_bear or (not is_rs_lead and (idx_reg_neg or idx_12_neg or is_rs_weak)))
 
-        if pb <= close <= pt:
-            in_test = True
-            if pd_ == 1:
-                in_sup_pool = True
-                if pb < close:
-                    ps_in = ((close - pb) / max(close, 1e-4)) * 100.0
-                    if ps_in < in_sup_bot_d:
-                        in_sup_bot_d, in_sup_bot_nm, in_sup_bot_p = ps_in, pbase, pb
-            elif pd_ == -1:
-                in_res_pool = True
-                if pt > close:
-                    pr_in = ((pt - close) / max(close, 1e-4)) * 100.0
-                    if pr_in < in_res_top_d:
-                        in_res_top_d, in_res_top_nm, in_res_top_p = pr_in, pbase, pt
-            hit_parts.append((rk_p, tbl_short_nm(pbase)))
-        elif pb > close:
-            if pw > 0:
-                n_blw += 1
-                w_blw += pw
-            pr = ((pb - close) / max(close, 1e-4)) * 100.0
-            if pr < nr_res_d:
-                nr_res_d, nr_res_nm, nr_res_p = pr, pbase, pb
-            if (pb - close) <= atr14 * 3.0 and not sf_p and not is_bear_fast(pb):
-                if (close < pb and confirm_c > pb) or (use_2candle and confirm_c2 is not None and confirm_c < pb and confirm_c2 >= pb):
-                    wait_2nd = True
-        elif pt < close:
-            if pw > 0:
-                n_abv += 1
-                w_abv += pw
-            ps_ = ((close - pt) / max(close, 1e-4)) * 100.0
-            if ps_ < nr_sup_d:
-                nr_sup_d, nr_sup_nm, nr_sup_p = ps_, pbase, pt
-            if (close - pt) <= atr14 * 3.0 and not bf_p and not is_bull_fast(pt):
-                if (close > pt and confirm_c < pt) or (use_2candle and confirm_c2 is not None and confirm_c > pt and confirm_c2 <= pt):
-                    wait_2nd = True
-
-    if in_res_top_d < nr_res_d:
-        d_res_d, d_res_nm, d_res_p = in_res_top_d, in_res_top_nm, in_res_top_p
+    # Konum, Onay, Hacim, Yapi & VCP (Muhurlu Son Duzeltmeler Dahil)
+    if nr_sup_sn and nr_res_sn:
+        mid_sfx = " Ort." if len(nr_sup_sn + nr_res_sn) > 6 else " Ortası"
+        kon_t = f"{nr_sup_sn} / {nr_res_sn}{mid_sfx}"
+    elif nr_sup_sn:
+        kon_t = "52H↑ Üstü"
+    elif nr_res_sn:
+        kon_t = "52H↓ Altı"
     else:
-        d_res_d, d_res_nm, d_res_p = nr_res_d, nr_res_nm, nr_res_p
+        kon_t = "Açık Alan"
 
-    if in_sup_bot_d < nr_sup_d:
-        d_sup_d, d_sup_nm, d_sup_p = in_sup_bot_d, in_sup_bot_nm, in_sup_bot_p
+    near_cls = cls_p is not None and ((low <= cls_p <= high) or cls_d <= 1.5 or abs(close - cls_p) <= touch_tol)
+    bull_win = fb_hit and (not fs_hit or fb_w > fs_w or (fb_w == fs_w and fb_d <= fs_d))
+    bear_win = fs_hit and (not fb_hit or fs_w > fb_w or (fs_w == fb_w and fs_d < fb_d))
+
+    ony_t, ony_c = "Onay Bekle", "n"
+    if bull_win:
+        ony_t, ony_c = f"{fb_sn} Üst{' ⚡' if fb_fast else ''}", ("bf" if fb_fast else "b")
+    elif bear_win:
+        ony_t, ony_c = f"{fs_sn} Alt{' ⚡' if fs_fast else ''}", ("sf" if fs_fast else "s")
+    elif valid_bull_swp and swp_b_sn:
+        ony_t, ony_c = f"{swp_b_sn} Süpür↑", "b"
+    elif valid_bear_swp and swp_s_sn:
+        ony_t, ony_c = f"{swp_s_sn} Süpür↓", "s"
+    elif w2_dir == 1:
+        ony_t, ony_c = f"{w2_sn} Üst Bekle", "w"
+    elif w2_dir == -1:
+        ony_t, ony_c = f"{w2_sn} Alt Bekle", "w"
+    elif near_cls:
+        ony_t, ony_c = f"{cls_sn} Onay Bekle", "t"
+
+    bar_up_v = (confirm_c > confirm_o) or (confirm_c == confirm_o and confirm_clv >= 0.55)
+    bar_dn_v = (confirm_c < confirm_o) or (confirm_c == confirm_o and confirm_clv <= 0.45)
+    rvol_r = p_round(confirm_rvol, 1)
+    if valid_bull_swp:
+        r_tag, vol_c = "Süpür↑", "g"
+    elif valid_bear_swp:
+        r_tag, vol_c = "Süpür↓", "r"
+    elif conf_accum:
+        r_tag, vol_c = "Birikim", "g"
+    elif conf_dist:
+        r_tag, vol_c = "Dağıtım", "r"
+    elif conf_absrb:
+        r_tag, vol_c = "Emilim", "a"
+    elif rvol_r >= 0.9:
+        r_tag = "Alış" if bar_up_v else ("Satış" if bar_dn_v else "Denge")
+        vol_c = "gs" if bar_up_v else ("rs" if bar_dn_v else "n")
     else:
-        d_sup_d, d_sup_nm, d_sup_p = nr_sup_d, nr_sup_nm, nr_sup_p
+        r_tag, vol_c = ("Zayıf↑" if bar_up_v else "Zayıf↓"), "n"
+    vol_t = f"{rvol_r:.1f}x {r_tag}{'⚠' if is_illiquid else ''}" if has_vol else "Hacimsiz"
+    if not has_vol:
+        vol_c = "n"
 
-    konum_tx = "Açık Alan"
-    if hit_parts:
-        hit_parts.sort(key=lambda x: -x[0])
-        uniq_parts = []
-        for _, nm_s in hit_parts:
-            if nm_s not in uniq_parts:
-                uniq_parts.append(nm_s)
-        show_u = uniq_parts[:2]
-        if len(uniq_parts) > 2:
-            show_u[-1] += f" +{len(uniq_parts) - 2}"
-        konum_tx = " · ".join(show_u)
-    elif swept_bull_lvl and swept_bull_nm:
-        konum_tx = "Süpür↑ " + tbl_short_nm(swept_bull_nm)
-    elif swept_bear_lvl and swept_bear_nm:
-        konum_tx = "Süpür↓ " + tbl_short_nm(swept_bear_nm)
-    elif touch_cnt > 0:
-        konum_tx = tbl_short_nm(best_t_nm) + (f" +{touch_cnt - 1}" if touch_cnt > 1 else "")
-    elif fresh_bull_brk and fresh_bull_nm:
-        konum_tx = "Kır↑ " + tbl_short_nm(fresh_bull_nm)
-    elif fresh_bear_brk and fresh_bear_nm:
-        konum_tx = "Kır↓ " + tbl_short_nm(fresh_bear_nm)
+    bp_i = int(p_round(max(0.0, min(100.0, buy_pct_52w)), 0)) if (has_vol and buy_pct_52w is not None) else 50
+    has_bull_onay = (bull_win or valid_bull_swp) and not bear_win and not valid_bear_swp
+    has_bear_onay = (bear_win or valid_bear_swp) and not bull_win and not valid_bull_swp
+    wait_only = w2_dir != 0 and not has_bull_onay and not has_bear_onay
+    abv_vw = vwap_val is not None and close >= vwap_val
+    abv_f = sma_fast is not None and close > sma_fast
+    abv_s = sma_slow_eff is not None and close > sma_slow_eff
+    is_overext = nr_sup_d < 1e9 and nr_sup_d > max_entry_dist and not near_cls and (abv_vw or abv_f)
+    z_ext = vwap_zr >= 2.0
+    z_prem = 1.0 <= vwap_zr < 2.0
+    z_dip = vwap_zr <= -2.0
+    z_disc = -2.0 < vwap_zr < -0.3
+    mtf_ok = mtf_w >= 1 and mtf_m >= 1
+    mtf_bear = mtf_w <= -1 and mtf_m <= -1
+    vcp_valid = vcp_ready and not is_overext and not z_dip and not z_ext and not mtf_bear and (abv_vw or abv_f or abv_s)
 
-    # ---- v5.0 ONAY, 5 VWAP BOLGESI, 4 SUTUNLU PUAN & SIMETRIK KARAR MOTORU ----
-    onay_tx = "Açık · Nötr"
-    if in_test:
-        onay_tx = "Testte"
-    elif fast_bull_brk and not fast_bear_brk:
-        onay_tx = "Üst Onay ⚡"
-    elif fast_bear_brk and not fast_bull_brk:
-        onay_tx = "Alt Onay ⚡"
-    elif wait_2nd:
-        onay_tx = "1/2 Bekle"
-    elif fresh_bull_brk and not fresh_bear_brk:
-        onay_tx = "Üst Onay"
-    elif fresh_bear_brk and not fresh_bull_brk:
-        onay_tx = "Alt Onay"
-    elif nr_sup_p is not None and is_bull_conf(nr_sup_p) and (nr_res_d >= 1.5 or nr_sup_d < nr_res_d):
-        onay_tx = "Üst Onay"
-    elif nr_res_p is not None and is_bear_conf(nr_res_p) and (nr_sup_d >= 1.5 or nr_res_d < nr_sup_d):
-        onay_tx = "Alt Onay"
-
-    eff_rs_thr = 1.5 if idx_rs_chg is not None else 0.2
-    dxy_rs_thr = 2.0 if n > rs_len else 0.5
-    idx_data_ok = (idx_bar_chg is not None) or (idx_12m_chg is not None)
-    idx_bar_neg = dxy_corr != 0 and idx_bar_chg is not None and (idx_bar_chg > 0 if dxy_corr == -1 else idx_bar_chg < 0)
-    idx_12m_pos = dxy_corr != 0 and idx_12m_chg is not None and (idx_12m_chg < 0 if dxy_corr == -1 else idx_12m_chg > 0)
-    idx_12m_neg = dxy_corr != 0 and idx_12m_chg is not None and (idx_12m_chg > 0 if dxy_corr == -1 else idx_12m_chg < 0)
-    idx_rs_neg = dxy_corr != 0 and idx_rs_chg is not None and (idx_rs_chg > 0 if dxy_corr == -1 else idx_rs_chg < 0)
-    is_rs_leader = (sym_rs_chg is not None and sym_rs_chg >= dxy_rs_thr) if eff_idx_dxy else (eff_rs_diff is not None and eff_rs_diff >= eff_rs_thr)
-    is_rs_weak = (sym_rs_chg is not None and sym_rs_chg <= -dxy_rs_thr) if eff_idx_dxy else (eff_rs_diff is not None and eff_rs_diff <= -eff_rs_thr)
-    idx_hard_dn = dxy_corr != 0 and idx_bar_chg is not None and (
-        (idx_bar_chg >= 0.8 if dxy_corr == -1 else idx_bar_chg <= -0.8) if eff_idx_dxy else (idx_bar_chg <= -1.2)
+    # 4 Sutunlu 0-100 Kurumsal Skor (Pine Section 8 ile %100 Birebir)
+    p_mak = (
+        (10 if mtf_m >= 2 else (6 if mtf_m == 1 else (3 if mtf_m == 0 else (1 if mtf_m == -1 else 0))))
+        + (10 if mtf_w >= 2 else (6 if mtf_w == 1 else (3 if mtf_w == 0 else (1 if mtf_w == -1 else 0))))
+        + (9 if abv_s else 0)
+        + (6 if abv_f else 0)
     )
-    idx_headwind = idx_data_ok and dxy_corr != 0 and not is_rs_leader and (
-        (idx_12m_neg and (is_rs_weak or idx_bar_neg or idx_rs_neg))
-        or (idx_hard_dn and (not idx_12m_pos or is_rs_weak))
-        or (idx_rs_neg and is_rs_weak)
+    p_yap = (
+        ((10 if vwap_slp >= 0 else 7) if abv_vw else 2)
+        + (8 if (poc_lvl is not None and close >= poc_lvl) else 1)
+        + ((w_abv / (w_abv + w_blw)) * 7.0 if (w_abv + w_blw) > 0 else 3.5)
+        + (pos_52 / 100.0) * 5.0
+    )
+    p_aki = min(
+        25.0,
+        (11 if bp_i >= 55 else (7 if bp_i >= 50 else (4 if bp_i >= 45 else 1)))
+        + (10 if (valid_bull_swp or conf_accum) else (0 if (valid_bear_swp or conf_dist) else (7 if conf_is_green else 3)))
+        + ((4 if fb_fast else 3) if bull_win else (0 if bear_win else 2))
+        + (4 if (has_bull_onay and vcp_valid) else 0),
+    )
+    p_rs = 5 if not idx_ok else ((10 if idx_reg_pos else 7) if is_rs_lead else ((0 if idx_reg_bear else 2) if idx_headw else (7 if idx_reg_pos else 5)))
+    skor = int(p_round(max(0.0, min(100.0, p_mak + p_yap + p_aki + p_rs)), 0))
+
+    # R:R · ATR & Tek Merkez Karar Motoru (Pine Section 8 ile %100 Birebir)
+    wall_thr = max(2.5 if is_tf_m else (1.5 if is_tf_w else 0.8), min(8.0 if is_tf_m else (5.0 if is_tf_w else 3.5), atr_pct * 0.85))
+    clr_thr = max(6.0 if is_tf_m else (4.0 if is_tf_w else 2.5), min(18.0 if is_tf_m else (12.0 if is_tf_w else 9.0), atr_pct * 2.20))
+    risk_pct = max(nr_sup_d, atr_pct * 0.75) if nr_sup_d < 1e9 else max(atr_pct * 1.5, 0.5)
+    rr_val = (nr_res_d / max(risk_pct, 0.25)) if nr_res_d < 1e9 else 99.0
+    rr_ok_st = rr_val >= 1.8
+    rr_bad = nr_res_d < 1e9 and rr_val < 1.2
+    vol_ok = not has_vol or rvol_r >= 0.9
+    vol_weak = has_vol and rvol_r < 0.9
+    g_ok = conf_is_green or valid_bull_swp or conf_accum
+    r_ok = conf_is_red or valid_bear_swp or conf_dist
+    res_w, sup_w = nr_res_d <= wall_thr, nr_sup_d <= wall_thr
+    clr_u5, clr_d5 = nr_res_d >= clr_thr, nr_sup_d >= clr_thr
+    buy_caut = idx_headw or is_illiquid or vol_weak
+    is_52h_lead = (
+        bull_win and fb_sn == "52H↑" and not has_bear_onay and g_ok and not live_red_brake
+        and not conf_dist and abv_f and abv_s and mtf_ok and skor >= 72 and bp_i >= 52
+        and not is_overext and not rr_bad and vwap_zr < 3.0
     )
 
-    has_vw = vwap_val is not None
-    z_dip = has_vw and vwap_z <= -2.0
-    z_disc = has_vw and (-2.0 < vwap_z < -0.3)
-    z_prem = has_vw and (1.0 <= vwap_z < 2.0)
-    z_ext = has_vw and vwap_z >= 2.0
-
-    valid_bull_sweep = base_bull_sweep and (swept_bull_lvl or (has_vw and conf_vwap_z <= -0.5)) and not in_res_pool
-    valid_bear_sweep = base_bear_sweep and (swept_bear_lvl or (has_vw and conf_vwap_z >= 1.0) or is_52w_high)
-    bp_i = int(round(max(0.0, min(100.0, buy_pct_52w)))) if (has_vol and buy_pct_52w is not None) else None
-
-    # 1. Makro Capa (45 Puan)
-    o12_val = float(o[bounds["12A"][0]])
-    m_pts, m_max = 0.0, 0.0
-    m_max += 14.0
-    m_pts += 14.0 if is_bull_conf(o12_val) else (9.0 if close >= o12_val else (0.0 if is_bear_conf(o12_val) else 4.5))
-    if has_vw:
-        m_max += 16.0
-        vw_p = (16.0 if vwap_slp > 0.05 else (13.0 if vwap_slp >= -0.05 else 9.0)) if close >= vwap_val else (6.0 if vwap_slp > 0.05 else 1.5)
-        m_pts += vw_p
-    if prev_vwap12_val is not None:
-        m_max += 8.0
-        m_pts += 8.0 if is_bull_conf(prev_vwap12_val) else (5.5 if close >= prev_vwap12_val else (0.0 if is_bear_conf(prev_vwap12_val) else 2.5))
-    if p12_valid and p12_poc_val is not None:
-        m_max += 7.0
-        m_pts += 7.0 if close >= p12_poc_val else 1.0
-    s_macro = (m_pts / m_max) * 45.0 if m_max > 0 else 22.5
-
-    # 2. Orta Vade Yapi & 52H Konum (30 Puan)
-    w_tot = w_abv + w_blw
-    s_struct = ((w_abv / w_tot) * 20.0 if w_tot > 0 else 10.0) + (pos_52w / 100.0) * 10.0
-
-    # 3. Tamamlanmis Akis & Konfirmasyon (15 Puan)
-    bull_conf_ok = onay_tx in ("Üst Onay", "Üst Onay ⚡")
-    bear_conf_ok = onay_tx in ("Alt Onay", "Alt Onay ⚡")
-    fast_bull_ok = onay_tx == "Üst Onay ⚡"
-    fast_bear_ok = onay_tx == "Alt Onay ⚡"
-    s_flow = 7.5
-    if fast_bull_ok:
-        s_flow += 4.5
-    elif bull_conf_ok:
-        s_flow += 3.0
-    elif fast_bear_ok:
-        s_flow -= 4.5
-    elif bear_conf_ok:
-        s_flow -= 3.0
-    if valid_bull_sweep or conf_accum:
-        s_flow += 2.5
-    elif valid_bear_sweep or conf_dist:
-        s_flow -= 2.5
-    if bp_i is not None:
-        s_flow += 1.5 if bp_i >= 55 else (-1.5 if bp_i <= 45 else 0.0)
-    s_flow = max(0.0, min(15.0, s_flow))
-
-    # 4. Endeks & Goreli Guc RS (10 Puan)
-    s_rs = 5.0
-    if idx_data_ok:
-        if is_rs_leader:
-            s_rs = 10.0 if idx_12m_pos else 8.0
-        elif idx_headwind:
-            s_rs = 0.5 if is_rs_weak else 2.5
-        elif is_rs_weak:
-            s_rs = 2.0
-        elif idx_12m_pos:
-            s_rs = 7.0
-
-    inst_score = int(round(max(0.0, min(100.0, s_macro + s_struct + s_flow + s_rs))))
-
-    # ---- v5.0 5 VWAP BOLGESI + SIMETRIK ALIS/SATIS + CANLI FREN KARAR MOTORU ----
-    abv_12o = close >= o12_val
-    abv_vwap = (not has_vw) or (close >= vwap_val)
-    blw_vwap = has_vw and (close < vwap_val)
-    buyer_50 = (bp_i is None) or (bp_i >= 50)
-    buyer_52 = (bp_i is None) or (bp_i >= 52)
-    seller_52 = (bp_i is not None) and (bp_i <= 48)
-    buyer_hot = (bp_i is not None) and (bp_i >= 70)
-    maj_bull = w_abv >= w_blw
-    maj_bear = w_blw > w_abv
-    macro_bear = ((not abv_12o) or blw_vwap) and maj_bear and (pos_52w < 45.0 or inst_score < 40)
-
-    conf_green_ok = conf_is_green or valid_bull_sweep or conf_accum
-    conf_red_ok = conf_is_red or valid_bear_sweep or conf_dist
-    conf_vol_ok = (not has_vol) or confirm_rvol >= 0.9 or fast_bull_brk or valid_bull_sweep
-    conf_vol_bear = (not has_vol) or confirm_rvol >= 0.9 or fast_bear_brk or valid_bear_sweep
-    trend_cont_green = confirm_c > confirm_o and confirm_clv >= 0.65 and not live_red_brake
-    cur_bar_red_ext = close < open_ and clv <= 0.45
-
-    has_fresh_bull = fresh_bull_brk or fast_bull_brk or valid_bull_sweep
-    has_fresh_bear = fresh_bear_brk or fast_bear_brk or valid_bear_sweep
-    dist_or_sweep_dn = conf_dist or valid_bear_sweep or fast_bear_brk
-    absrb_block_sell = conf_absrb_bull and not conf_dist and not valid_bear_sweep
-
-    near_sup_entry = d_sup_d <= max_entry_dist
-    res_wall = d_res_d < 2.0
-    sup_wall = d_sup_d < 2.0
-    clear_up_5 = d_res_d >= 5.0
-    clear_dn_5 = d_sup_d >= 5.0
-    at_sup_zone = in_sup_pool or d_sup_d <= 1.5 or z_dip or (z_disc and vwap_z <= -1.0)
-    at_res_zone = in_res_pool or d_res_d <= 1.5
-
-    karar_lbl = "Denge · Bekle"
+    k_lbl = "Denge · Bekle"
     if z_ext:
-        if dist_or_sweep_dn or conf_is_red or live_red_brake or cur_bar_red_ext or bear_conf_ok or (is_52w_high and not trend_cont_green) or (at_res_zone and not trend_cont_green):
-            karar_lbl = "Kâr Al ⚠"
+        if conf_dist or valid_bear_swp or conf_is_red or live_red_brake or has_bear_onay:
+            k_lbl = "Kâr Al ⚠"
+        elif is_52h_lead:
+            k_lbl = "Temkinli Al ⚠" if buy_caut else ("Güçlü Alım" if (fb_fast and is_rs_lead and vol_ok) else "Alım Başladı")
         else:
-            karar_lbl = "Aşırı Primli · Tut"
+            k_lbl = "Aşırı Primli · Tut"
+    elif wait_only:
+        k_lbl = "Nakitte Kal" if (w2_dir == -1 and skor <= 35) else "Onay Bekle"
     elif z_prem:
-        if absrb_block_sell and at_sup_zone:
-            karar_lbl = "Destek İzle"
-        elif (at_res_zone or in_res_pool or buyer_hot) and (dist_or_sweep_dn or (bear_conf_ok and has_fresh_bear)) and not absrb_block_sell and not live_grn_brake:
-            karar_lbl = "Satış Başladı" if (bear_conf_ok and has_fresh_bear and not at_sup_zone) else "Kâr Al ⚠"
+        if (has_bear_onay or (conf_dist and not has_bull_onay)) and not conf_absrb_bull and not live_grn_brake:
+            k_lbl = "Satış Başladı" if (bear_win and not sup_w) else "Kâr Al ⚠"
         elif live_red_brake or conf_is_red:
-            if bear_conf_ok and has_fresh_bear and conf_red_ok and not live_grn_brake and not absrb_block_sell:
-                karar_lbl = "Satış Başladı"
-            else:
-                karar_lbl = "Düzeltme · Destek İzle"
-        elif vwap_z < 1.5 and has_fresh_bull and bull_conf_ok and conf_green_ok and not live_red_brake and near_sup_entry and not res_wall and not in_res_pool and inst_score >= 60 and buyer_52 and conf_vol_ok:
-            karar_lbl = "Temkinli Al ⚠" if (idx_headwind and inst_score < 72) else "Alım Başladı"
-        elif inst_score >= 68 and maj_bull and abv_12o:
-            karar_lbl = "Trend Güçlü · Tut"
-        elif wait_2nd or in_test:
-            karar_lbl = "Onay Bekle"
+            k_lbl = "Düzeltme · İzle"
+        elif is_52h_lead:
+            k_lbl = "Direnç · Bekle" if res_w else ("Temkinli Al ⚠" if buy_caut else ("Güçlü Alım" if (fb_fast and is_rs_lead and vol_ok) else "Alım Başladı"))
+        elif vwap_zr < 1.5 and has_bull_onay and g_ok and not live_red_brake and not res_w and not rr_bad and skor >= 68 and abv_f and abv_s and mtf_ok and bp_i >= 52:
+            k_lbl = "Uzamış · Bekle" if is_overext else ("Temkinli Al ⚠" if buy_caut else "Alım Başladı")
+        elif skor >= 68 and abv_s and mtf_ok:
+            k_lbl = "Trend Güçlü · Tut"
     elif z_dip:
-        if (valid_bull_sweep or (conf_accum and (has_fresh_bull or at_sup_zone))) and conf_green_ok and not live_red_brake and (pos_52w <= 35.0 or is_52w_low or in_sup_pool):
-            karar_lbl = "Direnç · Bekle" if res_wall else "Dip Dönüş · Alım"
-        elif absrb_block_sell or (at_sup_zone and conf_green_ok and not live_red_brake):
-            karar_lbl = "Destek İzle"
-        elif bear_conf_ok and has_fresh_bear and conf_red_ok and not live_grn_brake and not absrb_block_sell:
-            karar_lbl = "Güçlü Satış" if (clear_dn_5 and seller_52 and inst_score <= 42) else "Satış Başladı"
-        elif inst_score <= 35 or macro_bear or is_52w_low:
-            karar_lbl = "Nakitte Kal"
+        if (valid_bull_swp or (has_bull_onay and conf_accum)) and g_ok and not live_red_brake:
+            k_lbl = "Direnç · Bekle" if (res_w or rr_bad) else ("Uzamış · Bekle" if is_overext else ("Dip · Temkinli ⚠" if (is_illiquid or idx_reg_bear or vol_weak) else "Dip Dönüş · Pilot"))
+        elif (has_bear_onay or (conf_dist and not has_bull_onay)) and r_ok and not live_grn_brake and not conf_absrb_bull:
+            k_lbl = ("Nakitte Kal" if skor <= 32 else "Destek İzle") if sup_w else ("Güçlü Satış" if (clr_d5 and vol_ok and skor <= 38 and bp_i <= 48) else "Satış Başladı")
+        elif conf_absrb_bull or (sup_w and g_ok and not live_red_brake and (confirm_rvol >= 1.2 or skor > 35)):
+            k_lbl = "Destek İzle"
         else:
-            karar_lbl = "Destek İzle"
+            k_lbl = "Nakitte Kal" if skor <= 35 else "Destek İzle"
     elif z_disc:
-        if absrb_block_sell and at_sup_zone:
-            karar_lbl = "Destek İzle"
-        elif not live_grn_brake and not absrb_block_sell and ((bear_conf_ok and has_fresh_bear and conf_red_ok) or (dist_or_sweep_dn and (at_res_zone or vwap_z >= -0.6))):
-            if clear_dn_5 and seller_52 and inst_score <= 44 and conf_vol_bear:
-                karar_lbl = "Güçlü Satış"
-            elif sup_wall and not dist_or_sweep_dn:
-                karar_lbl = "Destek İzle"
+        if (has_bear_onay or (conf_dist and not has_bull_onay)) and r_ok and not live_grn_brake and not conf_absrb_bull:
+            k_lbl = ("Nakitte Kal" if skor <= 32 else "Destek İzle") if sup_w else ("Güçlü Satış" if (clr_d5 and vol_ok and skor <= 40 and bp_i <= 48) else "Satış Başladı")
+        elif has_bull_onay and g_ok and not live_red_brake:
+            if res_w or rr_bad:
+                k_lbl = "Direnç · Bekle"
+            elif is_overext:
+                k_lbl = "Uzamış · Bekle"
+            elif mtf_bear:
+                k_lbl = "Tepki · İzle"
+            elif skor >= 55 and bp_i >= 50:
+                k_lbl = "Temkinli Al ⚠" if buy_caut else "Alım Başladı"
             else:
-                karar_lbl = "Satış Başladı"
-        elif not live_red_brake and conf_green_ok and ((bull_conf_ok and has_fresh_bull and conf_vol_ok) or valid_bull_sweep):
-            if res_wall or in_res_pool:
-                karar_lbl = "Direnç · Bekle"
-            elif not near_sup_entry:
-                karar_lbl = "Tepki · İzle"
-            elif inst_score >= 50 and buyer_50:
-                karar_lbl = "Temkinli Al ⚠" if (idx_headwind and inst_score < 68) else "Alım Başladı"
-            else:
-                karar_lbl = "Tepki · İzle"
-        elif (inst_score <= 32 or macro_bear) and not valid_bull_sweep and not in_sup_pool:
-            karar_lbl = "Nakitte Kal"
-        elif at_sup_zone and not in_res_pool and (in_test or wait_2nd or conf_absrb_bull):
-            karar_lbl = "Destek İzle"
-        elif wait_2nd or in_test:
-            karar_lbl = "Onay Bekle"
+                k_lbl = "Tepki · İzle"
+        elif skor <= 35 and not abv_s:
+            k_lbl = "Nakitte Kal"
+        elif sup_w or conf_absrb_bull:
+            k_lbl = "Destek İzle"
     else:
-        if absrb_block_sell and at_sup_zone:
-            karar_lbl = "Destek İzle"
-        elif not live_grn_brake and not absrb_block_sell and ((bear_conf_ok and has_fresh_bear and conf_red_ok) or (dist_or_sweep_dn and (at_res_zone or blw_vwap))):
-            if clear_dn_5 and seller_52 and inst_score <= 46 and conf_vol_bear:
-                karar_lbl = "Güçlü Satış"
-            elif sup_wall and not dist_or_sweep_dn:
-                karar_lbl = "Destek İzle"
+        if (has_bear_onay or (conf_dist and not has_bull_onay)) and r_ok and not live_grn_brake and not conf_absrb_bull:
+            k_lbl = "Destek İzle" if sup_w else ("Güçlü Satış" if (clr_d5 and vol_ok and skor <= 44 and bp_i <= 48) else "Satış Başladı")
+        elif has_bull_onay and g_ok and not live_red_brake:
+            if res_w or rr_bad:
+                k_lbl = "Direnç · Bekle"
+            elif is_overext:
+                k_lbl = "Trend Güçlü · Tut" if (skor >= 70 and abv_f and abv_s) else "Uzamış · Bekle"
+            elif mtf_bear:
+                k_lbl = "Tepki · İzle"
+            elif skor >= 72 and abv_f and abv_s and mtf_ok and bp_i >= 52 and clr_u5 and rr_ok_st and not buy_caut:
+                k_lbl = "Güçlü Alım"
+            elif skor >= 58 and abv_s and bp_i >= 50:
+                k_lbl = "Temkinli Al ⚠" if buy_caut else "Alım Başladı"
+            elif skor >= 68 and abv_s:
+                k_lbl = "Trend Güçlü · Tut"
             else:
-                karar_lbl = "Satış Başladı"
-        elif not live_red_brake and conf_green_ok and ((bull_conf_ok and has_fresh_bull and conf_vol_ok) or valid_bull_sweep):
-            if res_wall or in_res_pool:
-                karar_lbl = "Direnç · Bekle"
-            elif inst_score < 50 and not valid_bull_sweep:
-                karar_lbl = "Tepki · İzle"
-            elif not near_sup_entry:
-                karar_lbl = "Trend Güçlü · Tut" if (inst_score >= 70 and maj_bull and abv_vwap) else "Denge · Bekle"
-            elif idx_headwind and inst_score < 72:
-                karar_lbl = "Temkinli Al ⚠"
-            elif inst_score >= 60 and buyer_52 and abv_vwap and clear_up_5:
-                karar_lbl = "Güçlü Alım"
-            elif inst_score >= 58 and buyer_50:
-                karar_lbl = "Alım Başladı"
-            else:
-                karar_lbl = "Onay Bekle"
-        elif inst_score >= 70 and maj_bull and abv_12o and abv_vwap and buyer_52:
-            karar_lbl = "Düzeltme · Destek İzle" if (live_red_brake or conf_is_red) else "Trend Güçlü · Tut"
-        elif (inst_score <= 32 or macro_bear) and not in_sup_pool and not valid_bull_sweep:
-            karar_lbl = "Nakitte Kal"
-        elif at_sup_zone and not in_res_pool and (in_test or wait_2nd or conf_absrb_bull or live_red_brake):
-            karar_lbl = "Destek İzle"
-        elif wait_2nd or in_test:
-            karar_lbl = "Onay Bekle"
+                k_lbl = "Tepki · İzle"
+        elif skor >= 70 and abv_s and mtf_ok:
+            k_lbl = "Düzeltme · İzle" if (live_red_brake or conf_is_red) else "Trend Güçlü · Tut"
+        elif skor <= 35 and not abv_s:
+            k_lbl = "Nakitte Kal"
+        elif sup_w or conf_absrb_bull:
+            k_lbl = "Destek İzle"
 
-    # Kategori (buy / hold / pot / wait / trim / sell)
-    if karar_lbl in ("Güçlü Alım", "Alım Başladı", "Dip Dönüş · Alım"):
+    # Filtre Kategorisi
+    if k_lbl in ("Güçlü Alım", "Alım Başladı", "Temkinli Al ⚠", "Dip Dönüş · Pilot", "Dip · Temkinli ⚠"):
         k_cat = "buy"
-    elif karar_lbl in ("Trend Güçlü · Tut", "Aşırı Primli · Tut"):
+    elif k_lbl in ("Trend Güçlü · Tut", "Aşırı Primli · Tut"):
         k_cat = "hold"
-    elif karar_lbl in ("Destek İzle", "Temkinli Al ⚠", "Düzeltme · Destek İzle"):
+    elif k_lbl in ("Destek İzle", "Düzeltme · İzle", "Tepki · İzle"):
         k_cat = "pot"
-    elif karar_lbl in ("Kâr Al ⚠", "Satış Başladı"):
+    elif k_lbl in ("Kâr Al ⚠", "Satış Başladı"):
         k_cat = "trim"
-    elif karar_lbl in ("Güçlü Satış", "Nakitte Kal"):
+    elif k_lbl in ("Güçlü Satış", "Nakitte Kal"):
         k_cat = "sell"
     else:
         k_cat = "wait"
 
-    # Yonlu Yapisal Risk/Odul (R:R↑ / R:R↓ — TV v5.0 ile %100 Birebir)
-    is_bear_rr = karar_lbl in ("Satış Başladı", "Güçlü Satış", "Kâr Al ⚠", "Nakitte Kal")
-    rr_val = None
-    rr_tx = "-"
-    if is_bear_rr:
-        if d_res_d < 1e9:
-            if d_sup_d >= 1e9:
-                rr_val, rr_tx = 99.0, "R:R↓ ∞"
-            else:
-                rr_val = round(d_sup_d / max(d_res_d, 0.1), 1)
-                rr_tx = f"R:R↓ {'10x+' if rr_val >= 10.0 else f'{rr_val:.1f}x'}{'⚠' if rr_val < 1.0 else ''}"
-    else:
-        if d_sup_d < 1e9:
-            if d_res_d >= 1e9:
-                rr_val, rr_tx = 99.0, "R:R↑ ∞"
-            else:
-                rr_val = round(d_res_d / max(d_sup_d, 0.1), 1)
-                rr_tx = f"R:R↑ {'10x+' if rr_val >= 10.0 else f'{rr_val:.1f}x'}{'⚠' if rr_val < 1.0 else ''}"
+    # Tablo Gorsel Alanlari (Pine Section 8 ile Birebir)
+    d_sma50 = p_round(((close - sma_fast) / sma_fast) * 100.0, 1) if (sma_fast is not None and sma_fast > 0) else None
+    d_sma200 = p_round(((close - sma_slow) / sma_slow) * 100.0, 1) if (sma_slow is not None and sma_slow > 0) else None
+    liq_t = f"{fmt_usd(day_turn_usd)}{'⚠' if is_illiquid else ''}" if (has_vol and day_turn_usd is not None) else "-"
+    yapi_t = "VCP Hazır" if vcp_valid else ("Uzamış ⚠" if is_overext else ("Aşırı Prim" if z_ext else ("Aşırı İsk." if z_dip else "Normal")))
+    yapi_c = ("g" if (abv_vw and abv_s) else "a") if vcp_valid else ("o" if is_overext else ("r" if z_ext else ("g" if z_dip else "n")))
 
-    # Gorsel Metinler (TV v5.0 Tablosuyla %100 Birebir)
-    pos_52_txt = "52H:Zirve" if is_52w_high else ("52H:Dip" if is_52w_low else f"52H:%{int(round(pos_52w))}")
-    vw_dir = "↗" if vwap_slp > 0.12 else ("↘" if vwap_slp < -0.12 else "→")
-    vw_ztag = "Zrv" if z_ext else ("Prm" if z_prem else ("Dip" if z_dip else ("İsk" if z_disc else "Mrk")))
-    if not has_vol:
-        vol_lbl = "Hacimsiz"
-    elif valid_bull_sweep:
-        vol_lbl = "Süpür↑"
-    elif valid_bear_sweep:
-        vol_lbl = "Süpür↓"
-    elif conf_accum:
-        vol_lbl = "Birikim"
-    elif conf_dist:
-        vol_lbl = "Dağıtım"
-    elif conf_absrb:
-        vol_lbl = "Emilim"
-    elif confirm_rvol >= 0.9:
-        vol_lbl = "Normal"
-    else:
-        vol_lbl = "Zayıf"
+    pos_t = "Zirve" if pos_52 >= 97 else ("Dip" if pos_52 <= 3 else f"%{int(p_round(pos_52, 0))}")
+    vw_d = "↗" if vwap_slp > 0.12 else ("↘" if vwap_slp < -0.12 else "→")
+    vw_zg = "Zrv" if z_ext else ("Prm" if z_prem else ("Dip" if z_dip else ("İsk" if z_disc else "Mrk")))
+    rr_s = "Açık" if nr_res_d >= 1e9 else ("9.9+R" if rr_val >= 9.9 else f"{p_round(rr_val, 1):.1f}R")
 
     if eff_idx_dxy:
-        dxy_lbl = "12A" if is_monthly else "20B"
-        rs_val = round(sym_rs_chg, 1) if sym_rs_chg is not None else None
-        rs_txt = f"{bench_lbl} " + (f"{idx_bar_chg:+.1f}%" if idx_bar_chg is not None else "-") + f" · {dxy_lbl} " + (f"{rs_val:+.1f}%" if rs_val is not None else "-")
+        rs_val = p_round(sym_rs_chg, 1) if sym_rs_chg is not None else None
+        rs_t = f"{'12A' if is_tf_m else '20B'}: {fmt_pct(sym_rs_chg)}"
+        rs_c = "n" if sym_rs_chg is None else ("g" if sym_rs_chg >= 0 else "r")
     else:
-        rs_val = round(eff_rs_diff, 1) if eff_rs_diff is not None else None
-        if rs_val is None:
-            rs_txt = f"{bench_lbl} RS: -"
-        elif rs_val >= eff_rs_thr:
-            rs_txt = f"{bench_lbl} Lider +{rs_val}%"
-        elif rs_val <= -eff_rs_thr:
-            rs_txt = f"{bench_lbl} Zayıf {rs_val}%"
+        rs_val = p_round(rs_comp, 1) if rs_comp is not None else None
+        if rs_comp is None:
+            rs_t, rs_c = "RS: -", "n"
+        elif is_rs_lead:
+            rs_t, rs_c = f"Lider {fmt_pct(rs_comp)}", "g"
+        elif is_rs_weak:
+            rs_t, rs_c = f"Zayıf {fmt_pct(rs_comp)}", "r"
         else:
-            rs_txt = f"{bench_lbl} Paralel {'+' if rs_val > 0 else ''}{rs_val}%"
+            rs_t, rs_c = f"Paralel {fmt_pct(rs_comp)}", "n"
 
     return {
-        "k": karar_lbl,
-        "sc": inst_score,
+        "k": k_lbl,
+        "sc": skor,
         "kc": k_cat,
-        "sw": 1 if valid_bull_sweep else (-1 if valid_bear_sweep else 0),
-        "o": onay_tx,
-        "kn": konum_tx,
+        "sw": 1 if valid_bull_swp else (-1 if valid_bear_swp else 0),
+        "vcp": 1 if vcp_valid else 0,
+        "o": ony_t,
+        "oc": ony_c,
+        "kn": kon_t,
+        "s50": d_sma50,
+        "s200": d_sma200,
+        "liq": liq_t,
+        "ill": 1 if is_illiquid else 0,
+        "yap": yapi_t,
+        "yapc": yapi_c,
         "au": n_abv,
         "aa": n_blw,
-        "p52": int(round(pos_52w)),
-        "p52t": pos_52_txt,
-        "b52": bp_i,
+        "wa": p_round(w_abv, 1),
+        "wb": p_round(w_blw, 1),
+        "p52": int(p_round(pos_52, 0)),
+        "p52t": pos_t,
+        "b52": bp_i if (has_vol and buy_pct_52w is not None) else None,
         "vw": round(vwap_val, decimals) if vwap_val is not None else None,
-        "vz": round(vwap_z, 1),
-        "vzt": vw_ztag,
-        "vd": vw_dir,
-        "vs": 1 if vwap_poc_cf else 0,
-        "vl": f"{vw_tag} VWAP",
-        "rv": round(confirm_rvol, 1) if has_vol else 0.0,
-        "lv": 1 if is_live_open else 0,
-        "vf": vol_lbl,
+        "vz": vwap_zr,
+        "vzt": vw_zg,
+        "vd": vw_d,
+        "mw": mtf_w,
+        "mm": mtf_m,
+        "mtft": f"1H{mtf_icon(mtf_w)} 1A{mtf_icon(mtf_m)}",
+        "rv": rvol_r if has_vol else 0.0,
+        "vf": r_tag if has_vol else "Hacimsiz",
+        "vt": vol_t,
+        "vc": vol_c,
+        "bm": bench_lbl,
+        "ib": p_round(idx_bar_chg, 1) if idx_bar_chg is not None else None,
+        "ibp": 0 if (idx_bar_chg is None or dxy_corr == 0) else (1 if idx_b_pos else -1),
+        "i12": p_round(idx_12m_chg, 1) if idx_12m_chg is not None else None,
+        "ir": eff_idx_reg if dxy_corr != 0 else 0,
         "rs": rs_val,
-        "rst": rs_txt,
-        "ib": round(idx_bar_chg, 1) if idx_bar_chg is not None else None,
-        "i12": round(idx_12m_chg, 1) if idx_12m_chg is not None else None,
-        "sup": round(d_sup_p, decimals) if (d_sup_d < 1e9 and d_sup_p is not None) else None,
-        "snm": tbl_short_nm(d_sup_nm) if d_sup_d < 1e9 else "Yok",
-        "supd": round(d_sup_d, 1) if d_sup_d < 1e9 else None,
-        "res": round(d_res_p, decimals) if (d_res_d < 1e9 and d_res_p is not None) else None,
-        "rnm": tbl_short_nm(d_res_nm) if d_res_d < 1e9 else "Yok",
-        "resd": round(d_res_d, 1) if d_res_d < 1e9 else None,
-        "rr": rr_val,
-        "rrt": rr_tx,
-        "rrd": -1 if is_bear_rr else 1,
+        "rst": rs_t,
+        "rsc": rs_c,
+        "sup": round(nr_sup_p, decimals) if (nr_sup_d < 1e9 and nr_sup_p is not None) else None,
+        "snm": nr_sup_nm if nr_sup_d < 1e9 else "Yok",
+        "supd": p_round(nr_sup_d, 1) if nr_sup_d < 1e9 else None,
+        "res": round(nr_res_p, decimals) if (nr_res_d < 1e9 and nr_res_p is not None) else None,
+        "rnm": nr_res_nm if nr_res_d < 1e9 else "Yok",
+        "resd": p_round(nr_res_d, 1) if nr_res_d < 1e9 else None,
+        "rr": p_round(rr_val, 1) if nr_res_d < 1e9 else 99.0,
+        "rrs": rr_s,
+        "atr": p_round(atr_pct, 1),
     }
 
 
-def calc_mtf_summary(tfs: dict) -> dict:
-    """Coklu Zaman Dilimi (1A · 1H · 1G) Hiza Rozeti (Karar motoruna dokunmaz)."""
-    bull_c, bear_c, tot_c = 0, 0, 0
-    dirs = {}
-    for k in ("1A", "1H", "1G"):
-        d = tfs.get(k)
-        if not d:
-            continue
-        tot_c += 1
-        sc = d.get("sc", 50)
-        kc = d.get("kc", "wait")
-        if kc in ("buy", "hold") or sc >= 58:
-            bull_c += 1
-            dirs[k] = 1
-        elif kc in ("sell", "trim") or sc <= 42:
-            bear_c += 1
-            dirs[k] = -1
-        else:
-            dirs[k] = 0
-
-    if tot_c == 0:
-        return {"t": "-", "c": "neut", "b": 0, "s": 0, "n": 0}
-    if bull_c == tot_c:
-        return {"t": f"{tot_c}/{tot_c} Boğa", "c": "bull", "b": bull_c, "s": bear_c, "n": tot_c}
-    if bear_c == tot_c:
-        return {"t": f"{tot_c}/{tot_c} Ayı", "c": "bear", "b": bull_c, "s": bear_c, "n": tot_c}
-    if dirs.get("1A") == 1 and dirs.get("1H") == 1 and dirs.get("1G", 0) <= 0:
-        return {"t": "1A·1H Boğa / 1G Çek.", "c": "pull", "b": bull_c, "s": bear_c, "n": tot_c}
-    if bull_c > bear_c:
-        return {"t": f"{bull_c}/{tot_c} Boğa", "c": "bull_s", "b": bull_c, "s": bear_c, "n": tot_c}
-    if bear_c > bull_c:
-        return {"t": f"{bear_c}/{tot_c} Ayı", "c": "bear_s", "b": bull_c, "s": bear_c, "n": tot_c}
-    return {"t": "Karışık", "c": "neut", "b": bull_c, "s": bear_c, "n": tot_c}
-
-
 def calc_market_breadth(results: list) -> dict:
-    """Piyasa Genisligi (Market Breadth) Ust Seridi — 1G bazli gercek ozet."""
     mkts = {}
-    tot = {"n": 0, "bull": 0, "buy": 0, "sw": 0, "trim": 0, "sell": 0}
+    tot = {"n": 0, "bull": 0, "buy": 0, "sw": 0, "vcp": 0, "trim": 0, "sell": 0}
     for it in results:
         g = it.get("tfs", {}).get("1G")
         if not g:
             continue
         m = it["m"]
         if m not in mkts:
-            mkts[m] = {"n": 0, "bull": 0, "buy": 0, "sw": 0, "trim": 0, "sell": 0}
+            mkts[m] = {"n": 0, "bull": 0, "buy": 0, "sw": 0, "vcp": 0, "trim": 0, "sell": 0}
         for box in (mkts[m], tot):
             box["n"] += 1
             if g["sc"] >= 55 or g["kc"] in ("buy", "hold"):
@@ -1796,23 +1475,27 @@ def calc_market_breadth(results: list) -> dict:
                 box["buy"] += 1
             if g.get("sw", 0) != 0:
                 box["sw"] += 1
+            if g.get("vcp", 0) == 1:
+                box["vcp"] += 1
             if g["kc"] == "trim":
                 box["trim"] += 1
             if g["kc"] == "sell":
                 box["sell"] += 1
 
-    out = {"all": {**tot, "bp": int(round((tot["bull"] / tot["n"]) * 100)) if tot["n"] else 0}, "m": {}}
+    out = {"all": {**tot, "bp": int(p_round((tot["bull"] / tot["n"]) * 100, 0)) if tot["n"] else 0}, "m": {}}
     for m, box in mkts.items():
-        out["m"][m] = {**box, "bp": int(round((box["bull"] / box["n"]) * 100)) if box["n"] else 0}
+        out["m"][m] = {**box, "bp": int(p_round((box["bull"] / box["n"]) * 100, 0)) if box["n"] else 0}
     return out
 
 
-def build_compass_and_benchmarks():
-    """Piyasa Pusulasi + Tum Global Endekslerin 3Y Gunluk & 10Y Aylik serilerini ceker."""
+def build_compass_benchmarks_fx():
+    """Piyasa Pusulasi + Global Endekslerin Tam OHLCV Verisi + 11 Doviz Kuru."""
     comp_tickers = [x[0] for x in COMPASS_SYMBOLS]
-    all_bm = comp_tickers + [v[0] for v in BENCHMARK_MAP.values()]
-    bm_tickers = sorted(list(set(all_bm)))
-    bm_daily, bm_weekly, bm_monthly = {}, {}, {}
+    bm_tickers = sorted(list(set(comp_tickers + [v[0] for v in BENCHMARK_MAP.values()])))
+    fx_tickers = sorted(list(set(v[0] for v in FX_MAP.values())))
+
+    bm_d, bm_w, bm_m = {}, {}, {}
+    fx_rates = {"$": 1.0}
     items = []
     vix_val, spy_chg = 18.0, 0.0
 
@@ -1822,19 +1505,21 @@ def build_compass_and_benchmarks():
         single = len(bm_tickers) == 1
         for sym in bm_tickers:
             sub_d = extract_sub_df(df_d, sym, single)
+            sub_m_raw = extract_sub_df(df_m, sym, single)
             if sub_d is not None:
-                bm_daily[sym] = sub_d["Close"].dropna()
+                bm_d[sym] = sub_d
                 sub_w = resample_weekly(sub_d)
                 if sub_w is not None:
-                    bm_weekly[sym] = sub_w["Close"].dropna()
-            sub_m = extract_sub_df(df_m, sym, single)
+                    bm_w[sym] = sub_w
+            sub_m = build_monthly_clean(sub_d, sub_m_raw)
             if sub_m is not None:
-                bm_monthly[sym] = sub_m["Close"].dropna()
+                bm_m[sym] = sub_m
 
         for ysym, label, desc in COMPASS_SYMBOLS:
-            s = bm_daily.get(ysym)
-            if s is None or len(s) < 2:
+            bdf = bm_d.get(ysym)
+            if bdf is None or len(bdf) < 2:
                 continue
+            s = bdf["Close"].dropna()
             val = float(s.iloc[-1])
             chg = calc_pct(s, 1)
             if ysym == "^VIX":
@@ -1845,6 +1530,18 @@ def build_compass_and_benchmarks():
     except Exception as e:
         print(f"Pusula/Benchmark hatasi: {e}")
 
+    try:
+        df_fx = yf.download(tickers=fx_tickers, period="5d", interval="1d", group_by="ticker", auto_adjust=False, threads=True, progress=False)
+        single_fx = len(fx_tickers) == 1
+        for cur, (fxsym, direct) in FX_MAP.items():
+            sub_fx = extract_sub_df(df_fx, fxsym, single_fx, min_rows=1)
+            if sub_fx is not None and len(sub_fx) > 0:
+                rate = float(sub_fx["Close"].iloc[-1])
+                if rate > 0 and not math.isnan(rate):
+                    fx_rates[cur] = rate if direct else (1.0 / rate)
+    except Exception as e:
+        print(f"Doviz kuru uyarisi: {e}")
+
     if vix_val >= 24.0 or spy_chg <= -1.2:
         mood, code = "Satış Baskısı / Temkinli", "bear"
     elif vix_val <= 18.5 and spy_chg >= 0.35:
@@ -1852,7 +1549,7 @@ def build_compass_and_benchmarks():
     else:
         mood, code = "Dengeli / Seçici Piyasa", "neutral"
 
-    return {"mood": mood, "code": code, "items": items}, bm_daily, bm_weekly, bm_monthly
+    return {"mood": mood, "code": code, "items": items}, bm_d, bm_w, bm_m, fx_rates
 
 
 def main():
@@ -1862,10 +1559,10 @@ def main():
     results = []
     now_utc = datetime.now(timezone.utc)
 
-    print("Piyasa Pusulasi ve Global Endeksler (v5.0 • SPY/XU100/SX5E/AAXJ/NI225/DXY) cekiliyor...")
-    compass_data, bm_d, bm_w, bm_m = build_compass_and_benchmarks()
+    print("Piyasa Pusulasi, Global Endeksler ve 11 Doviz Kuru cekiliyor...")
+    compass_data, bm_d, bm_w, bm_m, fx_rates = build_compass_benchmarks_fx()
 
-    print(f"Toplam {len(all_tickers)} kurumsal varlik icin FRVP PRO [v5.0] (1G / 1H / 1A) verisi cekiliyor...")
+    print(f"Toplam {len(all_tickers)} varlik icin Kurumsal Masa (12 Seviye · 1G / 1H / 1A) isleniyor...")
     for i in range(0, len(all_tickers), chunk_size):
         chunk = all_tickers[i : i + chunk_size]
         print(f"Grup {i // chunk_size + 1}: {len(chunk)} sembol isleniyor...")
@@ -1896,35 +1593,41 @@ def main():
             last_price *= price_scale
             series = close_raw * price_scale
             decimals = 3 if last_price < 1.0 else 2
+            usd_rate = fx_rates.get(currency)
 
             sub_w = resample_weekly(sub_d)
             sub_m_raw = extract_sub_df(df_m, ysym, single, min_rows=6) if df_m is not None else None
             sub_m = build_monthly_clean(sub_d, sub_m_raw)
 
-            b_ser_d, b_lbl, eff_dxy, dxy_corr = resolve_benchmark(ysym, disp_sym, market, currency, bm_d)
-            b_ser_w, _, _, _ = resolve_benchmark(ysym, disp_sym, market, currency, bm_w)
-            b_ser_m, _, _, _ = resolve_benchmark(ysym, disp_sym, market, currency, bm_m)
+            is_w_open = is_last_bar_live(sub_w.index[-1], "1H", market, now_utc, ysym, currency) if sub_w is not None else False
+            is_m_open = is_last_bar_live(sub_m.index[-1], "1A", market, now_utc, ysym, currency) if sub_m is not None else False
+            mtf_w = calc_mtf_state(sub_w, 10, 40, 52, is_w_open, price_scale)
+            mtf_m = calc_mtf_state(sub_m, 12, 36, 12, is_m_open, price_scale)
+
+            b_df_d, b_lbl, eff_dxy, dxy_corr = resolve_benchmark(ysym, disp_sym, market, currency, bm_d)
+            b_df_w, _, _, _ = resolve_benchmark(ysym, disp_sym, market, currency, bm_w)
+            b_df_m, _, _, _ = resolve_benchmark(ysym, disp_sym, market, currency, bm_m)
 
             tfs = {}
             try:
-                tfs["1G"] = run_v50_tf(sub_d, "1G", price_scale, decimals, market, b_ser_d, b_lbl, eff_dxy, dxy_corr, now_utc, ysym, currency)
+                tfs["1G"] = run_kurumsal_tf(sub_d, "1G", price_scale, decimals, market, b_df_d, b_lbl, eff_dxy, dxy_corr, usd_rate, mtf_w, mtf_m, now_utc, ysym, currency)
             except Exception as e:
-                print(f"v5.0 1G uyarisi ({disp_sym}): {e}")
+                print(f"1G uyarisi ({disp_sym}): {e}")
             try:
                 if sub_w is not None:
-                    tfs["1H"] = run_v50_tf(sub_w, "1H", price_scale, decimals, market, b_ser_w, b_lbl, eff_dxy, dxy_corr, now_utc, ysym, currency)
+                    tfs["1H"] = run_kurumsal_tf(sub_w, "1H", price_scale, decimals, market, b_df_w, b_lbl, eff_dxy, dxy_corr, usd_rate, mtf_w, mtf_m, now_utc, ysym, currency)
             except Exception as e:
-                print(f"v5.0 1H uyarisi ({disp_sym}): {e}")
+                print(f"1H uyarisi ({disp_sym}): {e}")
             try:
                 if sub_m is not None:
-                    tfs["1A"] = run_v50_tf(sub_m, "1A", price_scale, decimals, market, b_ser_m, b_lbl, eff_dxy, dxy_corr, now_utc, ysym, currency)
+                    tfs["1A"] = run_kurumsal_tf(sub_m, "1A", price_scale, decimals, market, b_df_m, b_lbl, eff_dxy, dxy_corr, usd_rate, mtf_w, mtf_m, now_utc, ysym, currency)
             except Exception as e:
-                print(f"v5.0 1A uyarisi ({disp_sym}): {e}")
+                print(f"1A uyarisi ({disp_sym}): {e}")
 
             if not tfs.get("1G"):
                 continue
 
-            item = {
+            results.append({
                 "s": disp_sym,
                 "n": name,
                 "sec": sector,
@@ -1938,14 +1641,12 @@ def main():
                 "c3m": calc_pct(series, 90),
                 "c6m": calc_pct(series, 180),
                 "c12m": calc_pct(series, 365),
-                "mtf": calc_mtf_summary(tfs),
                 "tfs": tfs,
-            }
-            results.append(item)
+            })
 
         time.sleep(1.0)
 
-    print(f"Kurumsal Yapi & FRVP PRO [v5.0] tamamlandi: {len(results)} / {len(all_tickers)} varlik.")
+    print(f"Kurumsal Masa tamamlandi: {len(results)} / {len(all_tickers)} varlik.")
     if len(results) < 20:
         print("UYARI: Cok az veri cekilebildi, mevcut data.json korunuyor.")
         return
@@ -1955,7 +1656,7 @@ def main():
         "updated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "updated_tr": now_tr.strftime("%d.%m.%Y %H:%M"),
         "updated_hm": now_tr.strftime("%H:%M"),
-        "source": "Kurumsal Yapı & FRVP PRO [v5.0] • Yahoo Finance",
+        "source": "Kurumsal Masa • 12 Seviye Karar Motoru",
         "count": len(results),
         "compass": compass_data,
         "breadth": calc_market_breadth(results),
@@ -1967,4 +1668,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()   
+    main() 
