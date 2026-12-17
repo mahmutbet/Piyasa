@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 GlobalPiyasa - Kurumsal Masa (Nihai Multi-Sistem Karar Motoru)
-TradingView Kurumsal Masa Pine Script v6 ile %100 Birebir 1G / 1H / 1A Motoru:
-- 12 Seviye (Yapisal / Bant Ayrimi) + 0.15% Bant Titreme Korumasi
-- Borsa Saat Dilimi Bazli Acik/Kapali Mum Kilidi + 5d/60m Taze Kapanis Yamasi
-- 200 Satir LTF/CLV FRVP + GAP CLV 52H Alici/Satici + Rolling 52H VWAP
+TradingView Kurumsal Masa Pine Script v6 (Surum 3) ile %100 Birebir 1G / 1H / 1A Motoru:
+- 12 Seviye (Yapisal / Bant Ayrimi) + 0.15% Bant Titreme Korumasi + 1e-9 Hassasiyet
+- Borsa Saat Dilimi Bazli Acik/Kapali Mum Kilidi + Ay Sonu Is Gunu Kilidi + 5d/60m Taze Kapanis Yamasi
+- 200 Satir Tam Tarihli LTF/CLV FRVP + GAP CLV 52H Alici/Satici + Rolling 52H VWAP
 - 1G + 1H + 1A 3'lu Zaman Dilimi Uyumu (u3/d3) + Temiz Alim/Izle Siniflandirmasi
 - Dusen Hisse Otomatik Tekli Retry + Dikissiz 10Y Aylik Omurga
 """
@@ -12,7 +12,7 @@ TradingView Kurumsal Masa Pine Script v6 ile %100 Birebir 1G / 1H / 1A Motoru:
 import json
 import math
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
@@ -179,7 +179,7 @@ ASSETS = [
     ("IONQ", "IONQ", "IonQ Inc.", "Kuantum Tek.", "US", "$", "NYSE:IONQ"),
     ("NGS", "NGS", "Natural Gas Services", "Enerji", "US", "$", "NYSE:NGS"),
 
-    # ==================== ETF / EMTIA (30 KURUMSAL FON) ====================
+    # ==================== ETF / EMTIA (31 KURUMSAL FON) ====================
     ("SPY", "SPY", "SPDR S&P 500 ETF", "ABD Endeks", "ETF", "$", "AMEX:SPY"),
     ("QQQ", "QQQ", "Invesco QQQ Trust", "ABD Teknoloji", "ETF", "$", "NASDAQ:QQQ"),
     ("DIA", "DIA", "SPDR Dow Jones ETF", "ABD Sanayi", "ETF", "$", "AMEX:DIA"),
@@ -195,6 +195,7 @@ ASSETS = [
     ("XLP", "XLP", "Consumer Staples SPDR", "ABD Temel Tuk.", "ETF", "$", "AMEX:XLP"),
     ("XLU", "XLU", "Utilities Select SPDR", "ABD Altyapi", "ETF", "$", "AMEX:XLU"),
     ("ARKK", "ARKK", "ARK Innovation ETF", "Inovasyon", "ETF", "$", "AMEX:ARKK"),
+    ("SPCX", "SPCX", "SPAC & New Issue ETF", "ABD ETF", "ETF", "$", "AMEX:SPCX"),
     ("IBIT", "IBIT", "iShares Bitcoin Trust", "Spot Bitcoin", "ETF", "$", "NASDAQ:IBIT"),
     ("ETHA", "ETHA", "iShares Ethereum Trust", "Spot Ethereum", "ETF", "$", "NASDAQ:ETHA"),
     ("GLD", "GLD", "SPDR Gold Shares", "Altin ETF", "ETF", "$", "AMEX:GLD"),
@@ -298,7 +299,7 @@ ASSETS = [
     ("ALKIM.IS", "ALKIM", "Alkim Kimya", "Kimya", "BIST", "₺", "BIST:ALKIM"),
     ("KCAER.IS", "KCAER", "Kocaer Celik", "Demir Celik", "BIST", "₺", "BIST:KCAER"),
     ("EGEEN.IS", "EGEEN", "Ege Endustri", "Otomotiv", "BIST", "₺", "BIST:EGEEN"),
-    ("BFren.IS", "BFREN", "Bosch Fren Sistem.", "Otomotiv", "BIST", "₺", "BIST:BFREN"),
+    ("BFREN.IS", "BFREN", "Bosch Fren Sistem.", "Otomotiv", "BIST", "₺", "BIST:BFREN"),
     ("KONYA.IS", "KONYA", "Konya Cimento", "Cimento", "BIST", "₺", "BIST:KONYA"),
     ("CLEBI.IS", "CLEBI", "Celebi Hava Servisi", "Havacilik", "BIST", "₺", "BIST:CLEBI"),
     ("RGYAS.IS", "RGYAS", "Ronesans Gayrimenkul", "GYO", "BIST", "₺", "BIST:RGYAS"),
@@ -419,7 +420,8 @@ def r_half(val, ndigits=0):
     factor = 10.0 ** ndigits
     shifted = val * factor
     res = math.floor(shifted + 0.5) if shifted >= 0 else math.ceil(shifted - 0.5)
-    return res / factor if ndigits > 0 else float(int(res))
+    out = res / factor if ndigits > 0 else float(int(res))
+    return 0.0 if out == 0 else out
 
 
 def fmt_pct(v):
@@ -467,7 +469,7 @@ def get_session_key(yahoo_sym, mkt):
 
 
 def is_bar_open_now(last_ts, tf_tag, yahoo_sym, mkt, now_utc):
-    """TradingView is_last_bar_open kilidi ile birebir acik/kapali mum tespiti."""
+    """TradingView is_last_bar_open + ay sonu is gunu kilidi ile birebir acik/kapali mum tespiti."""
     tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)]
     tz = ZoneInfo(tz_name)
     now_loc = now_utc.astimezone(tz)
@@ -495,16 +497,21 @@ def is_bar_open_now(last_ts, tf_tag, yahoo_sym, mkt, now_utc):
             return False
         return True
 
-    # 1A (Aylik)
+    # 1A (Aylik): Ayin son is gunu (Pzt-Cum) kapanisina gore tam kilit
     same_month = (bar_date.year == today_loc.year and bar_date.month == today_loc.month)
     if not same_month:
         return False
-    next_m = datetime(today_loc.year + (1 if today_loc.month == 12 else 0),
-                      1 if today_loc.month == 12 else today_loc.month + 1, 1).date()
-    days_left = (next_m - today_loc).days
-    if days_left <= 1 and (is_wknd or after_close):
+    next_m = datetime(
+        today_loc.year + (1 if today_loc.month == 12 else 0),
+        1 if today_loc.month == 12 else today_loc.month + 1,
+        1,
+    ).date()
+    last_biz_day = next_m - timedelta(days=1)
+    while last_biz_day.weekday() >= 5:
+        last_biz_day = last_biz_day - timedelta(days=1)
+    if today_loc > last_biz_day:
         return False
-    if days_left <= 2 and is_wknd:
+    if today_loc == last_biz_day and after_close:
         return False
     return True
 
@@ -579,7 +586,7 @@ def calc_frvp(h, l, c, o, v, win_len, row_size=200, va_pct=70.0, ltf_df=None):
     hs, ls, cs, os_, vs = h[s0:], l[s0:], c[s0:], o[s0:], v[s0:]
     hi_52 = float(np.max(hs))
     lo_52 = float(np.min(ls))
-    span = max(hi_52 - lo_52, max(float(cs[-1]) * 1e-4, 1e-6))
+    span = max(hi_52 - lo_52, max(float(cs[-1]) * 1e-4, 1e-9))
     rh = span / float(row_size)
     has_vol = float(np.sum(vs)) > 0
 
@@ -837,12 +844,12 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     is_last_bar_open = is_bar_open_now(df.index[-1], tf_tag, yahoo_sym, mkt, now_utc)
     last_conf_idx = max(0, n - 2) if (is_last_bar_open and n >= 2) else (n - 1)
 
-    # 52H Zirve / Dip + ATR + Hacim Serileri
+    # 52H Zirve / Dip + ATR + Hacim Serileri (1e-9 hassasiyet)
     atr14_s = calc_atr_series(h, l, c, 14)
     atr5_s = calc_atr_series(h, l, c, 5)
     atr20_s = calc_atr_series(h, l, c, 20)
     atr14 = float(atr14_s[-1]) if math.isfinite(atr14_s[-1]) else close * 0.02
-    atr_pct = (atr14 / max(close, 1e-4)) * 100.0
+    atr_pct = (atr14 / max(close, 1e-9)) * 100.0
     touch_tol = min(max(atr14 * 0.25, close * 0.003), close * 0.015)
 
     v_sma_s = calc_sma_series(v, rvol_len)
@@ -923,7 +930,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         vs_i = _vol_sma_at(i)
         rv_i = (float(v[i]) / vs_i) if (has_vol and vs_i > 0) else 1.0
         atr_i = float(atr14_s[i]) if math.isfinite(atr14_s[i]) else ci * 0.02
-        brng_i = max(hi_i - lo_i, max(ci * 1e-5, 1e-6))
+        brng_i = max(hi_i - lo_i, max(ci * 1e-6, 1e-9))
         lw_i = (min(oi, ci) - lo_i) / brng_i
         hw_i = (hi_i - max(oi, ci)) / brng_i
 
@@ -1075,7 +1082,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     hi_52, lo_52, poc_lvl, vah_lvl, val_lvl = calc_frvp(h, l, c, o, v, win_52, 200, 70.0, ltf_df=ltf_df)
     pos_52 = max(0.0, min(100.0, ((close - lo_52) / (hi_52 - lo_52)) * 100.0)) if hi_52 > lo_52 else 50.0
 
-    # 12 Seviye (Yapisal / Bant Ayrimli + 0.15% Bant Titreme Korumali) Tarama
+    # 12 Seviye (Yapisal / Bant Ayrimli + 0.15% Bant Titreme Korumali + 1e-9) Tarama
     levels = [
         (vwap_u2, "VW +2σ", "+2σ", 1.2, False),
         (vah_lvl, "VAH", "VAH", 2.0, True),
@@ -1106,7 +1113,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     for i, (p, nm, sn, w, is_str) in enumerate(levels):
         if p is None or not math.isfinite(p):
             continue
-        df_pct = (abs(close - p) / max(close, 1e-4)) * 100.0
+        df_pct = (abs(close - p) / max(close, 1e-9)) * 100.0
         band_jit = (not is_str) and (i <= 9) and (df_pct <= 0.15)
         if df_pct < cls_d:
             cls_d, cls_sn, cls_p = df_pct, sn, p
@@ -1383,7 +1390,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         elif sup_w or conf_absrb_bull:
             k_lbl = "Destek İzle"
 
-    # Cikti Formatlari
+    # Cikti Formatlari (-0.0% / -0.0σ korumali)
     d_sma50 = ((close - sma_fast) / sma_fast) * 100.0 if (sma_fast and sma_fast > 0) else None
     d_sma200 = ((close - sma_slow) / sma_slow) * 100.0 if (sma_slow and sma_slow > 0) else None
     liq_t = (fmt_usd(day_turn_usd) + ("⚠" if is_illiquid else "")) if day_turn_usd else "-"
@@ -1394,6 +1401,10 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     vw_t = f"{'+' if vwap_zr > 0 else ''}{vwap_zr:.1f}σ {vw_zg} {vw_dir}"
     mtf_t = f"1H{mtf_icon(mtf_w)} 1A{mtf_icon(mtf_m)}"
     rr_s = "Açık" if nr_res_d >= 1e9 else ("9.9+R" if rr_val >= 9.9 else f"{r_half(rr_val, 1):.1f}R")
+    sup_d_r = r_half(nr_sup_d, 1) if nr_sup_d < 1e9 else None
+    res_d_r = r_half(nr_res_d, 1) if nr_res_d < 1e9 else None
+    sd_str = ("0.0%" if sup_d_r == 0 else f"-{sup_d_r:.1f}%") if sup_d_r is not None else "-"
+    rd_str = ("0.0%" if res_d_r == 0 else f"+{res_d_r:.1f}%") if res_d_r is not None else "-"
     rs_t = (
         f"{'12A' if is_tf_m else '20B'}: {fmt_pct(sym_rs_chg)}" if eff_idx_dxy else (
             "RS: -" if rs_comp is None else (
@@ -1439,10 +1450,10 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         "rrv": 99.0 if nr_res_d >= 1e9 else round(rr_val, 2),
         "sn": nr_sup_nm,
         "spv": round(nr_sup_p, 4) if nr_sup_p is not None else None,
-        "sd": f"-{r_half(nr_sup_d, 1):.1f}%" if nr_sup_d < 1e9 else "-",
+        "sd": sd_str,
         "rn": nr_res_nm,
         "rpv": round(nr_res_p, 4) if nr_res_p is not None else None,
-        "rd": f"+{r_half(nr_res_d, 1):.1f}%" if nr_res_d < 1e9 else "-",
+        "rd": rd_str,
         "i0": f"{idx_name} {tf_tag}: {fmt_pct(idx_bar_chg)}",
         "i0p": (idx_bar_chg is not None and ((idx_bar_chg < 0) if dxy_corr == -1 else (idx_bar_chg >= 0))),
         "i1": f"{idx_name} 12A: {fmt_pct(idx_12m_chg)}{i1_ic}",
@@ -1515,12 +1526,11 @@ def batch_download_with_retry(tickers, period, interval, min_rows=10, chunk_size
             print(f"[WARN] Chunk download error ({interval}): {e}")
         time.sleep(0.3)
 
-    # Dusen sembolleri tek tek kurtar
     missing = [s for s in unique_syms if s not in result]
     if missing:
         print(f"[RETRY] {interval} icin {len(missing)} eksik sembol tekli deneniyor...")
         for s in missing:
-            for attempt in range(2):
+            for _ in range(2):
                 try:
                     raw_s = yf.download(
                         s, period=period, interval=interval,
@@ -1697,12 +1707,10 @@ def main():
             print(f"[WARN] 60m chunk error: {e}")
         time.sleep(0.25)
 
-    # Benchmark & Compass 60m yamasi + 10Y aylik indirme
     print("[3/4] 10Y/1A aylik omurga ve FX kurlari indiriliyor...")
     monthly_10y_map = batch_download_with_retry(all_syms, period="10y", interval="1mo", min_rows=12, chunk_size=60)
     fx_rates = fetch_fx_rates()
 
-    # Endeks metriklerini 1G / 1H / 1A icin on-hesapla
     bench_ctx = {}
     for b_key, (b_sym, b_nm) in BENCHMARK_MAP.items():
         b_mkt = b_key if b_key in MARKET_SESSIONS else "US"
@@ -1719,7 +1727,6 @@ def main():
             "1A": calc_idx_metrics(m_df, "1A"),
         }
 
-    # Compass (Piyasa Pusulasi)
     for c_sym, _, _ in COMPASS_SYMBOLS:
         if c_sym in daily_map and c_sym in hourly_map:
             c_mkt = "BIST" if c_sym.endswith(".IS") else "US"
@@ -1758,14 +1765,27 @@ def main():
         idx_name = b_obj.get("name", "SPY")
 
         # MTF Durumlari (Haftalik & Aylik)
-        w_open = is_bar_open_now(w_df.index[-1], "1H", y_sym, mkt, now_utc) if w_df is not None else False
-        m_open = is_bar_open_now(m_df.index[-1], "1A", y_sym, mkt, now_utc) if m_df is not None else False
+        w_open = is_bar_open_now(w_df.index[-1], "1H", y_sym, mkt, now_utc) if w_df is not None and len(w_df) > 0 else False
+        m_open = is_bar_open_now(m_df.index[-1], "1A", y_sym, mkt, now_utc) if m_df is not None and len(m_df) > 0 else False
         mtf_w = calc_mtf_core(w_df, 10, 40, 52, w_open)
         mtf_m = calc_mtf_core(m_df, 12, 36, 12, m_open)
 
-        # LTF FRVP pencereleri (1H icin son 52 hafta gunluk, 1A icin son 12 ay gunluk)
-        ltf_w = d_df.tail(260) if len(d_df) >= 30 else None
-        ltf_m = d_df.tail(260) if len(d_df) >= 30 else None
+        # Tam Tarihli LTF FRVP Pencereleri (1H: gercek 52H baslangici, 1A: gercek 12A ilk gunu)
+        ltf_w = None
+        if w_df is not None and len(w_df) >= 2:
+            w_s0 = max(0, len(w_df) - 52)
+            w_start_ts = w_df.index[w_s0] - pd.Timedelta(days=4)
+            cand_w = d_df[d_df.index >= w_start_ts]
+            if len(cand_w) >= 20:
+                ltf_w = cand_w
+
+        ltf_m = None
+        if m_df is not None and len(m_df) >= 2:
+            m_s0 = max(0, len(m_df) - 12)
+            m_start_ts = m_df.index[m_s0].replace(day=1)
+            cand_m = d_df[d_df.index >= m_start_ts]
+            if len(cand_m) >= 20:
+                ltf_m = cand_m
 
         res_1g = analyze_tf(d_df, "1G", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1G"), idx_name, dxy_corr, now_utc, ltf_df=None)
         res_1h = analyze_tf(w_df, "1H", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1H"), idx_name, dxy_corr, now_utc, ltf_df=ltf_w)
