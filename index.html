@@ -234,6 +234,7 @@
     color: var(--gold); font-size: 11px; font-weight: 900; padding: 7px 9px; border-radius: 9px;
     white-space: nowrap;
   }
+  .tv-btn:active { background: var(--a-bg); border-color: var(--gold); }
 
   /* 6 Period Boxes */
   .per-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 8px; }
@@ -426,6 +427,38 @@
 
 <script>
 // ============================================================================
+// TV HIZLI KOPYALAMA & TRADINGVIEW UYGULAMA KOPRUSU
+// ============================================================================
+(function setupTvBridge() {
+  if (window.__tvFix) return;
+  window.__tvFix = 1;
+  document.addEventListener("click", function(e) {
+    const el = e.target.closest('a[href^="tradingview://"]');
+    if (!el) return;
+    e.preventDefault();
+    const u = el.getAttribute("href") || el.href;
+    const m = u.match(/symbol=([^&]+)/);
+    const sym = m ? decodeURIComponent(m[1]) : "";
+    let done = 0;
+    const go = () => { if (!done) { done = 1; window.location.href = u; } };
+    const fb = () => {
+      if (sym) {
+        const ta = document.createElement("textarea");
+        ta.value = sym; ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      go();
+    };
+    setTimeout(go, 80);
+    if (sym && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(sym).then(go, fb);
+    } else { fb(); }
+  }, true);
+})();
+// ============================================================================
 // GLOBAL STATE & FORMATTING HELPERS
 // ============================================================================
 const STATE = {
@@ -437,11 +470,14 @@ const STATE = {
   view: "list",
   filter: "all",
   sort: "sc",
+  sortDir: "desc",
   query: "",
   favs: new Set(JSON.parse(localStorage.getItem("gp_favs_v2") || "[]")),
   cryptoLoaded: false,
   cryptoLoading: false,
 };
+
+const SORT_LABELS = { sc: "SKOR", c1g: "1G", c1h: "1H", c1a: "1A", c3a: "3A", c6a: "6A", c12a: "12A" };
 
 const MARKETS = [
   { id: "FAV", label: "★ Favori" },
@@ -481,6 +517,7 @@ const CRYPTO_LIST = [
   ["WIF", "dogwifhat", "Meme"], ["BONK", "Bonk", "Meme"], ["SEI", "Sei Network", "Layer 1"],
   ["TIA", "Celestia", "Moduler"], ["STX", "Stacks", "BTC L2"], ["IMX", "Immutable", "Oyun / L2"],
   ["ALGO", "Algorand", "Layer 1"], ["XLM", "Stellar", "Odeme"],
+  ["HBAR", "Hedera", "Layer 1"], ["JUP", "Jupiter", "DeFi"],
 ];
 
 function rHalf(val, nd = 0) {
@@ -517,7 +554,8 @@ function fmtUsd(v) {
 function fmtPrice(p, cur = "$") {
   if (p === null || p === undefined || !Number.isFinite(p)) return "-";
   let d = 2;
-  if (p < 0.001) d = 6;
+  if (p < 0.0001) d = 8;
+  else if (p < 0.01) d = 6;
   else if (p < 0.1) d = 5;
   else if (p < 2) d = 4;
   else if (p < 10) d = 3;
@@ -580,6 +618,7 @@ function mtfColorClass(mw, mm) {
   if (mw <= -1 && mm <= -1) return "neg";
   return "amb";
 }
+
 // ============================================================================
 // CANLI BINANCE KRIPTO MOTORU (TRADINGVIEW PINE SCRIPT v6 ILE %100 BIREBIR)
 // ============================================================================
@@ -674,7 +713,7 @@ function jsRollingVwap(h, l, c, v, winLen) {
   return { val: cur.val, std: cur.std, slp };
 }
 
-function jsFrvp(h, l, c, o, v, winLen, rows = 200, vaPct = 70) {
+function jsFrvp(h, l, c, o, v, winLen, rows = 200, vaPct = 70, klT = null, ltfKl = null) {
   const n = c.length, s0 = Math.max(0, n - winLen);
   let hi52 = -Infinity, lo52 = Infinity, vSum = 0;
   for (let i = s0; i < n; i++) {
@@ -683,22 +722,32 @@ function jsFrvp(h, l, c, o, v, winLen, rows = 200, vaPct = 70) {
     vSum += v[i];
   }
   const hasV = vSum > 0;
-  const span = Math.max(hi52 - lo52, Math.max(c[n - 1] * 1e-4, 1e-8));
+  const span = Math.max(hi52 - lo52, Math.max(c[n - 1] * 1e-4, 1e-9));
   const rh = span / rows;
   const rt = new Float64Array(rows);
   let totV = 0;
-  for (let i = s0; i < n; i++) {
-    const ev = hasV ? v[i] : 1;
+
+  let srcH = h, srcL = l, srcV = v, srcStart = s0, srcEnd = n;
+  if (ltfKl && klT && klT.length > s0) {
+    const startTs = klT[s0];
+    const lIdx = ltfKl.t.findIndex(ts => ts >= startTs);
+    if (lIdx >= 0 && (ltfKl.n - lIdx) >= Math.max(10, n - s0)) {
+      srcH = ltfKl.h; srcL = ltfKl.l; srcV = ltfKl.v; srcStart = lIdx; srcEnd = ltfKl.n;
+    }
+  }
+
+  for (let i = srcStart; i < srcEnd; i++) {
+    const ev = hasV ? srcV[i] : 1;
     if (ev <= 0) continue;
-    const rng = h[i] - l[i];
-    const r0 = Math.max(0, Math.min(rows - 1, Math.floor((l[i] - lo52) / rh)));
-    const r1 = Math.max(r0, Math.min(rows - 1, Math.floor((h[i] - lo52) / rh)));
+    const rng = srcH[i] - srcL[i];
+    const r0 = Math.max(0, Math.min(rows - 1, Math.floor((srcL[i] - lo52) / rh)));
+    const r1 = Math.max(r0, Math.min(rows - 1, Math.floor((srcH[i] - lo52) / rh)));
     if (rng <= 0) {
       rt[r0] += ev; totV += ev;
     } else {
       for (let r = r0; r <= r1; r++) {
         const rb = lo52 + r * rh;
-        const ov = Math.max(0, Math.min(h[i], rb + rh) - Math.max(l[i], rb));
+        const ov = Math.max(0, Math.min(srcH[i], rb + rh) - Math.max(srcL[i], rb));
         if (ov > 0) { const vp = ev * (ov / rng); rt[r] += vp; totV += vp; }
       }
     }
@@ -727,7 +776,7 @@ function jsMtfCore(kl, lf, ls, wLen) {
   if (!kl || kl.n < Math.max(lf + 2, 12)) return 0;
   const { h, l, c, v, n } = kl;
   const sf = jsSmaSeries(c, lf), ss = jsSmaSeries(c, ls);
-  const end = n - 2; // Crypto 7/24: son mum her zaman acik -> kapanmis son mum n-2
+  const end = n - 2;
   if (end < 1 || !Number.isFinite(sf[end])) return 0;
   const c1 = c[end], sf1 = sf[end], sf2 = Number.isFinite(sf[end - 1]) ? sf[end - 1] : sf1;
   const ss1 = Number.isFinite(ss[end]) ? ss[end] : null;
@@ -807,7 +856,7 @@ function classifyDec(k) {
   return "pot";
 }
 
-function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo) {
+function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null) {
   if (!kl || kl.n < 15) return null;
   const isM = tfTag === "1A", isW = tfTag === "1H", isD = tfTag === "1G";
   const win52 = isM ? 12 : isW ? 52 : 365;
@@ -815,14 +864,14 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo) {
   const smaFL = isM ? 12 : isW ? 10 : 50, smaSL = isM ? 36 : isW ? 40 : 200;
   const rsLen = isM ? 12 : 20, rsMid = isM ? 24 : isW ? 52 : 90;
   const use2c = isD;
-  const { h, l, c, o, v, n } = kl;
+  const { h, l, c, o, v, t, n } = kl;
   const close = c[n - 1], openC = o[n - 1], highC = h[n - 1], lowC = l[n - 1];
   const isLastOpen = true;
   const lastConf = Math.max(0, n - 2);
 
   const atr14S = jsAtrSeries(h, l, c, 14), atr5S = jsAtrSeries(h, l, c, 5), atr20S = jsAtrSeries(h, l, c, 20);
   const atr14 = Number.isFinite(atr14S[n - 1]) ? atr14S[n - 1] : close * 0.02;
-  const atrPct = (atr14 / Math.max(close, 1e-8)) * 100;
+  const atrPct = (atr14 / Math.max(close, 1e-9)) * 100;
   const touchTol = Math.min(Math.max(atr14 * 0.25, close * 0.003), close * 0.015);
   const vSmaS = jsSmaSeries(v, rvolLen), vs5S = jsSmaSeries(v, 5), vs20S = jsSmaSeries(v, 20);
   const cumV = new Float64Array(n);
@@ -839,7 +888,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo) {
   const turnArr = c.map((ci, i) => ci * v[i]);
   const turnS = jsSmaSeries(turnArr, 20);
   const avgTurn = Number.isFinite(turnS[n - 1]) ? turnS[n - 1] : turnArr.reduce((a, b) => a + b, 0) / n;
-  const dayTurnUsd = hasVol ? avgTurn / (isM ? 21 : isW ? 5 : 1) : null;
+  const dayTurnUsd = hasVol ? avgTurn / (isM ? 30 : isW ? 7 : 1) : null;
   const isIlliq = dayTurnUsd !== null && dayTurnUsd < 5e6;
   const maxEntryDist = Math.min(2 * atrPct, isM ? 8 : isW ? 6 : 4);
 
@@ -964,7 +1013,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo) {
   let vwapZr = rHalf(vwapStd > 0 ? (close - vwapVal) / vwapStd : 0, 1);
   if (Object.is(vwapZr, -0)) vwapZr = 0;
 
-  const fr = jsFrvp(h, l, c, o, v, win52, 200, 70);
+  const fr = jsFrvp(h, l, c, o, v, win52, 200, 70, t, (isW || isM) ? ltfKl : null);
   const pos52 = fr.hi52 > fr.lo52 ? Math.max(0, Math.min(100, ((close - fr.lo52) / (fr.hi52 - fr.lo52)) * 100)) : 50;
 
   const lvls = [
@@ -991,7 +1040,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo) {
   for (let i = 0; i < 12; i++) {
     const [p, nm, sn, w, isStr] = lvls[i];
     if (p === null || !Number.isFinite(p)) continue;
-    const dfP = (Math.abs(close - p) / Math.max(close, 1e-8)) * 100;
+    const dfP = (Math.abs(close - p) / Math.max(close, 1e-9)) * 100;
     const bandJit = !isStr && i <= 9 && dfP <= 0.15;
     if (dfP < clsD) { clsD = dfP; clsSn = sn; clsP = p; }
     if (baseBSwp && confirmL < p && confirmC > p && close > p && (w > swpBW || (w === swpBW && dfP < swpBD))) {
@@ -1185,6 +1234,19 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo) {
     tbr: (cat === "sell" || cat === "cash") || (skor <= 35 && !abvS),
   };
 }
+function findBiggestWall(levels, refPrice) {
+  if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
+  const step = Math.max(refPrice * 0.0025, 1e-12), buckets = new Map();
+  for (const [pStr, qStr] of levels) {
+    const p = parseFloat(pStr), q = parseFloat(qStr), usd = p * q;
+    if (!usd || !Number.isFinite(usd)) continue;
+    const key = Math.floor(p / step), prev = buckets.get(key) || { usd: 0, wSum: 0 };
+    prev.usd += usd; prev.wSum += p * usd; buckets.set(key, prev);
+  }
+  let best = null;
+  for (const b of buckets.values()) if (!best || b.usd > best.usd) best = b;
+  return best ? { p: best.wSum / best.usd, usd: best.usd } : null;
+}
 
 async function fetchOneCrypto(sym, name, sec, btcCtx) {
   const pair = sym + "USDT";
@@ -1192,15 +1254,15 @@ async function fetchOneCrypto(sym, name, sec, btcCtx) {
     bnFetch(`/api/v3/klines?symbol=${pair}&interval=1d&limit=420`),
     bnFetch(`/api/v3/klines?symbol=${pair}&interval=1w&limit=70`),
     bnFetch(`/api/v3/klines?symbol=${pair}&interval=1M&limit=48`),
-    bnFetch(`/api/v3/depth?symbol=${pair}&limit=20`),
+    bnFetch(`/api/v3/depth?symbol=${pair}&limit=100`),
   ]);
   const kd = parseKlines(kdRaw), kw = parseKlines(kwRaw), km = parseKlines(kmRaw);
   if (!kd) return null;
   const isBtc = sym === "BTC";
   const mtfW = jsMtfCore(kw, 10, 40, 52), mtfM = jsMtfCore(km, 12, 36, 12);
-  const r1g = analyzeCryptoTf(kd, "1G", isBtc, mtfW, mtfM, btcCtx["1G"]);
-  const r1h = analyzeCryptoTf(kw, "1H", isBtc, mtfW, mtfM, btcCtx["1H"]);
-  const r1a = analyzeCryptoTf(km, "1A", isBtc, mtfW, mtfM, btcCtx["1A"]);
+  const r1g = analyzeCryptoTf(kd, "1G", isBtc, mtfW, mtfM, btcCtx["1G"], null);
+  const r1h = analyzeCryptoTf(kw, "1H", isBtc, mtfW, mtfM, btcCtx["1H"], kd);
+  const r1a = analyzeCryptoTf(km, "1A", isBtc, mtfW, mtfM, btcCtx["1A"], kd);
   if (!r1g) return null;
 
   const tfs = [r1g, r1h, r1a].filter(Boolean);
@@ -1212,15 +1274,10 @@ async function fetchOneCrypto(sym, name, sec, btcCtx) {
 
   let bidW = null, bidP = null, askW = null, askP = null;
   if (obRaw && Array.isArray(obRaw.bids) && Array.isArray(obRaw.asks)) {
-    let maxB = 0, maxA = 0;
-    for (const [pS, qS] of obRaw.bids) {
-      const p = parseFloat(pS), val = p * parseFloat(qS);
-      if (val > maxB) { maxB = val; bidW = val; bidP = p; }
-    }
-    for (const [pS, qS] of obRaw.asks) {
-      const p = parseFloat(pS), val = p * parseFloat(qS);
-      if (val > maxA) { maxA = val; askW = val; askP = p; }
-    }
+    const bw = findBiggestWall(obRaw.bids, px);
+    const aw = findBiggestWall(obRaw.asks, px);
+    if (bw) { bidW = bw.usd; bidP = bw.p; }
+    if (aw) { askW = aw.usd; askP = aw.p; }
   }
   return {
     s: sym, n: name, sec, m: "CRYPTO", cur: "$", tv: `BINANCE:${pair}`,
@@ -1375,7 +1432,7 @@ function renderListCard(a) {
   const t = a.t[STATE.tf];
   if (!t) return "";
   const isFav = STATE.favs.has(a.s);
-  const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tv)}`;
+  const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
   const u3Badge = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : "";
   const chgCls = a.c1g >= 0 ? "pos" : "neg";
   const perKeys = [["1G", "c1g"], ["1H", "c1h"], ["1A", "c1a"], ["3A", "c3a"], ["6A", "c6a"], ["12A", "c12a"]];
@@ -1418,7 +1475,7 @@ function renderListCard(a) {
           <div class="c-px">${fmtPrice(a.p, a.cur)}</div>
           <div class="c-chg ${chgCls}">${a.c1g >= 0 ? "+" : ""}${a.c1g.toFixed(2)}%</div>
         </div>
-        <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV ↗</a>
+        <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
       </div>
     </div>
 
@@ -1475,7 +1532,7 @@ function renderListCard(a) {
 
 function renderGroup3Card(a) {
   const isFav = STATE.favs.has(a.s);
-  const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(a.tv)}`;
+  const tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
   const u3Badge = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : `<span class="tag">${a.u3 || 0}/3 Boğa</span>`;
   const cols = ["1G", "1H", "1A"].map(tf => {
     const t = a.t[tf];
@@ -1508,11 +1565,20 @@ function renderGroup3Card(a) {
           <div class="c-px">${fmtPrice(a.p, a.cur)}</div>
           <div class="c-chg ${a.c1g >= 0 ? "pos" : "neg"}">${a.c1g >= 0 ? "+" : ""}${a.c1g.toFixed(2)}%</div>
         </div>
-        <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener">TV ↗</a>
+        <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
       </div>
     </div>
     <div class="g3-grid">${cols}</div>
   </div>`;
+}
+
+function updateSortButtons() {
+  const arrow = STATE.sortDir === "desc" ? "↓" : "↑";
+  document.querySelectorAll("#sortBar .sort-btn").forEach(btn => {
+    const s = btn.dataset.s;
+    btn.classList.toggle("active", s === STATE.sort);
+    btn.textContent = s === STATE.sort ? `${SORT_LABELS[s]} ${arrow}` : SORT_LABELS[s];
+  });
 }
 
 function renderAll() {
@@ -1521,19 +1587,25 @@ function renderAll() {
   renderBreadth(baseList);
   renderFilterChips(baseList);
 
+  const mult = STATE.sortDir === "desc" ? -1 : 1;
   let filtered = baseList.filter(a => matchFilter(a, a.t[STATE.tf], STATE.filter));
   filtered.sort((x, y) => {
     if (STATE.sort === "sc") {
       const sx = x.t[STATE.tf] ? x.t[STATE.tf].sc : -1;
       const sy = y.t[STATE.tf] ? y.t[STATE.tf].sc : -1;
-      if (sy !== sx) return sy - sx;
+      if (sx !== sy) return (sx - sy) * mult;
       return (y.u3 || 0) - (x.u3 || 0);
     }
-    return (y[STATE.sort] || -999) - (x[STATE.sort] || -999);
+    const vx = x[STATE.sort] ?? -999;
+    const vy = y[STATE.sort] ?? -999;
+    return vx === vy ? ((y.t[STATE.tf]?.sc || 0) - (x.t[STATE.tf]?.sc || 0)) : (vx - vy) * mult;
   });
 
-  const sortMap = { sc: "0-100 Kurumsal Skor (Yüksek ↓)", c1g: "1G Getiri ↓", c1h: "1H Getiri ↓", c1a: "1A Getiri ↓", c3a: "3A Getiri ↓", c6a: "6A Getiri ↓", c12a: "12A Getiri ↓" };
-  document.getElementById("listHeaderTitle").textContent = `${STATE.tf} Kurumsal Masa · ${sortMap[STATE.sort]}`;
+  const dirTxt = STATE.sortDir === "desc" ? "Yüksek ↓" : "Düşük ↑";
+  const sortTxt = STATE.sort === "sc"
+    ? `0-100 Kurumsal Skor (${dirTxt})`
+    : `${SORT_LABELS[STATE.sort]} Getiri (${STATE.sortDir === "desc" ? "Yükselen ↓" : "Düşen ↑"})`;
+  document.getElementById("listHeaderTitle").textContent = `${STATE.tf} Kurumsal Masa · ${sortTxt}`;
   document.getElementById("listCount").textContent = `${filtered.length} varlık`;
 
   const box = document.getElementById("cardsContainer");
@@ -1600,8 +1672,10 @@ document.getElementById("filterChips").addEventListener("click", (e) => {
 document.getElementById("sortBar").addEventListener("click", (e) => {
   const btn = e.target.closest(".sort-btn");
   if (!btn) return;
-  STATE.sort = btn.dataset.s;
-  document.querySelectorAll("#sortBar .sort-btn").forEach(b => b.classList.toggle("active", b === btn));
+  const s = btn.dataset.s;
+  STATE.sortDir = STATE.sort === s ? (STATE.sortDir === "desc" ? "asc" : "desc") : "desc";
+  STATE.sort = s;
+  updateSortButtons();
   renderAll();
 });
 
