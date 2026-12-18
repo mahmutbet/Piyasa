@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """
-GlobalPiyasa - Kurumsal Masa (Altin Referans %100 Birebir Motor - 352 Varlik)
+GlobalPiyasa - Kurumsal Masa (Altin Referans %100 Birebir Motor - 402 Varlik)
 TradingView Kurumsal Masa Pine Script v6 ile 1:1 Senkronize 1G / 1H / 1A Motoru:
+- 352 Hisse/ETF (Yahoo) + 50 Kripto (Binance 4H LTF FRVP + Emir Defteri Duvarlari)
+- Kapali Borsa Kapanis Kilidi (Closed-Market Lock) + Kapanis Sonrasi Hacim Kurtarma
+- Londra (.L) Gercek Sterlin (£) Donusumu + Tum Borsalar Icin Gercek Yerel Kapanis Saatleri
 - 8 Yapisal Seviye + VWAP +-1s/+-2s Bant Ayrimi + ATR Stop Tavani (max 1.5xATR, %0.8)
 - Secenek A Kalkanlari (Sig Tahta <$5M, Zayif Hacim <0.85x, Endeks -2 Cokus Freni)
-- Sert Satista Gecikmesiz Cikis (hard_sell_trig) + 1H/1A Kirilim Tamponu (buf0)
-- Tum Borsalar Icin Gercek Yerel Kapanis Saatleri + 5d/60m Taze Kapanis Yamasi
-- 200 Satir LTF/CLV FRVP + GAP CLV 52H Alici/Satici + Rolling 52H VWAP + 10Y Aylik Omurga
+- Sert Satista Gecikmesiz Cikis (hard_sell_trig) + Temiz 3/3 Uyum + Canli/Kapanis Durumu
 """
 
 import json
 import math
 import time
+import urllib.request
+import urllib.error
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import numpy as np
@@ -62,7 +66,7 @@ FX_MAP = {
     "S$": ("USDSGD=X", False),
 }
 
-# Borsa Saat Dilimi & Resmi Kapanis Dakikasi (Acik Mum Kilidi Icin Ayristirilmis)
+# Borsa Saat Dilimi & Resmi Kapanis Dakikasi (Acik/Kapali Mum Kilidi Icin Ayristirilmis)
 MARKET_SESSIONS = {
     "US":   ("America/New_York", 16, 0),
     "ETF":  ("America/New_York", 16, 0),
@@ -80,6 +84,35 @@ MARKET_SESSIONS = {
 }
 
 MIN_LIQ_M = 5.0  # $5M Sig Tahta Kalkani (TradingView varsayilan)
+SHIELD_BLOCKED = {"Sığ Tahta · İzle", "Zayıf Hacim · İzle", "Endeks Baskısı · İzle"}
+
+BINANCE_BASES = [
+    "https://data-api.binance.vision",
+    "https://api.binance.com",
+]
+
+# 50 Kurumsal Binance Kripto (Sunucuda 4H LTF FRVP + Orderbook ile Hesaplanir)
+CRYPTO_LIST = [
+    ("BTC", "Bitcoin", "Layer 1"), ("ETH", "Ethereum", "Layer 1"), ("SOL", "Solana", "Layer 1"),
+    ("BNB", "BNB Chain", "Borsa / L1"), ("XRP", "Ripple", "Odeme"), ("DOGE", "Dogecoin", "Meme"),
+    ("ADA", "Cardano", "Layer 1"), ("AVAX", "Avalanche", "Layer 1"), ("TRX", "TRON", "Layer 1"),
+    ("LINK", "Chainlink", "Oracle"), ("SUI", "Sui Network", "Layer 1"), ("TON", "Toncoin", "Layer 1"),
+    ("DOT", "Polkadot", "Layer 0"), ("NEAR", "NEAR Protocol", "Yapay Zeka"), ("UNI", "Uniswap", "DeFi"),
+    ("LTC", "Litecoin", "Odeme"), ("BCH", "Bitcoin Cash", "Odeme"), ("APT", "Aptos", "Layer 1"),
+    ("ICP", "Internet Computer", "Bulut / YZ"), ("ETC", "Ethereum Classic", "Layer 1"),
+    ("FIL", "Filecoin", "Depolama"), ("ATOM", "Cosmos Hub", "Layer 0"), ("ARB", "Arbitrum", "Layer 2"),
+    ("OP", "Optimism", "Layer 2"), ("INJ", "Injective", "DeFi"), ("RENDER", "Render Network", "Yapay Zeka"),
+    ("FET", "ASI Alliance", "Yapay Zeka"), ("TAO", "Bittensor", "Yapay Zeka"), ("AAVE", "Aave", "DeFi"),
+    ("ENA", "Ethena", "DeFi"), ("PEPE", "Pepe", "Meme"), ("SHIB", "Shiba Inu", "Meme"),
+    ("WIF", "dogwifhat", "Meme"), ("BONK", "Bonk", "Meme"), ("SEI", "Sei Network", "Layer 1"),
+    ("TIA", "Celestia", "Moduler"), ("STX", "Stacks", "BTC L2"), ("IMX", "Immutable", "Oyun / L2"),
+    ("ALGO", "Algorand", "Layer 1"), ("XLM", "Stellar", "Odeme"),
+    ("HBAR", "Hedera", "Layer 1"), ("JUP", "Jupiter", "DeFi"),
+    ("WLD", "Worldcoin", "Yapay Zeka"), ("GRT", "The Graph", "Yapay Zeka"),
+    ("LDO", "Lido DAO", "DeFi"), ("PENDLE", "Pendle", "DeFi"),
+    ("RUNE", "THORChain", "DeFi"), ("VET", "VeChain", "Layer 1"),
+    ("FLOKI", "Floki", "Meme"), ("CRV", "Curve DAO", "DeFi"),
+]
 
 # (Yahoo Sembol, Gorunen Sembol, Ad, Sektor, Piyasa, Para Birimi, TradingView Sembol)
 ASSETS = [
@@ -459,6 +492,21 @@ def r_half(val, ndigits=0):
     return 0.0 if out == 0 else out
 
 
+def round_px(v):
+    if v is None or not math.isfinite(v):
+        return None
+    av = abs(v)
+    if av < 0.0001:
+        return round(v, 9)
+    if av < 0.01:
+        return round(v, 7)
+    if av < 0.1:
+        return round(v, 5)
+    if av < 5.0:
+        return round(v, 4)
+    return round(v, 2)
+
+
 def fmt_pct(v):
     if v is None or not math.isfinite(v):
         return "-"
@@ -517,6 +565,8 @@ def get_session_key(yahoo_sym, mkt):
 
 def is_bar_open_now(last_ts, tf_tag, yahoo_sym, mkt, now_utc):
     """TradingView is_last_bar_open + ay sonu is gunu kilidi ile birebir acik/kapali mum tespiti."""
+    if mkt == "CRYPTO":
+        return True
     tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)]
     tz = ZoneInfo(tz_name)
     now_loc = now_utc.astimezone(tz)
@@ -785,15 +835,15 @@ def calc_mtf_core(df, lf, ls, w_len, is_open):
     return 1 if bc > sc else (-1 if sc > bc else 0)
 
 
-def calc_idx_metrics(df, tf_tag):
+def calc_idx_metrics(df, tf_tag, is_crp=False):
     """TradingView f_idx_metrics ile birebir endeks degisimi, RS serisi ve rejim."""
     if df is None or len(df) < 5:
         return None
     lf = 12 if tf_tag == "1A" else (10 if tf_tag == "1H" else 50)
     ls = 36 if tf_tag == "1A" else (40 if tf_tag == "1H" else 200)
-    w_len = 12 if tf_tag == "1A" else (52 if tf_tag == "1H" else 252)
+    w_len = 12 if tf_tag == "1A" else (52 if tf_tag == "1H" else (365 if is_crp else 252))
     rs_len = 12 if tf_tag == "1A" else 20
-    rs_mid = 24 if tf_tag == "1A" else (52 if tf_tag == "1H" else 63)
+    rs_mid = 24 if tf_tag == "1A" else (52 if tf_tag == "1H" else (90 if is_crp else 63))
 
     h = df["High"].to_numpy(dtype=float)
     l = df["Low"].to_numpy(dtype=float)
@@ -855,24 +905,25 @@ def classify_decision(k_lbl):
         return "cash"
     if k_lbl in ("Onay Bekle", "Direnç · Bekle", "Uzamış · Bekle", "Denge · Bekle"):
         return "wait"
-    return "pot"  # Dip Donus, Sig Tahta, Zayif Hacim, Endeks Baskisi, Tepki, Duzeltme, Destek Izle
+    return "pot"
 
 
 def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
-               idx_info, idx_name, dxy_corr, now_utc, ltf_df=None):
+               idx_info, idx_name, dxy_corr, now_utc, ltf_df=None, is_crp=False):
     if df is None or len(df) < 15:
         return None
 
     is_tf_m = (tf_tag == "1A")
     is_tf_w = (tf_tag == "1H")
     is_tf_d = (tf_tag == "1G")
+    is_self_btc = is_crp and (sym == "BTC")
 
-    win_52 = 12 if is_tf_m else (52 if is_tf_w else 252)
+    win_52 = 12 if is_tf_m else (52 if is_tf_w else (365 if is_crp else 252))
     rvol_len = 12 if is_tf_m else 20
     sma_f_len = 12 if is_tf_m else (10 if is_tf_w else 50)
     sma_s_len = 36 if is_tf_m else (40 if is_tf_w else 200)
     rs_len = 12 if is_tf_m else 20
-    rs_mid_len = 24 if is_tf_m else (52 if is_tf_w else 63)
+    rs_mid_len = 24 if is_tf_m else (52 if is_tf_w else (90 if is_crp else 63))
     use_2c_conf = is_tf_d
 
     h = df["High"].to_numpy(dtype=float)
@@ -890,7 +941,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     if close <= 0 or not math.isfinite(close):
         return None
 
-    is_last_bar_open = is_bar_open_now(df.index[-1], tf_tag, yahoo_sym, mkt, now_utc)
+    is_last_bar_open = True if is_crp else is_bar_open_now(df.index[-1], tf_tag, yahoo_sym, mkt, now_utc)
     last_conf_idx = max(0, n - 2) if (is_last_bar_open and n >= 2) else (n - 1)
 
     atr14_s = calc_atr_series(h, l, c, 14)
@@ -936,13 +987,12 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
 
     turn_s = calc_sma_series(c * v, 20)
     avg_turn = float(turn_s[-1]) if math.isfinite(turn_s[-1]) else float(np.mean(c * v))
-    liq_tf_mult = 21.0 if is_tf_m else (5.0 if is_tf_w else 1.0)
+    liq_tf_mult = (30.0 if is_crp else 21.0) if is_tf_m else ((7.0 if is_crp else 5.0) if is_tf_w else 1.0)
     day_turn_usd = (avg_turn * usd_rate / liq_tf_mult) if (has_vol and usd_rate is not None and avg_turn > 0) else None
     is_illiquid = (MIN_LIQ_M > 0.0 and has_vol and day_turn_usd is not None and day_turn_usd < MIN_LIQ_M * 1e6)
     tf_ext_cap = 8.0 if is_tf_m else (6.0 if is_tf_w else 4.0)
     max_entry_dist = min(2.0 * atr_pct, tf_ext_cap)
 
-    # Kapanmis Mumlar Uzerinde 52H Tek Seferlik Kirilim & cf_c Tamponu
     s_sim = max(0, last_conf_idx - 40)
     confirm_c = None
     confirm_o = None
@@ -1099,7 +1149,6 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
             return -1
         return 0
 
-    # SMA 50/200, GAP CLV 52H Alici/Satici, 52H VWAP & 200 Satir FRVP
     sma_f_s = calc_sma_series(c, sma_f_len)
     sma_s_s = calc_sma_series(c, sma_s_len)
     sma_fast = float(sma_f_s[-1]) if math.isfinite(sma_f_s[-1]) else None
@@ -1219,14 +1268,15 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     # Endeks / RS Rejimi & Endeks -2 Cokus Kalkani (TV Bolum 9 Birebir)
     eff_idx_dxy = (idx_name == "DXY")
     sym_bar_chg = ((close - float(c[-2])) / float(c[-2])) * 100.0 if n >= 2 and c[-2] != 0 else None
+    sym_12m_chg = ((close - float(c[-1 - win_52])) / float(c[-1 - win_52])) * 100.0 if n > win_52 and c[-1 - win_52] != 0 else (((close - float(o[0])) / float(o[0])) * 100.0 if o[0] != 0 else None)
     sym_rs_chg = ((close - float(c[-1 - rs_len])) / float(c[-1 - rs_len])) * 100.0 if n > rs_len and c[-1 - rs_len] != 0 else sym_bar_chg
     sym_rs_mid = ((close - float(c[-1 - rs_mid_len])) / float(c[-1 - rs_mid_len])) * 100.0 if n > rs_mid_len and c[-1 - rs_mid_len] != 0 else None
 
-    idx_bar_chg = idx_info["b_ch"] if idx_info else None
-    idx_12m_chg = idx_info["m_ch"] if idx_info else None
-    idx_rs_chg = idx_info["rs_ch"] if idx_info else None
-    idx_rs_mid = idx_info["rs_m_ch"] if idx_info else None
-    idx_reg = idx_info["reg"] if idx_info else 0
+    idx_bar_chg = None if is_self_btc else (idx_info["b_ch"] if idx_info else None)
+    idx_12m_chg = None if is_self_btc else (idx_info["m_ch"] if idx_info else None)
+    idx_rs_chg = None if is_self_btc else (idx_info["rs_ch"] if idx_info else None)
+    idx_rs_mid = None if is_self_btc else (idx_info["rs_m_ch"] if idx_info else None)
+    idx_reg = 0 if is_self_btc else (idx_info["reg"] if idx_info else 0)
 
     eff_rs_diff = (sym_rs_chg - idx_rs_chg) if (sym_rs_chg is not None and idx_rs_chg is not None) else (
         (sym_bar_chg - idx_bar_chg) if (sym_bar_chg is not None and idx_bar_chg is not None) else None
@@ -1235,18 +1285,18 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     rs_comp = (eff_rs_diff * 0.50 + mid_rs_diff * 0.50) if (eff_rs_diff is not None and mid_rs_diff is not None) else eff_rs_diff
 
     rs_thr = 1.5 if idx_rs_chg is not None else 0.2
-    idx_ok = (idx_bar_chg is not None) or (idx_12m_chg is not None)
+    idx_ok = (not is_self_btc) and ((idx_bar_chg is not None) or (idx_12m_chg is not None))
     eff_idx_reg = dxy_corr * idx_reg
     idx_reg_pos = dxy_corr != 0 and eff_idx_reg >= 1
     idx_reg_neg = dxy_corr != 0 and eff_idx_reg <= -1
     idx_reg_br = dxy_corr != 0 and eff_idx_reg <= -2
     idx_12_neg = dxy_corr != 0 and idx_12m_chg is not None and (idx_12m_chg > 0 if dxy_corr == -1 else idx_12m_chg < 0)
-    is_rs_lead = (
+    is_rs_lead = False if is_self_btc else (
         (sym_rs_chg is not None and sym_rs_chg >= 2.0 and (sym_rs_mid is None or sym_rs_mid >= 0.0))
         if eff_idx_dxy else
         (rs_comp is not None and rs_comp >= rs_thr and (eff_rs_diff is None or eff_rs_diff > 0.0))
     )
-    is_rs_weak = (
+    is_rs_weak = False if is_self_btc else (
         (sym_rs_chg is not None and sym_rs_chg <= -2.0 and (sym_rs_mid is None or sym_rs_mid <= 0.0))
         if eff_idx_dxy else
         (rs_comp is not None and rs_comp <= -rs_thr and (eff_rs_diff is None or eff_rs_diff < 0.0))
@@ -1254,9 +1304,9 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     idx_headw = idx_ok and dxy_corr != 0 and (idx_reg_br or (not is_rs_lead and (idx_reg_neg or idx_12_neg or is_rs_weak)))
     idx_crash_b = idx_ok and dxy_corr != 0 and idx_reg_br and not (is_rs_lead and (conf_accum or valid_bull_swp))
 
-    # Konum, Onay & Hacim Metinleri
+    # Konum (Mobilde Kesilmeyen Kompakt Format), Onay & Hacim Metinleri
     if nr_sup_sn and nr_res_sn:
-        kon_t = f"{nr_sup_sn} / {nr_res_sn}" + (" Ort." if len(nr_sup_sn + nr_res_sn) > 6 else " Ortası")
+        kon_t = f"{nr_sup_sn} / {nr_res_sn}"
     elif nr_sup_sn:
         kon_t = "52H↑ Üstü"
     elif nr_res_sn:
@@ -1482,7 +1532,6 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         elif sup_w or conf_absrb_bull:
             k_lbl = "Destek İzle"
 
-    # Cikti Formatlari (-0.0% / -0.0σ korumali + ATR Stop verisi)
     d_sma50 = ((close - sma_fast) / sma_fast) * 100.0 if (sma_fast and sma_fast > 0) else None
     d_sma200 = ((close - sma_slow) / sma_slow) * 100.0 if (sma_slow and sma_slow > 0) else None
     liq_t = (fmt_usd(day_turn_usd) + ("⚠" if is_illiquid else "")) if day_turn_usd else "-"
@@ -1499,26 +1548,34 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     sd_str = ("0.0%" if sup_d_r == 0 else f"-{sup_d_r:.1f}%") if sup_d_r is not None else "-"
     rd_str = ("0.0%" if res_d_r == 0 else f"+{res_d_r:.1f}%") if res_d_r is not None else "-"
     st_str = f"-{stp_d_r:.1f}%" if stop_is_atr else ""
-    stp_px = round(close * (1.0 - stop_pct / 100.0), 4) if stop_is_atr else None
+    stp_px = round_px(close * (1.0 - stop_pct / 100.0)) if stop_is_atr else None
     rs_t = (
-        f"{'12A' if is_tf_m else '20B'}: {fmt_pct(sym_rs_chg)}" if eff_idx_dxy else (
-            "RS: -" if rs_comp is None else (
-                f"Lider {fmt_pct(rs_comp)}" if is_rs_lead else (
-                    f"Zayıf {fmt_pct(rs_comp)}" if is_rs_weak else f"Paralel {fmt_pct(rs_comp)}"
+        "BTC Ana Endeks" if is_self_btc else (
+            f"{'12A' if is_tf_m else '20B'}: {fmt_pct(sym_rs_chg)}" if eff_idx_dxy else (
+                "RS: -" if rs_comp is None else (
+                    f"Lider {fmt_pct(rs_comp)}" if is_rs_lead else (
+                        f"Zayıf {fmt_pct(rs_comp)}" if is_rs_weak else f"Paralel {fmt_pct(rs_comp)}"
+                    )
                 )
             )
         )
     )
     i1_ic = f" {mtf_icon(eff_idx_reg)}" if idx_12m_chg is not None else ""
+    i0_t = f"BTC {tf_tag}: {fmt_pct(sym_bar_chg)}" if is_self_btc else f"{idx_name} {tf_tag}: {fmt_pct(idx_bar_chg)}"
+    i0_p = (sym_bar_chg is not None and sym_bar_chg >= 0) if is_self_btc else (idx_bar_chg is not None and ((idx_bar_chg < 0) if dxy_corr == -1 else (idx_bar_chg > 0)))
+    i1_t = f"BTC 12A: {fmt_pct(sym_12m_chg)}" if is_self_btc else f"{idx_name} 12A: {fmt_pct(idx_12m_chg)}{i1_ic}"
+    i1_r = (1 if (sym_12m_chg is not None and sym_12m_chg >= 0) else -1) if is_self_btc else eff_idx_reg
+
     swp_dir = "up" if valid_bull_swp else ("dn" if valid_bear_swp else "")
     cat = classify_decision(k_lbl)
-    is_tf_bull = (cat in ("buy", "hold")) or (skor >= 62 and cat not in ("sell", "cash") and abv_s and abv_vw)
+    is_tf_bull = (k_lbl not in SHIELD_BLOCKED) and ((cat in ("buy", "hold")) or (skor >= 62 and cat not in ("sell", "cash") and abv_s and abv_vw))
     is_tf_bear = (cat in ("sell", "cash")) or (skor <= 35 and not abv_s)
 
     return {
         "k": k_lbl,
         "cat": cat,
         "sc": skor,
+        "op": bool(is_last_bar_open),
         "on": ony_t,
         "oc": ony_c,
         "vl": vol_t,
@@ -1545,20 +1602,20 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         "rr": f"{rr_s} · %{r_half(atr_pct, 1):.1f}",
         "rrv": 99.0 if nr_res_d >= 1e9 else round(rr_val, 2),
         "sn": nr_sup_nm,
-        "spv": round(nr_sup_p, 4) if nr_sup_p is not None else None,
+        "spv": round_px(nr_sup_p),
         "sd": sd_str,
         "st": st_str,
         "stp": stp_px,
         "rn": nr_res_nm,
-        "rpv": round(nr_res_p, 4) if nr_res_p is not None else None,
+        "rpv": round_px(nr_res_p),
         "rd": rd_str,
-        "i0": f"{idx_name} {tf_tag}: {fmt_pct(idx_bar_chg)}",
-        "i0p": (idx_bar_chg is not None and ((idx_bar_chg < 0) if dxy_corr == -1 else (idx_bar_chg > 0))),
-        "i1": f"{idx_name} 12A: {fmt_pct(idx_12m_chg)}{i1_ic}",
-        "i1r": eff_idx_reg,
+        "i0": i0_t,
+        "i0p": i0_p,
+        "i1": i1_t,
+        "i1r": i1_r,
         "rs": rs_t,
-        "rsp": (sym_rs_chg >= 0 if (eff_idx_dxy and sym_rs_chg is not None) else is_rs_lead),
-        "rsw": (sym_rs_chg < 0 if (eff_idx_dxy and sym_rs_chg is not None) else is_rs_weak),
+        "rsp": False if is_self_btc else (sym_rs_chg >= 0 if (eff_idx_dxy and sym_rs_chg is not None) else is_rs_lead),
+        "rsw": False if is_self_btc else (sym_rs_chg < 0 if (eff_idx_dxy and sym_rs_chg is not None) else is_rs_weak),
         "swp": bool(valid_bull_swp or valid_bear_swp),
         "swd": swp_dir,
         "tb": is_tf_bull,
@@ -1567,7 +1624,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
 
 
 # ============================================================================
-# VERI CEKME, OTOMATIK RETRY, 5d/60m TAZE KAPANIS YAMASI & DIKISSIZ 1A
+# YAHOO VERI CEKME, KAPALI BORSA KAPANIS KILIDI & BINANCE 4H LTF MOTORU
 # ============================================================================
 def clean_ohlcv(df):
     if df is None or len(df) == 0:
@@ -1581,6 +1638,7 @@ def clean_ohlcv(df):
     out = df[cols].copy()
     if "Volume" not in out.columns:
         out["Volume"] = 0.0
+    out["Volume"] = pd.to_numeric(out["Volume"], errors="coerce").fillna(0.0)
     out = out.dropna(subset=["Open", "High", "Low", "Close"])
     out = out[out["Close"] > 0]
     if len(out) == 0:
@@ -1606,7 +1664,7 @@ def extract_ticker_df(raw, sym):
 
 
 def batch_download_with_retry(tickers, period, interval, min_rows=10, chunk_size=60):
-    """Toplu indirme + dusen hisseler icin otomatik tekli tekrar deneme (Retry)."""
+    """Toplu indirme + dusen hisseler icin yf.download ve Ticker.history ciftli kurtarma."""
     result = {}
     unique_syms = list(dict.fromkeys(tickers))
     for i in range(0, len(unique_syms), chunk_size):
@@ -1626,29 +1684,36 @@ def batch_download_with_retry(tickers, period, interval, min_rows=10, chunk_size
 
     missing = [s for s in unique_syms if s not in result]
     if missing:
-        print(f"[RETRY] {interval} icin {len(missing)} eksik sembol tekli deneniyor...")
+        print(f"[RETRY] {interval} icin {len(missing)} eksik sembol kurtariliyor...")
         for s in missing:
-            for _ in range(2):
+            for attempt in range(3):
                 try:
-                    raw_s = yf.download(
-                        s, period=period, interval=interval,
-                        auto_adjust=False, progress=False
-                    )
+                    if attempt == 0:
+                        raw_s = yf.download(s, period=period, interval=interval, auto_adjust=False, progress=False)
+                    else:
+                        raw_s = yf.Ticker(s).history(period=period, interval=interval, auto_adjust=False)
                     df = clean_ohlcv(raw_s)
                     if df is not None and len(df) >= min_rows:
                         result[s] = df
                         break
                 except Exception:
                     pass
-                time.sleep(0.4)
+                time.sleep(0.7)
     return result
 
 
-def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt):
-    """5d/60m saatlik veriden son islem gununu tazeleyerek 1 gun gecikmeyi sifirlar."""
+def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
+    """Kapali Borsa Kapanis Kilidi: Resmi kapanis fiyatini korur, sadece acik seansta/gecikmede gunceller."""
     if daily_df is None or hourly_df is None or len(hourly_df) == 0:
         return daily_df
-    tz_name = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)][0]
+    tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)]
+    tz = ZoneInfo(tz_name)
+    now_loc = now_utc.astimezone(tz)
+    today_loc = now_loc.date()
+    is_wknd = now_loc.weekday() >= 5
+    after_close = (now_loc.hour > cls_h) or (now_loc.hour == cls_h and now_loc.minute >= cls_m)
+    mkt_open_now = (not is_wknd) and (not after_close)
+
     try:
         h_df = hourly_df.copy()
         if getattr(h_df.index, "tz", None) is None:
@@ -1665,20 +1730,29 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt):
         }).dropna(subset=["Close"])
         if len(agg) == 0:
             return daily_df
+
         patched = daily_df.copy()
         last_d_date = patched.index[-1].date()
         for d_date, row in agg.iterrows():
             ts = pd.Timestamp(d_date)
             if d_date > last_d_date:
+                # Yahoo gunluk verisi 1 gun gerideyse yeni gunu ekle
                 patched.loc[ts] = [row["Open"], row["High"], row["Low"], row["Close"], row["Volume"]]
+                last_d_date = d_date
             elif d_date == last_d_date:
                 old_v = float(patched.loc[patched.index[-1], "Volume"])
                 new_v = float(row["Volume"])
-                patched.loc[patched.index[-1], "High"] = max(float(patched.loc[patched.index[-1], "High"]), float(row["High"]))
-                patched.loc[patched.index[-1], "Low"] = min(float(patched.loc[patched.index[-1], "Low"]), float(row["Low"]))
-                patched.loc[patched.index[-1], "Close"] = float(row["Close"])
-                if new_v > old_v:
-                    patched.loc[patched.index[-1], "Volume"] = new_v
+                if d_date == today_loc and mkt_open_now:
+                    # Borsa su an acik: canli fiyat ve hacmi guncelle
+                    patched.loc[patched.index[-1], "High"] = max(float(patched.loc[patched.index[-1], "High"]), float(row["High"]))
+                    patched.loc[patched.index[-1], "Low"] = min(float(patched.loc[patched.index[-1], "Low"]), float(row["Low"]))
+                    patched.loc[patched.index[-1], "Close"] = float(row["Close"])
+                    if new_v > old_v:
+                        patched.loc[patched.index[-1], "Volume"] = new_v
+                else:
+                    # Borsa KAPALI: resmi kapanis fiyatina ASLA dokunma; sadece hacim 0 geldiyse kurtar
+                    if old_v <= 0 and new_v > 0:
+                        patched.loc[patched.index[-1], "Volume"] = new_v
         return patched[~patched.index.duplicated(keep="last")].sort_index()
     except Exception:
         return daily_df
@@ -1711,7 +1785,7 @@ def merge_monthly_seamless(mo_10y_df, daily_df):
     return merged[~merged.index.duplicated(keep="last")]
 
 
-def calc_period_changes(df):
+def calc_period_changes(df, is_crp=False):
     c = df["Close"].to_numpy(dtype=float)
     n = len(c)
     last_c = float(c[-1])
@@ -1723,14 +1797,9 @@ def calc_period_changes(df):
             return round(((last_c - float(c[0])) / float(c[0])) * 100.0, 2)
         return 0.0
 
-    return {
-        "c1g": _chg(1),
-        "c1h": _chg(5),
-        "c1a": _chg(21),
-        "c3a": _chg(63),
-        "c6a": _chg(126),
-        "c12a": _chg(252),
-    }
+    if is_crp:
+        return {"c1g": _chg(1), "c1h": _chg(7), "c1a": _chg(30), "c3a": _chg(90), "c6a": _chg(180), "c12a": _chg(365)}
+    return {"c1g": _chg(1), "c1h": _chg(5), "c1a": _chg(21), "c3a": _chg(63), "c6a": _chg(126), "c12a": _chg(252)}
 
 
 def fetch_fx_rates():
@@ -1760,29 +1829,205 @@ def build_compass(daily_map):
         last_c = float(df["Close"].iloc[-1])
         prev_c = float(df["Close"].iloc[-2])
         chg = ((last_c - prev_c) / prev_c) * 100.0 if prev_c > 0 else 0.0
-        out.append({
-            "s": title,
-            "sub": sub,
-            "p": round(last_c, 2),
-            "c": round(chg, 2),
-        })
+        out.append({"s": title, "sub": sub, "p": round(last_c, 2), "c": round(chg, 2)})
+    return out
+
+
+# ---------------- BINANCE SUNUCU MOTORU (50 COIN + 4H LTF FRVP) ----------------
+def bn_get_json(path, timeout=10):
+    for base in BINANCE_BASES:
+        url = base + path
+        req = urllib.request.Request(url, headers={"User-Agent": "GlobalPiyasa/2.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if resp.status == 200:
+                    return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            continue
+    return None
+
+
+def klines_to_df(raw):
+    if not isinstance(raw, list) or len(raw) < 10:
+        return None
+    rows = []
+    for k in raw:
+        try:
+            cl = float(k[4])
+            if cl <= 0 or not math.isfinite(cl):
+                continue
+            rows.append((int(k[0]), float(k[1]), float(k[2]), float(k[3]), cl, float(k[5])))
+        except Exception:
+            continue
+    if len(rows) < 10:
+        return None
+    df = pd.DataFrame(rows, columns=["ts", "Open", "High", "Low", "Close", "Volume"])
+    df.index = pd.to_datetime(df["ts"], unit="ms")
+    df = df.drop(columns=["ts"])
+    return df[~df.index.duplicated(keep="last")].sort_index()
+
+
+def fetch_bn_4h_365d(pair):
+    """TradingView 1G/1H kripto LTF (240dk) ile birebir 365+ gunluk 4H veri ceker."""
+    all_raw = []
+    r1 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=1000")
+    if isinstance(r1, list) and len(r1) > 0:
+        all_raw.extend(r1)
+        t_end = int(r1[0][0]) - 1
+        r2 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=1000&endTime={t_end}")
+        if isinstance(r2, list) and len(r2) > 0:
+            all_raw = r2 + all_raw
+            t_end2 = int(r2[0][0]) - 1
+            r3 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=250&endTime={t_end2}")
+            if isinstance(r3, list) and len(r3) > 0:
+                all_raw = r3 + all_raw
+    return klines_to_df(all_raw)
+
+
+def find_biggest_wall(levels, ref_price):
+    if not isinstance(levels, list) or len(levels) == 0 or not ref_price or ref_price <= 0:
+        return None, None
+    step = max(ref_price * 0.0025, 1e-12)
+    buckets = {}
+    for p_str, q_str in levels:
+        try:
+            p, q = float(p_str), float(q_str)
+            usd = p * q
+            if usd <= 0 or not math.isfinite(usd):
+                continue
+            key = int(math.floor(p / step))
+            prev = buckets.get(key)
+            if prev is None:
+                buckets[key] = [usd, p * usd]
+            else:
+                prev[0] += usd
+                prev[1] += p * usd
+        except Exception:
+            continue
+    if not buckets:
+        return None, None
+    best = max(buckets.values(), key=lambda x: x[0])
+    return round(best[0], 0), round_px(best[1] / best[0])
+
+
+def process_one_crypto(item, btc_ctx, now_utc):
+    sym, name, sec = item
+    pair = sym + "USDT"
+    kd = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1d&limit=500"))
+    if kd is None or len(kd) < 20:
+        return None
+    kw = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1w&limit=100"))
+    km = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1M&limit=60"))
+    k4 = fetch_bn_4h_365d(pair)
+    ob = bn_get_json(f"/api/v3/depth?symbol={pair}&limit=100")
+
+    mtf_w = calc_mtf_core(kw, 10, 40, 52, True)
+    mtf_m = calc_mtf_core(km, 12, 36, 12, True)
+
+    ltf_1g = None
+    if k4 is not None and len(k4) >= 40:
+        d_s0 = kd.index[max(0, len(kd) - 365)]
+        cand_g = k4[k4.index >= d_s0]
+        if len(cand_g) >= 40:
+            ltf_1g = cand_g
+
+    ltf_1h = None
+    if kw is not None and len(kw) >= 2:
+        w_s0 = kw.index[max(0, len(kw) - 52)]
+        src_w = k4 if (k4 is not None and len(k4) >= 40) else kd
+        cand_w = src_w[src_w.index >= w_s0]
+        if len(cand_w) >= 20:
+            ltf_1h = cand_w
+
+    ltf_1a = None
+    if km is not None and len(km) >= 2:
+        m_s0 = km.index[max(0, len(km) - 12)]
+        cand_m = kd[kd.index >= m_s0]
+        if len(cand_m) >= 20:
+            ltf_1a = cand_m
+
+    res_1g = analyze_tf(kd, "1G", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1G"), "BTC", 1, now_utc, ltf_df=ltf_1g, is_crp=True)
+    res_1h = analyze_tf(kw, "1H", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1H"), "BTC", 1, now_utc, ltf_df=ltf_1h, is_crp=True)
+    res_1a = analyze_tf(km, "1A", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1A"), "BTC", 1, now_utc, ltf_df=ltf_1a, is_crp=True)
+    if res_1g is None:
+        return None
+
+    tfs = [x for x in (res_1g, res_1h, res_1a) if x is not None]
+    u3 = sum(1 for x in tfs if x["tb"])
+    d3 = sum(1 for x in tfs if x["tbr"])
+    for x in tfs:
+        x.pop("tb", None)
+        x.pop("tbr", None)
+
+    px = float(kd["Close"].iloc[-1])
+    bid_w, bid_p = (None, None)
+    ask_w, ask_p = (None, None)
+    if isinstance(ob, dict):
+        bid_w, bid_p = find_biggest_wall(ob.get("bids"), px)
+        ask_w, ask_p = find_biggest_wall(ob.get("asks"), px)
+
+    chgs = calc_period_changes(kd, is_crp=True)
+    last_dt = kd.index[-1].strftime("%d.%m")
+    return {
+        "s": sym,
+        "n": name,
+        "sec": sec,
+        "m": "CRYPTO",
+        "cur": "$",
+        "tv": f"BINANCE:{pair}",
+        "p": round_px(px),
+        "dt": last_dt,
+        "u3": u3,
+        "d3": d3,
+        "bidW": bid_w,
+        "bidP": bid_p,
+        "askW": ask_w,
+        "askP": ask_p,
+        **chgs,
+        "t": {"1G": res_1g, "1H": res_1h, "1A": res_1a},
+    }
+
+
+def fetch_all_crypto(now_utc):
+    print(f"[5/5] {len(CRYPTO_LIST)} Binance kripto icin 1G/1H/1A + 4H LTF FRVP + Orderbook cekiliyor...")
+    bd = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500"))
+    bw = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=100"))
+    bm = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=60"))
+    btc_ctx = {
+        "1G": calc_idx_metrics(bd, "1G", is_crp=True),
+        "1H": calc_idx_metrics(bw, "1H", is_crp=True),
+        "1A": calc_idx_metrics(bm, "1A", is_crp=True),
+    }
+
+    order_map = {item[0]: idx for idx, item in enumerate(CRYPTO_LIST)}
+    out = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = {ex.submit(process_one_crypto, item, btc_ctx, now_utc): item[0] for item in CRYPTO_LIST}
+        for f in as_completed(futs):
+            try:
+                res = f.result()
+                if res is not None:
+                    out.append(res)
+            except Exception as e:
+                print(f"[WARN] Crypto {futs[f]} hatasi: {e}")
+    out.sort(key=lambda x: order_map.get(x["s"], 999))
     return out
 
 
 def main():
     t0 = time.time()
     now_utc = datetime.now(timezone.utc)
-    print(f"[START] GlobalPiyasa Multi-Sistem guncelleme basliyor ({now_utc.strftime('%Y-%m-%d %H:%M UTC')})")
+    print(f"[START] GlobalPiyasa Altin Referans guncelleme basliyor ({now_utc.strftime('%Y-%m-%d %H:%M UTC')})")
 
     asset_syms = [a[0] for a in ASSETS]
     bench_syms = [v[0] for v in BENCHMARK_MAP.values()]
     comp_syms = [c[0] for c in COMPASS_SYMBOLS]
     all_syms = list(dict.fromkeys(asset_syms + bench_syms + comp_syms))
 
-    print(f"[1/4] {len(all_syms)} sembol icin 3Y/1G veri indiriliyor (auto Retry aktif)...")
+    print(f"[1/5] {len(all_syms)} sembol icin 3Y/1G veri indiriliyor (ciftli Retry aktif)...")
     daily_map = batch_download_with_retry(all_syms, period="3y", interval="1d", min_rows=20, chunk_size=60)
 
-    print("[2/4] 5G/60dk taze kapanis yamasi indiriliyor...")
+    print("[2/5] 5G/60dk saatlik veri indiriliyor (Kapali Borsa Kapanis Kilidi aktif)...")
     hourly_map = {}
     for i in range(0, len(all_syms), 60):
         chunk = all_syms[i:i + 60]
@@ -1805,14 +2050,14 @@ def main():
             print(f"[WARN] 60m chunk error: {e}")
         time.sleep(0.25)
 
-    print("[3/4] 10Y/1A aylik omurga ve FX kurlari indiriliyor...")
+    print("[3/5] 10Y/1A aylik omurga ve FX kurlari indiriliyor...")
     monthly_10y_map = batch_download_with_retry(all_syms, period="10y", interval="1mo", min_rows=12, chunk_size=60)
     fx_rates = fetch_fx_rates()
 
     bench_ctx = {}
     for b_key, (b_sym, b_nm) in BENCHMARK_MAP.items():
         b_mkt = b_key if b_key in MARKET_SESSIONS else "US"
-        d_df = patch_daily_with_60m(daily_map.get(b_sym), hourly_map.get(b_sym), b_sym, b_mkt)
+        d_df = patch_daily_with_60m(daily_map.get(b_sym), hourly_map.get(b_sym), b_sym, b_mkt, now_utc)
         if d_df is None:
             continue
         daily_map[b_sym] = d_df
@@ -1828,10 +2073,10 @@ def main():
     for c_sym, _, _ in COMPASS_SYMBOLS:
         if c_sym in daily_map and c_sym in hourly_map:
             c_mkt = "BIST" if c_sym.endswith(".IS") else "US"
-            daily_map[c_sym] = patch_daily_with_60m(daily_map[c_sym], hourly_map[c_sym], c_sym, c_mkt)
+            daily_map[c_sym] = patch_daily_with_60m(daily_map[c_sym], hourly_map[c_sym], c_sym, c_mkt, now_utc)
     compass = build_compass(daily_map)
 
-    print("[4/4] Tum varliklar 1G / 1H / 1A + 3/3 Uyum motorundan geciriliyor...")
+    print("[4/5] 352 hisse/ETF 1G / 1H / 1A + 3/3 Uyum motorundan geciriliyor...")
     assets_out = []
     dropped = []
 
@@ -1841,15 +2086,21 @@ def main():
             dropped.append(sym)
             continue
 
-        d_df = patch_daily_with_60m(d_raw, hourly_map.get(y_sym), y_sym, mkt)
+        d_df = patch_daily_with_60m(d_raw, hourly_map.get(y_sym), y_sym, mkt, now_utc)
+        mo_raw = monthly_10y_map.get(y_sym)
+
+        # Londra (.L) GBX Peni -> Gercek Sterlin (£) Donusumu
+        if y_sym.endswith(".L"):
+            d_df = d_df.copy()
+            d_df[["Open", "High", "Low", "Close"]] = d_df[["Open", "High", "Low", "Close"]] / 100.0
+            if mo_raw is not None:
+                mo_raw = mo_raw.copy()
+                mo_raw[["Open", "High", "Low", "Close"]] = mo_raw[["Open", "High", "Low", "Close"]] / 100.0
+
         w_df = resample_ohlcv(d_df, "W-FRI")
-        m_df = merge_monthly_seamless(monthly_10y_map.get(y_sym), d_df)
+        m_df = merge_monthly_seamless(mo_raw, d_df)
+        usd_rate = fx_rates.get(cur, 1.0)
 
-        # Kur & GBX (LSE .L pence) Likidite Donusumu
-        base_fx = fx_rates.get(cur, 1.0)
-        usd_rate = (base_fx * 0.01) if y_sym.endswith(".L") else base_fx
-
-        # Endeks & DXY Ters Korelasyon Eslesmesi
         if sym in CMD_ETF_SYMS:
             b_key, dxy_corr = "DXY", -1
         elif y_sym.endswith(".T"):
@@ -1862,13 +2113,11 @@ def main():
         b_obj = bench_ctx.get(b_key, bench_ctx.get("US", {}))
         idx_name = b_obj.get("name", "SPY")
 
-        # MTF Durumlari (Haftalik & Aylik)
         w_open = is_bar_open_now(w_df.index[-1], "1H", y_sym, mkt, now_utc) if w_df is not None and len(w_df) > 0 else False
         m_open = is_bar_open_now(m_df.index[-1], "1A", y_sym, mkt, now_utc) if m_df is not None and len(m_df) > 0 else False
         mtf_w = calc_mtf_core(w_df, 10, 40, 52, w_open)
         mtf_m = calc_mtf_core(m_df, 12, 36, 12, m_open)
 
-        # Tam Tarihli LTF FRVP Pencereleri (1H: gercek 52H baslangici, 1A: gercek 12A ilk gunu)
         ltf_w = None
         if w_df is not None and len(w_df) >= 2:
             w_s0 = max(0, len(w_df) - 52)
@@ -1893,7 +2142,6 @@ def main():
             dropped.append(sym)
             continue
 
-        # 3'lu Zaman Dilimi Uyumu (1G + 1H + 1A)
         tfs = [x for x in (res_1g, res_1h, res_1a) if x is not None]
         u3 = sum(1 for x in tfs if x["tb"])
         d3 = sum(1 for x in tfs if x["tbr"])
@@ -1901,7 +2149,7 @@ def main():
             x.pop("tb", None)
             x.pop("tbr", None)
 
-        chgs = calc_period_changes(d_df)
+        chgs = calc_period_changes(d_df, is_crp=False)
         last_dt = d_df.index[-1].strftime("%d.%m")
         last_px = float(d_df["Close"].iloc[-1])
 
@@ -1912,33 +2160,36 @@ def main():
             "m": mkt,
             "cur": cur,
             "tv": tv_sym,
-            "p": round(last_px, 4 if last_px < 5 else 2),
+            "p": round_px(last_px),
             "dt": last_dt,
             "u3": u3,
             "d3": d3,
             **chgs,
-            "t": {
-                "1G": res_1g,
-                "1H": res_1h,
-                "1A": res_1a,
-            },
+            "t": {"1G": res_1g, "1H": res_1h, "1A": res_1a},
         })
+
+    crypto_out = fetch_all_crypto(now_utc)
 
     tr_now = now_utc.astimezone(ZoneInfo("Europe/Istanbul"))
     payload = {
         "updated_utc": now_utc.strftime("%Y-%m-%d %H:%M UTC"),
         "updated_tr": tr_now.strftime("%d.%m.%Y %H:%M TSİ"),
-        "count": len(assets_out),
+        "count": len(assets_out) + len(crypto_out),
+        "stock_count": len(assets_out),
+        "crypto_count": len(crypto_out),
+        "dropped": dropped,
         "compass": compass,
         "assets": assets_out,
+        "crypto": crypto_out,
     }
 
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
 
     elapsed = time.time() - t0
-    print(f"[OK] {len(assets_out)}/{len(ASSETS)} varlik islendi ({elapsed:.1f} sn). Dusen: {dropped}")
+    print(f"[OK] {len(assets_out)}/{len(ASSETS)} hisse + {len(crypto_out)}/{len(CRYPTO_LIST)} kripto islendi ({elapsed:.1f} sn). Dusen: {dropped}")
 
 
 if __name__ == "__main__":
     main()
+    
