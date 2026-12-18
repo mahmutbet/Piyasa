@@ -2,7 +2,12 @@ name: Piyasa Verisi Guncelle
 
 on:
   schedule:
-    - cron: '*/15 * * * 1-5'
+    # Hafta ici 10:20 - 00:50 TSI arasi her 30 dk (Asya 13:20, BIST 18:20, Avrupa 19:50, ABD 23:20/00:20 kapanis muhurleri)
+    - cron: '20,50 7-21 * * 1-5'
+    # Her gun 03:10 TSI (Binance 00:00 UTC gunluk kripto mum kapanis muhru)
+    - cron: '10 0 * * *'
+    # Hafta sonu (Cumartesi-Pazar) her 2 saatte bir 50 kripto guncellemesi
+    - cron: '20 */2 * * 6,0'
   workflow_dispatch:
 
 permissions:
@@ -15,6 +20,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4
