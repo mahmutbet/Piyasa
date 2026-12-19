@@ -302,14 +302,14 @@
   .fr-bar.sqz { border-color: rgba(56, 189, 248, 0.45); background: rgba(3, 105, 161, 0.16); color: #BAE6FD; }
 
   /* 3'lu Grup Masasi & Semantic Colors */
-  .g3-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
-  .g3-col { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 6px; text-align: center; }
-  .g3-tf { font-size: 10px; font-weight: 900; color: var(--gold); margin-bottom: 4px; }
+  .g3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+  .g3-col { min-width: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; text-align: center; overflow: hidden; }
+  .g3-tf { font-size: 9.5px; font-weight: 900; color: var(--gold); margin-bottom: 4px; white-space: nowrap; }
   .g3-dec {
-    font-size: 10px; font-weight: 900; padding: 4px 4px; border-radius: 7px;
+    font-size: 9.5px; font-weight: 900; padding: 4px 3px; border-radius: 7px;
     margin-bottom: 5px; border: 1px solid var(--border2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .g3-row { font-size: 10px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g3-row { font-size: 9.2px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g3-row b { color: var(--txt); }
   .pos { color: #4ADE80; } .neg { color: #F87171; } .amb { color: #FBBF24; }
   .org { color: #FB923C; } .sky { color: #38BDF8; } .tel { color: #2DD4BF; } .mut { color: var(--muted); }
@@ -363,7 +363,7 @@
     </div>
     <div class="br-bar"><div class="br-fill" id="breadthBarFill" style="width:0%"></div></div>
     <div class="br-grid">
-      <div class="br-pill g" id="stBuy">Alım: 0</div>
+      <div class="br-pill g" id="stBuy">Saf Alım: 0</div>
       <div class="br-pill a" id="stVcp">VCP: 0</div>
       <div class="br-pill r" id="stSell">Kâr/Sat: 0</div>
       <div class="br-pill" id="stCash">Nakit: 0</div>
@@ -1518,7 +1518,7 @@ function renderListCard(a) {
       <div class="mbox"><div class="mk">${t.sfk || "SMA 50"}</div><div class="mv ${t.s50 === "-" ? "mut" : (t.s50p ? "pos" : "neg")}">${t.s50}</div></div>
       <div class="mbox"><div class="mk">${t.ssk || "SMA 200"}</div><div class="mv ${t.s200 === "-" ? "mut" : (t.s200p ? "pos" : "neg")}">${t.s200}</div></div>
       <div class="mbox"><div class="mk">LİKİDİTE</div><div class="mv ${t.lq === "-" ? "mut" : (t.ilq ? "neg" : "pos")}">${t.lq}</div></div>
-      <div class="mbox"><div class="mk">YAPI / KALKAN</div><div class="mv ${yapCls}">${t.yp}</div></div>
+      <div class="mbox"><div class="mk">YAPI / RİSK</div><div class="mv ${yapCls}">${t.yp}</div></div>
     </div>
     <div class="m-grid3">
       <div class="mbox"><div class="mk">SEVİYE · 52H</div><div class="mv ${t.svp ? "pos" : "neg"}">${t.sv}</div></div>
@@ -1553,17 +1553,18 @@ function renderGroup3Card(a) {
     const t = a.t[tf];
     if (!t) return `<div class="g3-col"><div class="g3-tf">${tf}</div><div class="g3-row">Veri yok</div></div>`;
     const hasSup = t.spv != null;
-    const dstHtml = hasSup
-      ? `Dst: <b class="pos">${t.sn} ${t.sd}</b>${t.st ? ` · <b class="amb">${t.sa ? "ATR" : "Stp"} ${t.st}</b>` : ""}`
-      : `ATR Stp: <b class="amb">${t.st || "-"}</b>`;
+    const dstHtml = hasSup ? `Dst: <b class="pos">${t.sn} ${t.sd}</b>` : `Dst: <b class="mut">Yok</b>`;
+    const stpHtml = t.st
+      ? `${t.sa ? "ATR" : "Stp"}: <b class="amb">${t.st}</b>${t.pw ? ` · <b class="${t.vxh ? "amb" : "sky"}">${t.pw.replace("Maks ", "")}</b>` : ""}`
+      : (t.pw ? `<b class="${t.vxh ? "amb" : "sky"}">${t.pw}</b>` : "");
     return `<div class="g3-col">
-      <div class="g3-tf">${tf} · SKOR ${t.sc}</div>
+      <div class="g3-tf">${tf} · ${t.sc}</div>
       <div class="g3-dec ${decClass(t.k)}">${t.k}</div>
-      <div class="g3-row">Onay: <b>${t.on}</b></div>
-      <div class="g3-row">Hacim: <b class="${volColorClass(t.vc)}">${t.vl}</b></div>
-      <div class="g3-row">VWAP: <b class="${vwapColorClass(t.vz)}">${t.vw}</b></div>
+      <div class="g3-row"><b>${t.on}</b></div>
+      <div class="g3-row"><b class="${volColorClass(t.vc)}">${t.vl}</b></div>
+      <div class="g3-row"><b class="${vwapColorClass(t.vz)}">${t.vw}</b></div>
       <div class="g3-row">${dstHtml}</div>
-      ${t.pw ? `<div class="g3-row"><b class="${t.vxh ? "amb" : "sky"}">${t.pw}</b></div>` : ""}
+      ${stpHtml ? `<div class="g3-row">${stpHtml}</div>` : ""}
     </div>`;
   }).join("");
 
@@ -1629,6 +1630,23 @@ function renderAll() {
   box.innerHTML = filtered.map(a => STATE.view === "group3" ? renderGroup3Card(a) : renderListCard(a)).join("");
 }
 
+async function enrichCryptoFunding() {
+  const fRaw = await bnFetch("/fapi/v1/premiumIndex", 4500, "https://fapi.binance.com");
+  if (!Array.isArray(fRaw)) return;
+  const fm = {};
+  for (const x of fRaw) {
+    const rate = parseFloat(x.lastFundingRate) * 100;
+    if (x.symbol && Number.isFinite(rate)) fm[x.symbol] = Math.round(rate * 10000) / 10000;
+  }
+  let chg = false;
+  for (const a of STATE.crypto) {
+    const pair = a.s + "USDT";
+    const v = fm[pair] ?? fm["1000" + pair] ?? null;
+    if (v !== null && a.fr !== v) { a.fr = v; chg = true; }
+  }
+  if (chg) renderAll();
+}
+
 async function loadDataJson() {
   try {
     const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
@@ -1643,6 +1661,7 @@ async function loadDataJson() {
       STATE.cryptoLoaded = true;
       STATE.cryptoFromServer = true;
       document.getElementById("cryptoStatus").style.display = "none";
+      if (STATE.crypto.some(x => x.fr === null || x.fr === undefined)) enrichCryptoFunding();
     }
     document.getElementById("updTime").textContent = j.updated_tr || j.updated_utc || "Güncel";
     renderCompass();
