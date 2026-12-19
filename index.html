@@ -864,7 +864,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const avgTurn = Number.isFinite(turnS[evIdx]) ? turnS[evIdx] : turnArr.slice(0, evIdx + 1).reduce((a, b) => a + b, 0) / (evIdx + 1);
   const dayTurnUsd = hasVol ? avgTurn / (isM ? 30 : isW ? 7 : 1) : null;
   const isIlliq = dayTurnUsd !== null && dayTurnUsd < 5e6;
-  const maxEntryDist = Math.min(2 * atrPct, isM ? 8 : isW ? 6 : 4);
+  const maxEntryDist = Math.min(1.8 * atrPct, isM ? 14 : isW ? 10 : 6.5);
 
   let confirmC = null, confirmO = null, confirmH = null, confirmL = null;
   let confirmClv = 0.5, confirmRvol = 1, confirmLoW = 0, confirmHiW = 0, confirmLo5 = null, confirmHi5 = null;
