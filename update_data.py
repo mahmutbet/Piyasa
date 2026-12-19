@@ -1003,8 +1003,8 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     liq_tf_mult = (30.0 if is_crp else 21.0) if is_tf_m else ((7.0 if is_crp else 5.0) if is_tf_w else 1.0)
     day_turn_usd = (avg_turn * usd_rate / liq_tf_mult) if (has_vol and usd_rate is not None and avg_turn > 0) else None
     is_illiquid = (MIN_LIQ_M > 0.0 and has_vol and day_turn_usd is not None and day_turn_usd < MIN_LIQ_M * 1e6)
-    tf_ext_cap = 8.0 if is_tf_m else (6.0 if is_tf_w else 4.0)
-    max_entry_dist = min(2.0 * atr_pct, tf_ext_cap)
+    tf_ext_cap = 14.0 if is_tf_m else (10.0 if is_tf_w else 6.5)
+    max_entry_dist = min(1.8 * atr_pct, tf_ext_cap)
 
     s_sim = max(0, ev_idx - 40)
     confirm_c = confirm_o = confirm_h = confirm_l = None
