@@ -36,7 +36,7 @@ BENCHMARK_MAP = {
     "US": ("SPY", "SPY"),
     "ETF": ("SPY", "SPY"),
     "BIST": ("XU100.IS", "XU100"),
-    "EU": ("^STOXX50E", "SX5E"),
+    "EU": ("EXW1.DE", "EXW1"),
     "ASIA": ("AAXJ", "AAXJ"),
     "JPN": ("^N225", "NI225"),
     "DXY": ("DX-Y.NYB", "DXY"),
@@ -231,6 +231,7 @@ ASSETS = [
     ("CEG", "CEG", "Constellation Energy", "Enerji / Nukleer", "US", "$", "NASDAQ:CEG"),
     ("VST", "VST", "Vistra Corp.", "Enerji", "US", "$", "NYSE:VST"),
     ("HOOD", "HOOD", "Robinhood Markets", "Fintek", "US", "$", "NASDAQ:HOOD"),
+    ("SPCX", "SPCX", "SpaceX", "Uzay / Havacilik", "US", "$", "NASDAQ:SPCX"),
 
     # ==================== ETF / EMTIA (37 KURUMSAL FON) ====================
     ("SPY", "SPY", "SPDR S&P 500 ETF", "ABD Endeks", "ETF", "$", "AMEX:SPY"),
@@ -252,7 +253,6 @@ ASSETS = [
     ("XLC", "XLC", "Comm. Services SPDR", "ABD Iletisim", "ETF", "$", "AMEX:XLC"),
     ("XBI", "XBI", "SPDR S&P Biotech ETF", "Biyoteknoloji", "ETF", "$", "AMEX:XBI"),
     ("ARKK", "ARKK", "ARK Innovation ETF", "Inovasyon", "ETF", "$", "AMEX:ARKK"),
-    ("SPCX", "SPCX", "SPAC & New Issue ETF", "ABD ETF", "ETF", "$", "AMEX:SPCX"),
     ("IBIT", "IBIT", "iShares Bitcoin Trust", "Spot Bitcoin", "ETF", "$", "NASDAQ:IBIT"),
     ("ETHA", "ETHA", "iShares Ethereum Trust", "Spot Ethereum", "ETF", "$", "NASDAQ:ETHA"),
     ("GLD", "GLD", "SPDR Gold Shares", "Altin ETF", "ETF", "$", "AMEX:GLD"),
