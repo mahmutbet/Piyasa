@@ -675,7 +675,7 @@ def calc_rolling_vwap(h, l, c, v, win_len, ev_idx=None):
     vw_prev, _ = _vw_at(max(0, idx - 4))
     vw_slp = ((vw_val - vw_prev) / vw_prev) * 100.0 if vw_prev > 0 else 0.0
     return vw_val, vw_std, vw_slp, vw_p1, vw_std_p1
-    def calc_frvp(h, l, c, o, v, win_len, row_size=200, va_pct=70.0, ltf_df=None, ev_idx=None):
+def calc_frvp(h, l, c, o, v, win_len, row_size=200, va_pct=70.0, ltf_df=None, ev_idx=None):
     """200 Satir CLV FRVP (Pine Script Bolum 7 ile birebir kapali mum kilidi + 2-satir VA)."""
     n = len(c)
     end_i = (n - 1) if ev_idx is None else max(0, min(n - 1, ev_idx))
