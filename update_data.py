@@ -102,7 +102,7 @@ CRYPTO_LIST = [
     ("BTC", "Bitcoin", "Layer 1"), ("ETH", "Ethereum", "Layer 1"), ("SOL", "Solana", "Layer 1"),
     ("BNB", "BNB Chain", "Borsa / L1"), ("XRP", "Ripple", "Odeme"), ("DOGE", "Dogecoin", "Meme"),
     ("ADA", "Cardano", "Layer 1"), ("AVAX", "Avalanche", "Layer 1"), ("TRX", "TRON", "Layer 1"),
-    ("LINK", "Chainlink", "Oracle"), ("SUI", "Sui Network", "Layer 1"), ("TON", "Toncoin", "Layer 1"),
+    ("LINK", "Chainlink", "Oracle"), ("SUI", "Sui Network", "Layer 1"), ("POL", "Polygon", "Layer 2"),
     ("DOT", "Polkadot", "Layer 0"), ("NEAR", "NEAR Protocol", "Yapay Zeka"), ("UNI", "Uniswap", "DeFi"),
     ("LTC", "Litecoin", "Odeme"), ("BCH", "Bitcoin Cash", "Odeme"), ("APT", "Aptos", "Layer 1"),
     ("ICP", "Internet Computer", "Bulut / YZ"), ("ETC", "Ethereum Classic", "Layer 1"),
@@ -136,7 +136,7 @@ ASSETS = [
     ("JPM", "JPM", "JPMorgan Chase", "Bankacilik", "US", "$", "NYSE:JPM"),
     ("V", "V", "Visa Inc.", "Finans", "US", "$", "NYSE:V"),
     ("MA", "MA", "Mastercard Inc.", "Finans", "US", "$", "NYSE:MA"),
-    ("WMT", "WMT", "Walmart Inc.", "Perakende", "US", "$", "NYSE:WMT"),
+    ("WMT", "WMT", "Walmart Inc.", "Perakende", "US", "$", "NASDAQ:WMT"),
     ("XOM", "XOM", "Exxon Mobil", "Enerji", "US", "$", "NYSE:XOM"),
     ("UNH", "UNH", "UnitedHealth Group", "Saglik", "US", "$", "NYSE:UNH"),
     ("COST", "COST", "Costco Wholesale", "Perakende", "US", "$", "NASDAQ:COST"),
@@ -1424,7 +1424,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     stop_is_atr = not sup_near_cap
     risk_pct = max(stop_pct, atr_pct * 0.75)
     rr_val = (nr_res_d / max(risk_pct, 0.25)) if nr_res_d < 1e9 else 99.0
-    rr_ok_st, rr_bad = (rr_val >= 1.8), (nr_res_d < 1e9 and rr_val < 1.2)
+    rr_ok_st, rr_bad = (rr_val >= 1.8), (nr_res_d < 1e9 and rr_val < 1.5)
     vol_ok, vol_dead = ((not has_vol) or confirm_rvol >= 0.90), (has_vol and confirm_rvol < 0.85)
     g_ok, r_ok = (conf_is_green or valid_bull_swp or conf_accum), (conf_is_red or valid_bear_swp or conf_dist)
     res_w, sup_w = (nr_res_d <= wall_thr), (nr_sup_d <= wall_thr)
@@ -1561,7 +1561,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     open_fade_pct = ((live_o - live_c) / live_o) * 100.0 if live_o > 0 else 0.0
     trap_fade_thr = max(1.0, atr_pct * 0.45)
     live_bull_trp = is_last_bar_open and (not div_shld_live) and (confirm_c is not None) and live_o > confirm_c and live_c < live_o and clv_now <= 0.35 and open_fade_pct >= trap_fade_thr
-    live_gap_up = is_last_bar_open and (live_chg_pct >= gap_up_thr or (live_chg_pct >= 0.8 and res_px_lvl is not None and live_rr < 1.2))
+    live_gap_up = is_last_bar_open and (live_chg_pct >= gap_up_thr or (live_chg_pct >= 0.8 and res_px_lvl is not None and live_rr < 1.5))
     live_res_wall = is_last_bar_open and (not live_gap_up) and live_chg_pct > 0.0 and (res_px_lvl is not None) and live_res_d <= wall_thr
     live_stop_hit = is_last_bar_open and live_px_eff < stop_px_lvl
     is_buy_lbl = k_lbl in ("Güçlü Alım", "Alım Başladı", "Temkinli Al ⚠", "Dip Dönüş · Pilot", "Dip · Temkinli ⚠")
@@ -1911,6 +1911,8 @@ def merge_monthly_seamless(mo_10y_df, daily_df):
     recent_mo = d_mo.tail(2)
     recent_ym = {(ts.year, ts.month) for ts in recent_mo.index}
     base = mo_10y_df[[((ts.year, ts.month) not in recent_ym) for ts in mo_10y_df.index]].copy()
+    if len(base) > 0:
+        base.index = base.index + pd.offsets.MonthEnd(0)
     merged = pd.concat([base, recent_mo]).sort_index()
     return merged[~merged.index.duplicated(keep="last")]
 
