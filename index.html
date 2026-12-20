@@ -840,7 +840,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const liveC = c[n - 1], liveO = o[n - 1];
   const isLastOpen = true, evIdx = Math.max(0, n - 2);
   const evalC = c[evIdx], evalH = h[evIdx], evalL = l[evIdx];
-  const isStale = ((Date.now() - t[n - 1]) / 86400000) > 2.5;
+  const isStale = ((Date.now() - t[n - 1]) / 86400000) > (isM ? 35.5 : isW ? 9.5 : 2.5);
   const vixC = STATE.vix, vixHigh = Number.isFinite(vixC) && vixC >= 25, vixPanic = Number.isFinite(vixC) && vixC >= 32;
 
   const atr14S = jsAtrSeries(h, l, c, 14), atr5S = jsAtrSeries(h, l, c, 5), atr20S = jsAtrSeries(h, l, c, 20);
