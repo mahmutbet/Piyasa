@@ -461,7 +461,7 @@ const RISK_R_PCT = 1.0;
 const SORT_LABELS = { sc: "SKOR", c1g: "1G", c1h: "1H", c1a: "1A", c3a: "3A", c6a: "6A", c12a: "12A" };
 const SHIELD_BLOCKED = new Set([
   "Sığ Tahta · İzle", "Zayıf Hacim · İzle", "Endeks Baskısı · İzle",
-  "Bilanço · İzle ⚠", "Bayat Veri ⚠"
+  "Bilanço · İzle ⚠", "Bayat Veri ⚠", "Stop Altı · İzle ⚠", "Gap Uzadı · Bekle"
 ]);
 
 const MARKETS = [
@@ -568,7 +568,7 @@ function decClass(k) {
   if (k === "Alım Başladı") return "bg-g";
   if (k === "Trend Güçlü · Tut") return "bg-tel";
   if (k === "Aşırı Primli · Tut" || k === "Temkinli Al ⚠" || k === "Dip · Temkinli ⚠") return "bg-amb";
-  if (k === "Kâr Al ⚠" || k === "Bilanço · İzle ⚠") return "bg-org";
+  if (k === "Kâr Al ⚠" || k === "Bilanço · İzle ⚠" || k === "Stop Altı · İzle ⚠") return "bg-org";
   if (k === "Satış Başladı") return "bg-r";
   if (k === "Güçlü Satış" || k === "Nakitte Kal" || k === "Bayat Veri ⚠") return "bg-rhi";
   if (k === "Destek İzle") return "bg-sky";
@@ -614,9 +614,8 @@ function mtfColorClass(mw, mm) {
   if (mw <= -1 && mm <= -1) return "neg";
   return "amb";
 }
-
 // ============================================================================
-// YEDEK TARAYICI BINANCE KRIPTO MOTORU (TV & PYTHON %100 BIREBIR MUHURLU)
+// YEDEK TARAYICI BINANCE KRIPTO MOTORU (TV FINAL & PYTHON %100 BIREBIR MUHURLU)
 // ============================================================================
 const BINANCE_BASES = ["https://data-api.binance.vision", "https://api.binance.com"];
 let ACTIVE_BN_BASE = BINANCE_BASES[0];
@@ -747,6 +746,7 @@ function jsFrvp(h, l, c, o, v, winLen, rows = 200, vaPct = 70, klT = null, ltfKl
   }
   return { hi52, lo52, poc: lo52 + (pocI + 0.5) * rh, vah: lo52 + (ui + 1) * rh, val: lo52 + li * rh };
 }
+
 function jsMtfCore(kl, lf, ls, wLen) {
   if (!kl || kl.n < Math.max(lf + 2, 12)) return 0;
   const { h, l, c, v, n } = kl, sf = jsSmaSeries(c, lf), ss = jsSmaSeries(c, ls), end = n - 2;
@@ -822,7 +822,7 @@ function classifyDec(k) {
   if (k === "Trend Güçlü · Tut" || k === "Aşırı Primli · Tut") return "hold";
   if (k === "Kâr Al ⚠" || k === "Satış Başladı" || k === "Güçlü Satış") return "sell";
   if (k === "Nakitte Kal") return "cash";
-  if (k === "Onay Bekle" || k === "Direnç · Bekle" || k === "Uzamış · Bekle" || k === "Denge · Bekle") return "wait";
+  if (k === "Onay Bekle" || k === "Direnç · Bekle" || k === "Uzamış · Bekle" || k === "Denge · Bekle" || k === "Gap Uzadı · Bekle") return "wait";
   return "pot";
 }
 
@@ -1091,7 +1091,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
 
   const hasBullOn = (bullWin || validBSwp) && !bearWin && !validSSwp;
   const hasBearOn = (bearWin || validSSwp) && !bullWin && !validBSwp;
-  const waitOnly = w2Dir !== 0 && !hasBullOn && !hasBearOn;
+  const waitOnly = w2Dir !== 0 && !hasBullOn && !hasBearOn && !confDst;
   const abvVw = evalC >= vwapVal, abvF = smaF !== null && evalC > smaF, abvS = smaSEff !== null && evalC > smaSEff;
   const isOver = nrSupD < 1e9 && nrSupD > maxEntryDist && !nearStrCl && (abvVw || abvF);
   const zExt = vwapZr >= 2, zPrem = vwapZr >= 1 && vwapZr < 2, zDip = vwapZr <= -2, zDisc = vwapZr > -2 && vwapZr < -0.3;
@@ -1109,9 +1109,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const stopCap = Math.max(atrPct * 1.5, 0.8), supBufPct = Math.min(atrPct * 0.35, 1.5);
   const supNearCap = nrSupD < 1e9 && nrSupD <= stopCap * 1.15;
   const stopPct = supNearCap ? (nrSupD + supBufPct) : stopCap, stopIsAtr = !supNearCap;
-  const riskPct = Math.max(stopPct, atrPct * 0.75), effRiskR = vixHigh ? (RISK_R_PCT * 0.5) : RISK_R_PCT;
-  const pwVal = Math.min(25, rHalf((effRiskR / Math.max(stopPct, 0.5)) * 100, 1));
-  const pwStr = `Maks %${pwVal >= 10 ? Math.round(pwVal) : pwVal.toFixed(1).replace(/\.0$/, "")}${vixHigh ? "⚡" : ""}`;
+  const riskPct = Math.max(stopPct, atrPct * 0.75);
   const rrVal = nrResD < 1e9 ? nrResD / Math.max(riskPct, 0.25) : 99;
   const rrOkSt = rrVal >= 1.8, rrBad = nrResD < 1e9 && rrVal < 1.2;
   const volOk = !hasVol || confirmRvol >= 0.90, volDead = hasVol && confirmRvol < 0.85;
@@ -1146,7 +1144,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   } else if (waitOnly) {
     kLbl = (w2Dir === -1 && skor <= 35) ? "Nakitte Kal" : ((w2Dir === 1 && skor >= 70 && abvS && mtfOk) ? "Trend Güçlü · Tut" : "Onay Bekle");
   } else if (zPrem) {
-    if ((hasBearOn || (confDst && !hasBullOn)) && !confAbsB && !liveGrn) kLbl = sellGate(44, true);
+    if ((hasBearOn || (confDst && !hasBullOn)) && !confAbsB && (hardSellTrig || !liveGrn)) kLbl = sellGate(44, true);
     else if (bndSH && !hasBullOn && !confAbsB && !liveGrn) kLbl = bndSSn === "+2σ" ? "Kâr Al ⚠" : "Düzeltme · İzle";
     else if (liveRed || confRed) kLbl = "Düzeltme · İzle";
     else if (is52hLead) kLbl = resW ? "Direnç · Bekle" : buyGate((fbFast && isRsLead && volOk) ? "Güçlü Alım" : "Alım Başladı", false);
@@ -1154,11 +1152,11 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     else if (skor >= 68 && abvS && mtfOk) kLbl = "Trend Güçlü · Tut";
   } else if (zDip) {
     if ((validBSwp || ((hasBullOn || bndBH) && confAcc)) && gOk && !liveRed) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOver ? "Uzamış · Bekle" : buyGate("Dip Dönüş · Pilot", true));
-    else if ((hasBearOn || (confDst && !hasBullOn)) && rOk && !liveGrn && !confAbsB) kLbl = sellGate(38, false);
+    else if ((hasBearOn || (confDst && !hasBullOn)) && rOk && (hardSellTrig || !liveGrn) && !confAbsB) kLbl = sellGate(38, false);
     else if (confAbsB || (supW && gOk && !liveRed && (confirmRvol >= 1.2 || skor > 35))) kLbl = "Destek İzle";
     else kLbl = skor <= 35 ? "Nakitte Kal" : "Destek İzle";
   } else if (zDisc) {
-    if ((hasBearOn || (confDst && !hasBullOn)) && rOk && !liveGrn && !confAbsB) kLbl = sellGate(40, false);
+    if ((hasBearOn || (confDst && !hasBullOn)) && rOk && (hardSellTrig || !liveGrn) && !confAbsB) kLbl = sellGate(40, false);
     else if (hasBullOn && gOk && !liveRed) {
       if (resW || rrBad) kLbl = "Direnç · Bekle";
       else if (isOver) kLbl = "Uzamış · Bekle";
@@ -1168,7 +1166,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     } else if (skor <= 35 && !abvS) kLbl = "Nakitte Kal";
     else if (supW || confAbsB) kLbl = "Destek İzle";
   } else {
-    if ((hasBearOn || (confDst && !hasBullOn)) && rOk && !liveGrn && !confAbsB) kLbl = sellGate(44, false);
+    if ((hasBearOn || (confDst && !hasBullOn)) && rOk && (hardSellTrig || !liveGrn) && !confAbsB) kLbl = sellGate(44, false);
     else if (hasBullOn && gOk && !liveRed) {
       if (resW || rrBad) kLbl = "Direnç · Bekle";
       else if (isOver) kLbl = (skor >= 70 && abvF && abvS) ? "Trend Güçlü · Tut" : "Uzamış · Bekle";
@@ -1182,6 +1180,34 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     else if (skor <= 35 && !abvS) kLbl = "Nakitte Kal";
     else if (supW || confAbsB) kLbl = "Destek İzle";
   }
+
+  // Canli Seans Kurumsal Kalkanlari (TV Final & Python ile 1:1 Birebir)
+  const gapUpThr = isM ? Math.max(3.5, Math.min(7.5, atrPct)) : (isW ? Math.max(2.5, Math.min(5.5, atrPct)) : Math.max(1.5, Math.min(3.5, atrPct)));
+  const stopPxLvl = evalC * (1 - stopPct / 100);
+  const resPxLvl = nrResD < 1e9 ? evalC * (1 + nrResD / 100) : null;
+  const liveStopD = liveC > 0 ? ((liveC - stopPxLvl) / liveC) * 100 : stopPct;
+  const liveResD = (resPxLvl !== null && liveC > 0) ? ((resPxLvl - liveC) / liveC) * 100 : 1e10;
+  const liveRiskP = Math.max(Math.max(liveStopD, 0.25), atrPct * 0.75);
+  const liveRr = resPxLvl !== null ? (liveResD / liveRiskP) : 99;
+  const openFadePct = liveO > 0 ? ((liveO - liveC) / liveO) * 100 : 0;
+  const trapFadeThr = Math.max(1.0, atrPct * 0.45);
+  const liveBullTrp = isLastOpen && confirmC !== null && liveO > confirmC && liveC < liveO && clvNow <= 0.35 && openFadePct >= trapFadeThr;
+  const liveGapUp = isLastOpen && (liveChg >= gapUpThr || (liveChg >= 0.8 && resPxLvl !== null && liveRr < 1.2));
+  const liveResWall = isLastOpen && !liveGapUp && liveChg > 0 && resPxLvl !== null && liveResD <= wallThr;
+  const liveStopHit = isLastOpen && liveC < stopPxLvl;
+  const isBuyLbl = kLbl === "Güçlü Alım" || kLbl === "Alım Başladı" || kLbl === "Temkinli Al ⚠" || kLbl === "Dip Dönüş · Pilot" || kLbl === "Dip · Temkinli ⚠";
+  const isSellCash = kLbl === "Kâr Al ⚠" || kLbl === "Satış Başladı" || kLbl === "Güçlü Satış" || kLbl === "Nakitte Kal" || kLbl === "Bayat Veri ⚠";
+  if (liveStopHit && !isSellCash) kLbl = "Stop Altı · İzle ⚠";
+  else if (liveBullTrp && isBuyLbl) kLbl = "Düzeltme · İzle";
+  else if (liveGapUp && isBuyLbl) kLbl = "Gap Uzadı · Bekle";
+  else if (liveResWall && isBuyLbl) kLbl = "Direnç · Bekle";
+
+  // 1R / 0.5R / 0.35R Kademeli Pozisyon Agirligi (TV Final & Python 1:1)
+  const isCautBuy = kLbl === "Temkinli Al ⚠" || kLbl === "Dip Dönüş · Pilot" || kLbl === "Dip · Temkinli ⚠";
+  const riskMult = (vixHigh && isCautBuy) ? 0.35 : ((vixHigh || isCautBuy) ? 0.50 : 1.0);
+  const effRiskR = RISK_R_PCT * riskMult;
+  const pwVal = Math.min(25, rHalf((effRiskR / Math.max(stopPct, 0.5)) * 100, 1));
+  const pwStr = `Maks %${pwVal >= 10 ? rHalf(pwVal, 0) : pwVal.toFixed(1).replace(/\.0$/, "")}${(vixHigh || isCautBuy) ? "⚡" : ""}`;
 
   const dS50 = smaF > 0 ? ((evalC - smaF) / smaF) * 100 : null, dS200 = smaS > 0 ? ((evalC - smaS) / smaS) * 100 : null;
   const posT = pos52 >= 97 ? "Zirve" : pos52 <= 3 ? "Dip" : `%${rHalf(pos52, 0)}`;
@@ -1205,7 +1231,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     mtf: `1H${mtfIcon(mtfW)} 1A${mtfIcon(mtfM)}`, mw: mtfW, mm: mtfM,
     rr: `${rrS} · %${rHalf(atrPct, 1).toFixed(1)}`, rrv: nrResD >= 1e9 ? 99 : rrVal, pw: pwStr,
     sn: nrSupNm, spv: nrSupP, sd: supDR !== null ? (supDR === 0 ? "0.0%" : `-${supDR.toFixed(1)}%`) : "-",
-    sa: stopIsAtr, st: `-${stpDR.toFixed(1)}%`, stp: evalC * (1 - stopPct / 100),
+    sa: stopIsAtr, st: `-${stpDR.toFixed(1)}%`, stp: stopPxLvl,
     rn: nrResNm, rpv: nrResP, rd: resDR !== null ? (resDR === 0 ? "0.0%" : `+${resDR.toFixed(1)}%`) : "-",
     i0: isSelfBtc ? `BTC ${tfTag}: ${fmtPct(symBar)}` : `BTC ${tfTag}: ${fmtPct(btcInfo ? btcInfo.bCh : null)}`,
     i0p: isSelfBtc ? (symBar !== null && symBar >= 0) : (btcInfo && btcInfo.bCh !== null && btcInfo.bCh > 0),
@@ -1398,7 +1424,7 @@ function renderBreadth(baseList) {
     if (t.vcp) vcp++;
     if (t.cat === "sell") sell++;
     if (t.cat === "cash") cash++;
-    if (t.cat === "buy" || t.cat === "hold" || t.sc >= 58) bull++;
+    if (!SHIELD_BLOCKED.has(t.k) && (t.cat === "buy" || t.cat === "hold" || (t.sc >= 58 && t.cat !== "sell" && t.cat !== "cash"))) bull++;
   }
   const bullPct = tot > 0 ? Math.round((bull / tot) * 100) : 0;
   const mObj = MARKETS.find(m => m.id === STATE.market);
@@ -1463,7 +1489,8 @@ function renderListCard(a) {
   const supPx = hasSup ? fmtPrice(t.spv, a.cur) : (t.stp != null ? fmtPrice(t.stp, a.cur) : "Yok");
   const stpPrefix = t.sa ? "ATR Stp" : "Stop";
   const supStopHtml = (hasSup && t.st) ? `<div class="sr-stop">${stpPrefix} ${t.st}${t.stp != null ? " · " + fmtPrice(t.stp, a.cur) : ""}</div>` : "";
-  const pwHtml = t.pw ? `<div class="mv-sub ${t.vxh ? "amb" : "sky"}">${t.pw}</div>` : "";
+  const pwWarn = Boolean(t.vxh || (t.pw && t.pw.includes("⚡")));
+  const pwHtml = t.pw ? `<div class="mv-sub ${pwWarn ? "amb" : "sky"}">${t.pw}</div>` : "";
 
   const obHtml = (a.m === "CRYPTO" && a.bidW && a.askW) ? `
     <div class="ob-grid">
@@ -1554,9 +1581,10 @@ function renderGroup3Card(a) {
     if (!t) return `<div class="g3-col"><div class="g3-tf">${tf}</div><div class="g3-row">Veri yok</div></div>`;
     const hasSup = t.spv != null;
     const dstHtml = hasSup ? `Dst: <b class="pos">${t.sn} ${t.sd}</b>` : `Dst: <b class="mut">Yok</b>`;
+    const pwWarn = Boolean(t.vxh || (t.pw && t.pw.includes("⚡")));
     const stpHtml = t.st
-      ? `${t.sa ? "ATR" : "Stp"}: <b class="amb">${t.st}</b>${t.pw ? ` · <b class="${t.vxh ? "amb" : "sky"}">${t.pw.replace("Maks ", "")}</b>` : ""}`
-      : (t.pw ? `<b class="${t.vxh ? "amb" : "sky"}">${t.pw}</b>` : "");
+      ? `${t.sa ? "ATR" : "Stp"}: <b class="amb">${t.st}</b>${t.pw ? ` · <b class="${pwWarn ? "amb" : "sky"}">${t.pw.replace("Maks ", "")}</b>` : ""}`
+      : (t.pw ? `<b class="${pwWarn ? "amb" : "sky"}">${t.pw}</b>` : "");
     return `<div class="g3-col">
       <div class="g3-tf">${tf} · ${t.sc}</div>
       <div class="g3-dec ${decClass(t.k)}">${t.k}</div>
