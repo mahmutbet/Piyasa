@@ -948,7 +948,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         return None
 
     # Bayat Veri (Stale Data) Kilidi — 1G Hisse 11.5g (Bayram/Golden Week Korumali)
-    stale_days = 2.5 if is_crp else (45.5 if is_tf_m else (14.5 if is_tf_w else 11.5))
+    stale_days = (35.5 if is_crp else 45.5) if is_tf_m else ((9.5 if is_crp else 14.5) if is_tf_w else (2.5 if is_crp else 11.5))
     age_days = (now_utc.replace(tzinfo=None) - pd.Timestamp(df.index[-1]).to_pydatetime()).total_seconds() / 86400.0
     is_stale = age_days > stale_days
 
