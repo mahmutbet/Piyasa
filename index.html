@@ -491,7 +491,7 @@ const CRYPTO_LIST = [
   ["BTC", "Bitcoin", "Layer 1"], ["ETH", "Ethereum", "Layer 1"], ["SOL", "Solana", "Layer 1"],
   ["BNB", "BNB Chain", "Borsa / L1"], ["XRP", "Ripple", "Odeme"], ["DOGE", "Dogecoin", "Meme"],
   ["ADA", "Cardano", "Layer 1"], ["AVAX", "Avalanche", "Layer 1"], ["TRX", "TRON", "Layer 1"],
-  ["LINK", "Chainlink", "Oracle"], ["SUI", "Sui Network", "Layer 1"], ["TON", "Toncoin", "Layer 1"],
+  ["LINK", "Chainlink", "Oracle"], ["SUI", "Sui Network", "Layer 1"], ["POL", "Polygon", "Layer 2"],
   ["DOT", "Polkadot", "Layer 0"], ["NEAR", "NEAR Protocol", "Yapay Zeka"], ["UNI", "Uniswap", "DeFi"],
   ["LTC", "Litecoin", "Odeme"], ["BCH", "Bitcoin Cash", "Odeme"], ["APT", "Aptos", "Layer 1"],
   ["ICP", "Internet Computer", "Bulut / YZ"], ["ETC", "Ethereum Classic", "Layer 1"],
@@ -1111,7 +1111,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const stopPct = supNearCap ? (nrSupD + supBufPct) : stopCap, stopIsAtr = !supNearCap;
   const riskPct = Math.max(stopPct, atrPct * 0.75);
   const rrVal = nrResD < 1e9 ? nrResD / Math.max(riskPct, 0.25) : 99;
-  const rrOkSt = rrVal >= 1.8, rrBad = nrResD < 1e9 && rrVal < 1.2;
+  const rrOkSt = rrVal >= 1.8, rrBad = nrResD < 1e9 && rrVal < 1.5;
   const volOk = !hasVol || confirmRvol >= 0.90, volDead = hasVol && confirmRvol < 0.85;
   const gOk = confGrn || validBSwp || confAcc, rOk = confRed || validSSwp || confDst;
   const resW = nrResD <= wallThr, supW = nrSupD <= wallThr, clrU5 = nrResD >= clrThr, clrD5 = nrSupD >= clrThr;
@@ -1192,7 +1192,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const openFadePct = liveO > 0 ? ((liveO - liveC) / liveO) * 100 : 0;
   const trapFadeThr = Math.max(1.0, atrPct * 0.45);
   const liveBullTrp = isLastOpen && confirmC !== null && liveO > confirmC && liveC < liveO && clvNow <= 0.35 && openFadePct >= trapFadeThr;
-  const liveGapUp = isLastOpen && (liveChg >= gapUpThr || (liveChg >= 0.8 && resPxLvl !== null && liveRr < 1.2));
+  const liveGapUp = isLastOpen && (liveChg >= gapUpThr || (liveChg >= 0.8 && resPxLvl !== null && liveRr < 1.5));
   const liveResWall = isLastOpen && !liveGapUp && liveChg > 0 && resPxLvl !== null && liveResD <= wallThr;
   const liveStopHit = isLastOpen && liveC < stopPxLvl;
   const isBuyLbl = kLbl === "Güçlü Alım" || kLbl === "Alım Başladı" || kLbl === "Temkinli Al ⚠" || kLbl === "Dip Dönüş · Pilot" || kLbl === "Dip · Temkinli ⚠";
@@ -1480,7 +1480,7 @@ function renderListCard(a) {
   const i1Cls = t.i1.endsWith("-") ? "bg-neu" : idxRegCls(t.i1r);
   const rsCls = t.rsp ? "bg-g" : t.rsc ? "bg-amb" : t.rsw ? "bg-r" : "bg-neu";
   const yapCls = (t.stl || t.vxp) ? "neg" : t.ern ? "org" : (t.vcp ? (t.vcpg === false ? "amb" : "pos") : (t.yp.includes("Uzamış") ? "org" : t.yp.includes("Prim") ? "neg" : t.yp.includes("İsk") ? "pos" : (t.vxh ? "amb" : "")));
-  const rrCls = t.rrv >= 2.0 ? "pos" : t.rrv >= 1.2 ? "amb" : "neg";
+  const rrCls = t.rrv >= 2.0 ? "pos" : t.rrv >= 1.5 ? "amb" : "neg";
   const konTxt = (t.kn || "").replace(" Ortası", "").replace(" Ort.", "");
 
   const hasSup = t.spv !== null && t.spv !== undefined;
