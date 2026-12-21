@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Kutuphaneleri yukle
-        run: pip install --upgrade yfinance "pandas>=2.2,<3" "numpy>=1.26,<3"
+        run: pip install --upgrade yfinance "pandas>=2.2,<3" "numpy>=1.26,<3" lxml
       - name: Kurumsal Masa verisini cek
         run: python update_data.py
       - name: data.json kaydet
