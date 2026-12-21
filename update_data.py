@@ -5,7 +5,7 @@ TradingView Kurumsal Masa Pine Script v6 (Final) ile 1:1 Senkronize 1G / 1H / 1A
 - 352 Hisse/ETF (Yahoo) + 50 Kripto (Binance 4H LTF FRVP + Orderbook + Futures Funding)
 - Kapali Mum Kilidi (ev_off) + Tam Sinirli 1G/1H/1A FRVP + Tarihsel Seviye Kirilimi (p0/p1)
 - Canli Seans Kalkanlari (Stop Alti · Boga Tuzagi · Gercek Gap/R:R · Direnc · Temettu Sabahi)
-- Bilanco Akilli Onbellek (<=7 Gun) + Makro VIX Freni (Guvenli Liman Muaf) + Bayram Bayat Veri (11g)
+- Bilanco Akilli Onbellek (<=7 Gun + Yedek Kaynak) + Makro VIX Zirve Hafizasi (max) + Bayram Bayat Veri (11g)
 - Stop-Avi Tamponu (+0.35xATR) + 1R/0.5R/0.35R Pozisyon Agirligi + data.json Bos Veri Kalkani
 """
 
@@ -122,7 +122,7 @@ CRYPTO_LIST = [
 
 # (Yahoo Sembol, Gorunen Sembol, Ad, Sektor, Piyasa, Para Birimi, TradingView Sembol)
 ASSETS = [
-    # ==================== ABD (US - 110 DEV HISSE) ====================
+    # ==================== ABD (US - 111 DEV HISSE) ====================
     ("AAPL", "AAPL", "Apple Inc.", "Teknoloji", "US", "$", "NASDAQ:AAPL"),
     ("MSFT", "MSFT", "Microsoft Corp.", "Teknoloji", "US", "$", "NASDAQ:MSFT"),
     ("NVDA", "NVDA", "NVIDIA Corp.", "Yari Iletken", "US", "$", "NASDAQ:NVDA"),
@@ -778,7 +778,7 @@ def calc_frvp(h, l, c, o, v, win_len, row_size=200, va_pct=70.0, ltf_df=None, ev
 
 def calc_mtf_core(df, lf, ls, w_len, is_open):
     """TradingView f_mtf_core + f_mtf_score ile birebir MTF durumu (-2..+2)."""
-    if df is None or len(df) < max(lf + 2, 12):
+    if df is None or len(df) < lf:
         return 0
     h = df["High"].to_numpy(dtype=float)
     l = df["Low"].to_numpy(dtype=float)
@@ -788,12 +788,12 @@ def calc_mtf_core(df, lf, ls, w_len, is_open):
     sf = calc_sma_series(c, lf)
     ss = calc_sma_series(c, ls)
 
-    end = (n - 2) if (is_open and n > 2) else (n - 1)
-    if end < 1 or not math.isfinite(sf[end]):
+    end = (n - 2) if (is_open and n >= 2) else (n - 1)
+    if end < lf - 1 or not math.isfinite(sf[end]):
         return 0
     c1 = float(c[end])
     sf1 = float(sf[end])
-    sf2 = float(sf[end - 1]) if math.isfinite(sf[end - 1]) else sf1
+    sf2 = float(sf[end - 1]) if (end >= 1 and math.isfinite(sf[end - 1])) else sf1
     ss1 = float(ss[end]) if math.isfinite(ss[end]) else None
 
     s0 = max(0, end - w_len + 1)
@@ -906,7 +906,7 @@ def classify_decision(k_lbl):
 
 def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
                idx_pair, idx_name, dxy_corr, now_utc, ltf_df=None, is_crp=False,
-               earn_days=None, vix_c=None):
+               earn_days=None, vix_c=None, vix_prev=None):
     if df is None or len(df) < 15:
         return None
 
@@ -952,11 +952,21 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     age_days = (now_utc.replace(tzinfo=None) - pd.Timestamp(df.index[-1]).to_pydatetime()).total_seconds() / 86400.0
     is_stale = age_days > stale_days
 
-    # Bilanco (<=7 Gun) & Makro VIX (>=25 / >=32, Guvenli Liman Muaf) Kalkanlari
+    # Bilanco (<=7 Gun) & Makro VIX (>=25 / >=32, Guvenli Liman Muaf, Acik Mum Zirve Hafizali)
     earn_risk = (mkt not in ("CRYPTO", "ETF")) and (earn_days is not None) and (0 <= earn_days <= 7)
     vix_apply = sym not in SAFE_HAVEN_SYMS
-    vix_high = vix_apply and (vix_c is not None) and math.isfinite(vix_c) and (vix_c >= 25.0)
-    vix_panic = vix_apply and (vix_c is not None) and math.isfinite(vix_c) and (vix_c >= 32.0)
+    vix_eff = None
+    if vix_apply:
+        v_raw_ok = (vix_c is not None) and math.isfinite(vix_c)
+        v_prv = vix_prev if (ev_off == 1 and vix_prev is not None and math.isfinite(vix_prev)) else (vix_c if v_raw_ok else None)
+        if v_raw_ok and v_prv is not None:
+            vix_eff = max(float(vix_c), float(v_prv))
+        elif v_raw_ok:
+            vix_eff = float(vix_c)
+        elif v_prv is not None:
+            vix_eff = float(v_prv)
+    vix_high = vix_apply and (vix_eff is not None) and (vix_eff >= 25.0)
+    vix_panic = vix_apply and (vix_eff is not None) and (vix_eff >= 32.0)
 
     idx_info = idx_pair.get(ev_off) if isinstance(idx_pair, dict) else idx_pair
 
@@ -1146,7 +1156,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
             return 0
         c0, o0, pc0 = cf_c[0], cf_o[0], cf_pc[0]
         w_up_1g = use_2c_conf and eval_c > p0 and c0 > p0 and c0 >= o0 and ((pc0 is not None and pc0 <= p0) or o0 <= p0) and not _fresh_brk(p0, p1, True)
-        w_dn_1g = use_2c_conf and eval_c < p0 and c0 < p0 and c0 <= o0 and ((pc0 is not None and pc0 >= p0) or o0 >= p0) and not _fresh_brk(p0, p1, False)
+        w_dn_1g = use_2c_conf and (not conf_div_shld) and eval_c < p0 and c0 < p0 and c0 <= o0 and ((pc0 is not None and pc0 >= p0) or o0 >= p0) and not _fresh_brk(p0, p1, False)
         w_up_lv = is_last_bar_open and confirm_c is not None and confirm_c <= p0 and live_px_eff > p0 and not _fresh_brk(p0, p1, True)
         w_dn_lv = is_last_bar_open and confirm_c is not None and confirm_c >= p0 and live_px_eff < p0 and not _fresh_brk(p0, p1, False)
         if w_up_1g or w_up_lv:
@@ -1492,8 +1502,8 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
             k_lbl = "Düzeltme · İzle"
         elif is_52h_lead:
             k_lbl = "Direnç · Bekle" if res_w else _buy_gate("Güçlü Alım" if (fb_fast and is_rs_lead and vol_ok) else "Alım Başladı", False)
-        elif vwap_zr < 1.5 and has_bull_onay and g_ok and not live_red_brake and not res_w and not rr_bad and skor >= 68 and abv_vw and abv_f and abv_s and mtf_ok and bp_i >= 52:
-            k_lbl = "Uzamış · Bekle" if is_overext else _buy_gate("Alım Başladı", False)
+        elif vwap_zr < 1.5 and has_bull_onay and g_ok and not live_red_brake and skor >= 68 and abv_vw and abv_f and abv_s and mtf_ok and bp_i >= 52:
+            k_lbl = "Direnç · Bekle" if (res_w or rr_bad) else ("Uzamış · Bekle" if is_overext else _buy_gate("Alım Başladı", False))
         elif skor >= 68 and abv_s and mtf_ok:
             k_lbl = "Trend Güçlü · Tut"
     elif z_dip:
@@ -1592,7 +1602,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     elif earn_risk:
         yapi_t = f"📅 Blnç {earn_days}g ⚠"
     elif vix_panic:
-        yapi_t = f"VIX {int(r_half(vix_c, 0))} ⚠"
+        yapi_t = f"VIX {int(r_half(vix_eff, 0))} ⚠"
     elif vix_high:
         yapi_t = f"{yapi_b} · VIX⚠"
     else:
@@ -1635,6 +1645,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     cat = classify_decision(k_lbl)
     is_tf_bull = (k_lbl not in SHIELD_BLOCKED) and ((cat in ("buy", "hold")) or (skor >= 62 and cat not in ("sell", "cash") and abv_s and abv_vw))
     is_tf_bear = (cat in ("sell", "cash")) or (skor <= 35 and not abv_s)
+    svp_dir = 1 if w_abv > w_blw else (-1 if w_blw > w_abv else 0)
 
     return {
         "k": k_lbl, "cat": cat, "sc": skor, "op": bool(is_last_bar_open), "stl": bool(is_stale),
@@ -1645,7 +1656,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         "s200": fmt_pct(d_sma200), "s200p": (d_sma200 is not None and d_sma200 >= 0),
         "lq": liq_t, "ilq": is_illiquid, "yp": yapi_t, "vcp": vcp_valid, "vcpg": bool(vcp_valid and abv_vw and abv_s),
         "ern": bool(earn_risk), "vxh": bool(vix_high), "vxp": bool(vix_panic),
-        "sv": f"{n_abv}Ü/{n_blw}A · {pos_t}", "svp": (w_abv > w_blw),
+        "sv": f"{n_abv}Ü/{n_blw}A · {pos_t}", "svp": svp_dir,
         "kn": kon_t, "vw": vw_t, "vz": vwap_zr, "mtf": mtf_t, "mw": mtf_w, "mm": mtf_m,
         "rr": f"{rr_s} · %{r_half(atr_pct, 1):.1f}", "rrv": 99.0 if nr_res_d >= 1e9 else round(rr_val, 2),
         "pw": pw_s, "sn": nr_sup_nm, "spv": round_px(nr_sup_p), "sd": sd_str,
@@ -1753,8 +1764,9 @@ def batch_download_with_retry(tickers, period, interval, min_rows=10, chunk_size
 
 
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
-    """Bilanco takvimini 12 saatte bir tam tarar; aradaki 15dk turlarda gun bazli onbellekten hesaplar."""
+    """Bilanco takvimini 12 saatte bir tam tarar (calendar + get_earnings_dates yedek); borsa yerel saatine gore ceil gun hesabi yapar."""
     today_d = now_utc.date()
+    sym_mkt_map = {a[0]: a[4] for a in assets_list}
     prev_dates = prev_data.get("earnings_dates") if isinstance(prev_data.get("earnings_dates"), dict) else {}
     prev_ts_str = prev_data.get("earnings_updated_utc")
 
@@ -1771,10 +1783,26 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
         out_days = {}
         for y_sym, dt_s in d_map.items():
             try:
-                d = datetime.strptime(dt_s, "%Y-%m-%d").date()
-                diff = (d - today_d).days
+                mkt_s = sym_mkt_map.get(y_sym, "US")
+                tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(y_sym, mkt_s)]
+                tz = ZoneInfo(tz_name)
+                today_loc = now_utc.astimezone(tz).date()
+                if "T" in dt_s:
+                    target_utc = datetime.strptime(dt_s[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+                    target_loc_d = target_utc.astimezone(tz).date()
+                else:
+                    target_loc_d = datetime.strptime(dt_s[:10], "%Y-%m-%d").date()
+                    target_utc = datetime(
+                        target_loc_d.year, target_loc_d.month, target_loc_d.day, cls_h, cls_m, tzinfo=tz
+                    ).astimezone(timezone.utc)
+                if target_utc >= now_utc:
+                    diff = int(math.ceil((target_utc - now_utc).total_seconds() / 86400.0))
+                elif target_loc_d == today_loc:
+                    diff = 0
+                else:
+                    continue
                 if 0 <= diff <= 45:
-                    out_days[y_sym] = int(diff)
+                    out_days[y_sym] = diff
             except Exception:
                 pass
         return out_days
@@ -1792,8 +1820,12 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
     def _one(y_sym):
         if time.time() - t_start > max_seconds:
             return y_sym, None, True
+        mkt_s = sym_mkt_map.get(y_sym, "US")
+        tz_name, _, _ = MARKET_SESSIONS[get_session_key(y_sym, mkt_s)]
+        today_loc = now_utc.astimezone(ZoneInfo(tz_name)).date()
+        tkr = yf.Ticker(y_sym)
         try:
-            cal = yf.Ticker(y_sym).calendar
+            cal = tkr.calendar
             if isinstance(cal, dict):
                 ed = cal.get("Earnings Date")
                 cands = []
@@ -1801,18 +1833,36 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
                     for x in ed:
                         try:
                             d = pd.Timestamp(x).date()
-                            if d >= today_d:
+                            if d >= today_loc:
                                 cands.append(d)
                         except Exception:
                             pass
                 elif ed is not None:
                     d = pd.Timestamp(ed).date()
-                    if d >= today_d:
+                    if d >= today_loc:
                         cands.append(d)
                 if cands:
                     return y_sym, min(cands).strftime("%Y-%m-%d"), False
         except Exception:
             pass
+        # Yedek kaynak: calendar bos donen hisselerde get_earnings_dates taramasi
+        if time.time() - t_start <= max_seconds:
+            try:
+                ed_df = tkr.get_earnings_dates(limit=4)
+                if ed_df is not None and len(ed_df) > 0:
+                    fut_ts = []
+                    for ts in ed_df.index:
+                        try:
+                            t_pd = pd.Timestamp(ts)
+                            t_utc = t_pd.tz_convert("UTC").to_pydatetime() if t_pd.tzinfo is not None else t_pd.tz_localize("UTC").to_pydatetime()
+                            if t_utc >= now_utc - timedelta(hours=12):
+                                fut_ts.append(t_utc)
+                        except Exception:
+                            pass
+                    if fut_ts:
+                        return y_sym, min(fut_ts).strftime("%Y-%m-%dT%H:%M:%SZ"), False
+            except Exception:
+                pass
         return y_sym, None, False
 
     with ThreadPoolExecutor(max_workers=14) as ex:
@@ -1826,8 +1876,8 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
                     fresh_dates[s] = dt_s
                 elif s in prev_dates:
                     try:
-                        pd_old = datetime.strptime(prev_dates[s], "%Y-%m-%d").date()
-                        if pd_old >= today_d:
+                        pd_old = datetime.strptime(prev_dates[s][:10], "%Y-%m-%d").date()
+                        if pd_old >= today_d - timedelta(days=1):
                             fresh_dates[s] = prev_dates[s]
                     except Exception:
                         pass
@@ -2058,7 +2108,7 @@ def find_biggest_wall(levels, ref_price):
     return round(best[0], 0), round_px(best[1] / best[0])
 
 
-def process_one_crypto(item, btc_ctx, funding_map, vix_c, now_utc):
+def process_one_crypto(item, btc_ctx, funding_map, vix_c, vix_prev, now_utc):
     sym, name, sec = item
     pair = sym + "USDT"
     kd = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1d&limit=500"))
@@ -2076,9 +2126,9 @@ def process_one_crypto(item, btc_ctx, funding_map, vix_c, now_utc):
     ltf_1h = k4 if (k4 is not None and len(k4) >= 40) else kd
     ltf_1a = kd
 
-    res_1g = analyze_tf(kd, "1G", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1G"), "BTC", 1, now_utc, ltf_df=ltf_1g, is_crp=True, vix_c=vix_c)
-    res_1h = analyze_tf(kw, "1H", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1H"), "BTC", 1, now_utc, ltf_df=ltf_1h, is_crp=True, vix_c=vix_c)
-    res_1a = analyze_tf(km, "1A", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1A"), "BTC", 1, now_utc, ltf_df=ltf_1a, is_crp=True, vix_c=vix_c)
+    res_1g = analyze_tf(kd, "1G", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1G"), "BTC", 1, now_utc, ltf_df=ltf_1g, is_crp=True, vix_c=vix_c, vix_prev=vix_prev)
+    res_1h = analyze_tf(kw, "1H", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1H"), "BTC", 1, now_utc, ltf_df=ltf_1h, is_crp=True, vix_c=vix_c, vix_prev=vix_prev)
+    res_1a = analyze_tf(km, "1A", pair, sym, "CRYPTO", 1.0, mtf_w, mtf_m, btc_ctx.get("1A"), "BTC", 1, now_utc, ltf_df=ltf_1a, is_crp=True, vix_c=vix_c, vix_prev=vix_prev)
     if res_1g is None:
         return None
 
@@ -2111,7 +2161,7 @@ def process_one_crypto(item, btc_ctx, funding_map, vix_c, now_utc):
     }
 
 
-def fetch_all_crypto(vix_c, now_utc):
+def fetch_all_crypto(vix_c, vix_prev, now_utc):
     print(f"[6/6] {len(CRYPTO_LIST)} Binance kripto icin 1G/1H/1A + 4H LTF + Orderbook + Funding cekiliyor...")
     bd = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500"))
     bw = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=100"))
@@ -2126,7 +2176,7 @@ def fetch_all_crypto(vix_c, now_utc):
     order_map = {item[0]: idx for idx, item in enumerate(CRYPTO_LIST)}
     out = []
     with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = {ex.submit(process_one_crypto, item, btc_ctx, funding_map, vix_c, now_utc): item[0] for item in CRYPTO_LIST}
+        futs = {ex.submit(process_one_crypto, item, btc_ctx, funding_map, vix_c, vix_prev, now_utc): item[0] for item in CRYPTO_LIST}
         for f in as_completed(futs):
             try:
                 res = f.result()
@@ -2206,8 +2256,15 @@ def main():
     compass = build_compass(daily_map)
     if not compass and isinstance(prev_data.get("compass"), list):
         compass = prev_data["compass"]
+
     vix_df = daily_map.get("^VIX")
-    vix_c = float(vix_df["Close"].iloc[-1]) if (vix_df is not None and len(vix_df) > 0) else prev_data.get("vix")
+    if vix_df is not None and len(vix_df) > 0:
+        vix_c = float(vix_df["Close"].iloc[-1])
+        vix_is_open = is_bar_open_now(vix_df.index[-1], "1G", "^VIX", "US", now_utc)
+        vix_prev = float(vix_df["Close"].iloc[-2]) if (vix_is_open and len(vix_df) >= 2) else vix_c
+    else:
+        vix_c = prev_data.get("vix")
+        vix_prev = prev_data.get("vix_prev", vix_c)
 
     print(f"[5/6] {len(ASSETS)} hisse/ETF 1G / 1H / 1A + Muhurlu Kurumsal Karar motorundan geciriliyor...")
     assets_out = []
@@ -2232,12 +2289,16 @@ def main():
             d_df = d_df.copy()
             d_df[["Open", "High", "Low", "Close"]] = d_df[["Open", "High", "Low", "Close"]] / 100.0
             if "Dividends" in d_df.columns:
-                d_df["Dividends"] = d_df["Dividends"] / 100.0
+                div_pos = d_df["Dividends"] > 0
+                if div_pos.any():
+                    d_df.loc[div_pos & (d_df["Dividends"] > d_df["Close"] * 0.25), "Dividends"] /= 100.0
             if mo_raw is not None:
                 mo_raw = mo_raw.copy()
                 mo_raw[["Open", "High", "Low", "Close"]] = mo_raw[["Open", "High", "Low", "Close"]] / 100.0
                 if "Dividends" in mo_raw.columns:
-                    mo_raw["Dividends"] = mo_raw["Dividends"] / 100.0
+                    m_div_pos = mo_raw["Dividends"] > 0
+                    if m_div_pos.any():
+                        mo_raw.loc[m_div_pos & (mo_raw["Dividends"] > mo_raw["Close"] * 0.25), "Dividends"] /= 100.0
 
         w_df = resample_ohlcv(d_df, "W-FRI")
         m_df = merge_monthly_seamless(mo_raw, d_df)
@@ -2261,9 +2322,9 @@ def main():
         mtf_m = calc_mtf_core(m_df, 12, 36, 12, m_open)
 
         ed_val = earn_map.get(y_sym)
-        res_1g = analyze_tf(d_df, "1G", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1G"), idx_name, dxy_corr, now_utc, ltf_df=None, earn_days=ed_val, vix_c=vix_c)
-        res_1h = analyze_tf(w_df, "1H", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1H"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c)
-        res_1a = analyze_tf(m_df, "1A", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1A"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c)
+        res_1g = analyze_tf(d_df, "1G", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1G"), idx_name, dxy_corr, now_utc, ltf_df=None, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev)
+        res_1h = analyze_tf(w_df, "1H", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1H"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev)
+        res_1a = analyze_tf(m_df, "1A", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1A"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev)
 
         if res_1g is None:
             if sym in prev_asset_map:
@@ -2297,7 +2358,7 @@ def main():
         print(f"[GUARD] Yahoo kesintisi tespit edildi ({fresh_stocks}/{len(ASSETS)} hisse). Mevcut saglam data.json korundu!")
         return
 
-    crypto_out = fetch_all_crypto(vix_c, now_utc)
+    crypto_out = fetch_all_crypto(vix_c, vix_prev, now_utc)
     if len(crypto_out) < len(CRYPTO_LIST) and prev_crypto_map:
         got_c = {c["s"] for c in crypto_out}
         order_map = {item[0]: idx for idx, item in enumerate(CRYPTO_LIST)}
@@ -2313,6 +2374,7 @@ def main():
         "earnings_updated_utc": earn_ts,
         "earnings_dates": earn_dates,
         "vix": round(vix_c, 2) if (vix_c is not None and math.isfinite(vix_c)) else None,
+        "vix_prev": round(vix_prev, 2) if (vix_prev is not None and math.isfinite(vix_prev)) else None,
         "count": len(assets_out) + len(crypto_out),
         "stock_count": len(assets_out),
         "crypto_count": len(crypto_out),
