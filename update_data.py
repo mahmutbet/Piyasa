@@ -2235,7 +2235,7 @@ def main():
 
     bench_ctx = {}
     for b_key, (b_sym, b_nm) in BENCHMARK_MAP.items():
-        b_mkt = b_key if b_key in MARKET_SESSIONS else "US"
+        b_mkt = "US" if b_sym == "AAXJ" else (b_key if b_key in MARKET_SESSIONS else "US")
         d_df = patch_daily_with_60m(daily_map.get(b_sym), hourly_map.get(b_sym), b_sym, b_mkt, now_utc)
         if d_df is None:
             continue
@@ -2291,14 +2291,14 @@ def main():
             if "Dividends" in d_df.columns:
                 div_pos = d_df["Dividends"] > 0
                 if div_pos.any():
-                    d_df.loc[div_pos & (d_df["Dividends"] > d_df["Close"] * 0.25), "Dividends"] /= 100.0
+                    d_df.loc[div_pos & (d_df["Dividends"] > d_df["Close"] * 0.12), "Dividends"] /= 100.0
             if mo_raw is not None:
                 mo_raw = mo_raw.copy()
                 mo_raw[["Open", "High", "Low", "Close"]] = mo_raw[["Open", "High", "Low", "Close"]] / 100.0
                 if "Dividends" in mo_raw.columns:
                     m_div_pos = mo_raw["Dividends"] > 0
                     if m_div_pos.any():
-                        mo_raw.loc[m_div_pos & (mo_raw["Dividends"] > mo_raw["Close"] * 0.25), "Dividends"] /= 100.0
+                        mo_raw.loc[m_div_pos & (mo_raw["Dividends"] > mo_raw["Close"] * 0.12), "Dividends"] /= 100.0
 
         w_df = resample_ohlcv(d_df, "W-FRI")
         m_df = merge_monthly_seamless(mo_raw, d_df)
