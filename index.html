@@ -267,8 +267,7 @@
     white-space: nowrap; border: 1px solid var(--border); background: var(--bg2); color: var(--txt);
   }
   .idx-pill.rs-pill { flex: 1.05 1 auto; }
-
-  /* Metrics, S/R, Orderbook & Funding */
+    /* Metrics, S/R, Orderbook & Funding */
   .m-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
   .m-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
   .mbox { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 7px; min-width: 0; }
@@ -444,6 +443,7 @@ const STATE = {
   crypto: [],
   compass: [],
   vix: null,
+  vixPrev: null,
   market: "US",
   tf: "1G",
   view: "list",
@@ -614,6 +614,12 @@ function mtfColorClass(mw, mm) {
   if (mw <= -1 && mm <= -1) return "neg";
   return "amb";
 }
+
+function svpColorClass(svp) {
+  if (svp === true || svp === 1) return "pos";
+  if (svp === false || svp === -1) return "neg";
+  return "mut";
+}
 // ============================================================================
 // YEDEK TARAYICI BINANCE KRIPTO MOTORU (TV FINAL & PYTHON %100 BIREBIR MUHURLU)
 // ============================================================================
@@ -748,10 +754,10 @@ function jsFrvp(h, l, c, o, v, winLen, rows = 200, vaPct = 70, klT = null, ltfKl
 }
 
 function jsMtfCore(kl, lf, ls, wLen) {
-  if (!kl || kl.n < Math.max(lf + 2, 12)) return 0;
+  if (!kl || kl.n < lf + 1) return 0;
   const { h, l, c, v, n } = kl, sf = jsSmaSeries(c, lf), ss = jsSmaSeries(c, ls), end = n - 2;
-  if (end < 1 || !Number.isFinite(sf[end])) return 0;
-  const c1 = c[end], sf1 = sf[end], sf2 = Number.isFinite(sf[end - 1]) ? sf[end - 1] : sf1;
+  if (end < lf - 1 || !Number.isFinite(sf[end])) return 0;
+  const c1 = c[end], sf1 = sf[end], sf2 = (end >= 1 && Number.isFinite(sf[end - 1])) ? sf[end - 1] : sf1;
   const ss1 = Number.isFinite(ss[end]) ? ss[end] : null, s0 = Math.max(0, end - wLen + 1);
   let sumW = 0, sumPw = 0, pHi = -Infinity, pLo = Infinity;
   for (let i = s0; i <= end; i++) {
@@ -825,7 +831,6 @@ function classifyDec(k) {
   if (k === "Onay Bekle" || k === "Direnç · Bekle" || k === "Uzamış · Bekle" || k === "Denge · Bekle" || k === "Gap Uzadı · Bekle") return "wait";
   return "pot";
 }
-
 function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null) {
   if (!kl || kl.n < 15) return null;
   const isM = tfTag === "1A", isW = tfTag === "1H", isD = tfTag === "1G";
@@ -841,7 +846,9 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const isLastOpen = true, evIdx = Math.max(0, n - 2);
   const evalC = c[evIdx], evalH = h[evIdx], evalL = l[evIdx];
   const isStale = ((Date.now() - t[n - 1]) / 86400000) > (isM ? 35.5 : isW ? 9.5 : 2.5);
-  const vixC = STATE.vix, vixHigh = Number.isFinite(vixC) && vixC >= 25, vixPanic = Number.isFinite(vixC) && vixC >= 32;
+  const vRawOk = Number.isFinite(STATE.vix), vPrvOk = Number.isFinite(STATE.vixPrev);
+  const vixC = (vRawOk && vPrvOk) ? Math.max(STATE.vix, STATE.vixPrev) : (vRawOk ? STATE.vix : (vPrvOk ? STATE.vixPrev : null));
+  const vixHigh = vixC !== null && vixC >= 25, vixPanic = vixC !== null && vixC >= 32;
 
   const atr14S = jsAtrSeries(h, l, c, 14), atr5S = jsAtrSeries(h, l, c, 5), atr20S = jsAtrSeries(h, l, c, 20);
   const atr14 = Number.isFinite(atr14S[evIdx]) ? atr14S[evIdx] : evalC * 0.02;
@@ -1148,7 +1155,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     else if (bndSH && !hasBullOn && !confAbsB && !liveGrn) kLbl = bndSSn === "+2σ" ? "Kâr Al ⚠" : "Düzeltme · İzle";
     else if (liveRed || confRed) kLbl = "Düzeltme · İzle";
     else if (is52hLead) kLbl = resW ? "Direnç · Bekle" : buyGate((fbFast && isRsLead && volOk) ? "Güçlü Alım" : "Alım Başladı", false);
-    else if (vwapZr < 1.5 && hasBullOn && gOk && !liveRed && !resW && !rrBad && skor >= 68 && abvVw && abvF && abvS && mtfOk && bpI >= 52) kLbl = isOver ? "Uzamış · Bekle" : buyGate("Alım Başladı", false);
+    else if (vwapZr < 1.5 && hasBullOn && gOk && !liveRed && skor >= 68 && abvVw && abvF && abvS && mtfOk && bpI >= 52) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOver ? "Uzamış · Bekle" : buyGate("Alım Başladı", false));
     else if (skor >= 68 && abvS && mtfOk) kLbl = "Trend Güçlü · Tut";
   } else if (zDip) {
     if ((validBSwp || ((hasBullOn || bndBH) && confAcc)) && gOk && !liveRed) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOver ? "Uzamış · Bekle" : buyGate("Dip Dönüş · Pilot", true));
@@ -1216,8 +1223,9 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const rrS = nrResD >= 1e9 ? "Açık" : rrVal >= 9.9 ? "9.9+R" : `${rHalf(rrVal, 1).toFixed(1)}R`;
   const supDR = nrSupD < 1e9 ? rHalf(nrSupD, 1) : null, resDR = nrResD < 1e9 ? rHalf(nrResD, 1) : null, stpDR = rHalf(stopPct, 1);
   const yapiB = vcpValid ? "VCP Hazır" : isOver ? "Uzamış ⚠" : zExt ? "Aşırı Prim" : zDip ? "Aşırı İsk." : "Normal";
-  const yapiT = isStale ? "Bayat Veri ⚠" : vixPanic ? `VIX ${Math.round(vixC)} ⚠` : vixHigh ? `${yapiB} · VIX⚠` : yapiB;
+  const yapiT = isStale ? "Bayat Veri ⚠" : vixPanic ? `VIX ${rHalf(vixC, 0)} ⚠` : vixHigh ? `${yapiB} · VIX⚠` : yapiB;
   const cat = classifyDec(kLbl);
+  const svpDir = wAbv > wBlw ? 1 : (wBlw > wAbv ? -1 : 0);
 
   return {
     k: kLbl, cat, sc: skor, op: true, stl: isStale, on: onyT, oc: onyC, vl: volT, vc: volC,
@@ -1226,7 +1234,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     s200: fmtPct(dS200), s200p: dS200 !== null && dS200 >= 0,
     lq: dayTurnUsd ? fmtUsd(dayTurnUsd) + (isIlliq ? "⚠" : "") : "-", ilq: isIlliq,
     yp: yapiT, vcp: vcpValid, vcpg: Boolean(vcpValid && abvVw && abvS), ern: false, vxh: vixHigh, vxp: vixPanic,
-    sv: `${nAbv}Ü/${nBlw}A · ${posT}`, svp: wAbv > wBlw, kn: konT,
+    sv: `${nAbv}Ü/${nBlw}A · ${posT}`, svp: svpDir, kn: konT,
     vw: `${vwapZr > 0 ? "+" : ""}${vwapZr.toFixed(1)}σ ${vwZg} ${vwDir}`, vz: vwapZr,
     mtf: `1H${mtfIcon(mtfW)} 1A${mtfIcon(mtfM)}`, mw: mtfW, mm: mtfM,
     rr: `${rrS} · %${rHalf(atrPct, 1).toFixed(1)}`, rrv: nrResD >= 1e9 ? 99 : rrVal, pw: pwStr,
@@ -1380,8 +1388,10 @@ function matchFilter(a, tfObj, flt) {
 }
 
 function renderVixBanner() {
-  const el = document.getElementById("vixBanner"), v = STATE.vix;
-  if (!Number.isFinite(v) || v < 25) { el.style.display = "none"; return; }
+  const el = document.getElementById("vixBanner");
+  const vRawOk = Number.isFinite(STATE.vix), vPrvOk = Number.isFinite(STATE.vixPrev);
+  const v = (vRawOk && vPrvOk) ? Math.max(STATE.vix, STATE.vixPrev) : (vRawOk ? STATE.vix : (vPrvOk ? STATE.vixPrev : null));
+  if (v === null || v < 25) { el.style.display = "none"; return; }
   el.style.display = "block";
   if (v >= 32) {
     el.className = "vix-banner pn";
@@ -1448,7 +1458,6 @@ function renderFilterChips(baseList) {
     return `<button class="fchip ${f.cls || ""} ${act}" data-f="${f.id}">${f.label}<span class="fc">${cnt}</span></button>`;
   }).join("");
 }
-
 function idxRegCls(r) { return r >= 1 ? "bg-g" : r === 0 ? "bg-amb" : r === -1 ? "bg-r" : "bg-rhi"; }
 
 function renderStatusBadge(a, t) {
@@ -1548,7 +1557,7 @@ function renderListCard(a) {
       <div class="mbox"><div class="mk">YAPI / RİSK</div><div class="mv ${yapCls}">${t.yp}</div></div>
     </div>
     <div class="m-grid3">
-      <div class="mbox"><div class="mk">SEVİYE · 52H</div><div class="mv ${t.svp ? "pos" : "neg"}">${t.sv}</div></div>
+      <div class="mbox"><div class="mk">SEVİYE · 52H</div><div class="mv ${svpColorClass(t.svp)}">${t.sv}</div></div>
       <div class="mbox"><div class="mk">KONUM</div><div class="mv kon-mv">${konTxt}</div></div>
       <div class="mbox"><div class="mk">52H VWAP</div><div class="mv ${vwapColorClass(t.vz)}">${t.vw}</div></div>
     </div>
@@ -1684,6 +1693,7 @@ async function loadDataJson() {
     STATE.compass = Array.isArray(j.compass) ? j.compass : [];
     const vixObj = STATE.compass.find(x => x.s === "VIX");
     STATE.vix = Number.isFinite(j.vix) ? j.vix : (vixObj ? vixObj.p : null);
+    STATE.vixPrev = Number.isFinite(j.vix_prev) ? j.vix_prev : STATE.vix;
     if (Array.isArray(j.crypto) && j.crypto.length > 0) {
       STATE.crypto = j.crypto;
       STATE.cryptoLoaded = true;
