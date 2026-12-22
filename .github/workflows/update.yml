@@ -2,8 +2,12 @@ name: Piyasa Verisi Guncelle
 
 on:
   schedule:
-    # Hafta ici 10:05 - 00:50 TSI arasi her 15 dk (Asya 13:20, BIST 18:20, Avrupa 19:50, ABD 23:20/00:20 kapanis muhurleri dahil)
+    # Asya (Sydney / Tokyo / Seul / Taipei) resmi kapanis muhru - 09:45 TSI (Yaz & Kis)
+    - cron: '45 6 * * 1-5'
+    # Hafta ici 10:05 - 00:50 TSI arasi her 15 dk (HK/SG/Hindistan, BIST 18:20, Avrupa Yaz/Kis, ABD Yaz 23:20 / Kis 00:20)
     - cron: '5,20,35,50 7-21 * * 1-5'
+    # ABD Kis Saati (EST) resmi 1G kapanis & hacim kesinlestirme muhurleri - 01:15 ve 01:45 TSI
+    - cron: '15,45 22 * * 1-5'
     # Her gun 03:10 TSI (Binance 00:00 UTC gunluk kripto mum kapanis muhru)
     - cron: '10 0 * * *'
     # Hafta sonu (Cumartesi-Pazar) her 2 saatte bir 50 kripto guncellemesi
