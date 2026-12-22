@@ -3,7 +3,8 @@
 GlobalPiyasa - Kurumsal Masa (Altin Referans %100 Birebir Muhurlu Motor - 402 Varlik)
 TradingView Kurumsal Masa Pine Script v6 (Final) ile 1:1 Senkronize 1G / 1H / 1A Motoru:
 - 352 Hisse/ETF (Yahoo) + 50 Kripto (Binance 4H LTF FRVP + Orderbook + Futures Funding)
-- Kapali Mum Kilidi (ev_off) + Tam Sinirli 1G/1H/1A FRVP + Tarihsel Seviye Kirilimi (p0/p1)
+- Yaz/Kis Saati (DST) Otomatik Borsa Acilis/Kapanis Kilidi + Resmi 1G Kurtarma + Sentetik 60dk Kalkani
+- Kapali Mum Kilidi (ev_off) + Baz Mum Tarihi (edt) + Tam Sinirli 1G/1H/1A FRVP + Tarihsel Kirilim (p0/p1)
 - Canli Seans Kalkanlari (Stop Alti · Boga Tuzagi · Gercek Gap/R:R · Direnc · Temettu Sabahi)
 - Bilanco Akilli Onbellek (<=7 Gun + Yedek Kaynak) + Makro VIX Zirve Hafizasi (max) + Bayram Bayat Veri (11g)
 - Stop-Avi Tamponu (+0.35xATR) + 1R/0.5R/0.35R Pozisyon Agirligi + data.json Bos Veri Kalkani
@@ -67,21 +68,22 @@ FX_MAP = {
     "S$": ("USDSGD=X", False),
 }
 
-# Borsa Saat Dilimi & Resmi Kapanis Dakikasi (Acik/Kapali Mum Kilidi Icin Ayristirilmis)
+# Borsa Saat Dilimi + Yerel Acilis & Resmi Kapanis Dakikasi (ZoneInfo: Yaz/Kis Saati Otomatik)
+# Format: (tz_name, open_h, open_m, close_h, close_m)
 MARKET_SESSIONS = {
-    "US":   ("America/New_York", 16, 0),
-    "ETF":  ("America/New_York", 16, 0),
-    "BIST": ("Europe/Istanbul",  18, 10),
-    "EU":   ("Europe/Berlin",    17, 35),
-    "UK":   ("Europe/London",    16, 35),
-    "JPN":  ("Asia/Tokyo",       15, 30),
-    "HK":   ("Asia/Hong_Kong",   16, 10),
-    "KR":   ("Asia/Seoul",       15, 35),
-    "TW":   ("Asia/Taipei",      13, 35),
-    "IN":   ("Asia/Kolkata",     15, 35),
-    "AU":   ("Australia/Sydney", 16, 15),
-    "SG":   ("Asia/Singapore",   17, 10),
-    "ASIA": ("Asia/Hong_Kong",   16, 10),
+    "US":   ("America/New_York",  9, 30, 16,  0),
+    "ETF":  ("America/New_York",  9, 30, 16,  0),
+    "BIST": ("Europe/Istanbul",  10,  0, 18, 10),
+    "EU":   ("Europe/Berlin",     9,  0, 17, 35),
+    "UK":   ("Europe/London",     8,  0, 16, 35),
+    "JPN":  ("Asia/Tokyo",        9,  0, 15, 30),
+    "HK":   ("Asia/Hong_Kong",    9, 30, 16, 10),
+    "KR":   ("Asia/Seoul",        9,  0, 15, 35),
+    "TW":   ("Asia/Taipei",       9,  0, 13, 35),
+    "IN":   ("Asia/Kolkata",      9, 15, 15, 35),
+    "AU":   ("Australia/Sydney", 10,  0, 16, 15),
+    "SG":   ("Asia/Singapore",    9,  0, 17, 10),
+    "ASIA": ("Asia/Hong_Kong",    9, 30, 16, 10),
 }
 
 MIN_LIQ_M = 5.0    # $5M Sig Tahta Kalkani (TradingView varsayilan)
@@ -486,7 +488,7 @@ ASSETS = [
 ]
 
 # ============================================================================
-# YARDIMCI MATEMATIK, FORMAT & TRADINGVIEW BIREBIR HESAPLAMA MOTORLARI
+# YARDIMCI MATEMATIK, SAAT KILIDI & TRADINGVIEW BIREBIR HESAPLAMA MOTORLARI
 # ============================================================================
 def r_half(val, ndigits=0):
     """Pine Script math.round ile birebir half-away-from-zero yuvarlama."""
@@ -570,23 +572,44 @@ def get_session_key(yahoo_sym, mkt):
     return "US"
 
 
-def is_bar_open_now(last_ts, tf_tag, yahoo_sym, mkt, now_utc):
-    """TradingView is_last_bar_open + ay sonu is gunu kilidi ile birebir acik/kapali mum tespiti."""
-    if mkt == "CRYPTO":
-        return True
-    tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)]
+def get_market_clock(yahoo_sym, mkt, now_utc):
+    """ZoneInfo ile Yaz/Kis saati otomatik borsa yerel acilis-kapanis durumu."""
+    tz_name, op_h, op_m, cls_h, cls_m = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)]
     tz = ZoneInfo(tz_name)
     now_loc = now_utc.astimezone(tz)
+    today_loc = now_loc.date()
     is_wknd = now_loc.weekday() >= 5
-    after_close = (now_loc.hour > cls_h) or (now_loc.hour == cls_h and now_loc.minute >= cls_m)
+    now_min = now_loc.hour * 60 + now_loc.minute
+    open_min = op_h * 60 + op_m
+    cls_min = cls_h * 60 + cls_m
+    before_open = now_min < open_min
+    after_close = now_min >= cls_min
+    mkt_open_now = (not is_wknd) and (open_min <= now_min < cls_min)
+    return {
+        "tz_name": tz_name, "tz": tz, "now_loc": now_loc, "today_loc": today_loc,
+        "is_wknd": is_wknd, "before_open": before_open, "after_close": after_close,
+        "mkt_open_now": mkt_open_now, "cls_h": cls_h, "cls_m": cls_m,
+    }
+
+
+def is_bar_open_now(last_ts, tf_tag, yahoo_sym, mkt, now_utc, synth_last=False):
+    """TradingView is_last_bar_open + ay sonu is gunu kilidi + sentetik 60dk korumasi."""
+    if mkt == "CRYPTO":
+        return True
+    if synth_last:
+        return True
+    clk = get_market_clock(yahoo_sym, mkt, now_utc)
+    now_loc = clk["now_loc"]
+    today_loc = clk["today_loc"]
+    is_wknd = clk["is_wknd"]
+    after_close = clk["after_close"]
 
     bar_date = last_ts.date() if isinstance(last_ts, pd.Timestamp) else pd.Timestamp(last_ts).date()
-    today_loc = now_loc.date()
 
     if tf_tag == "1G":
         if is_wknd or bar_date < today_loc:
             return False
-        return (bar_date == today_loc) and (not after_close)
+        return (bar_date >= today_loc) and (not after_close)
 
     if tf_tag == "1H":
         if is_wknd:
@@ -906,7 +929,7 @@ def classify_decision(k_lbl):
 
 def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
                idx_pair, idx_name, dxy_corr, now_utc, ltf_df=None, is_crp=False,
-               earn_days=None, vix_c=None, vix_prev=None):
+               earn_days=None, vix_c=None, vix_prev=None, synth_last=False):
     if df is None or len(df) < 15:
         return None
 
@@ -940,12 +963,15 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     if live_c <= 0 or not math.isfinite(live_c):
         return None
 
-    is_last_bar_open = True if is_crp else is_bar_open_now(df.index[-1], tf_tag, yahoo_sym, mkt, now_utc)
+    natural_open = True if is_crp else is_bar_open_now(df.index[-1], tf_tag, yahoo_sym, mkt, now_utc, synth_last=False)
+    is_pending_close = (not is_crp) and bool(synth_last) and (not natural_open)
+    is_last_bar_open = True if is_crp else (natural_open or bool(synth_last))
     ev_off = 1 if (is_last_bar_open and n >= 2) else 0
     ev_idx = n - 1 - ev_off
     eval_c, eval_h, eval_l = float(c[ev_idx]), float(h[ev_idx]), float(l[ev_idx])
     if eval_c <= 0 or not math.isfinite(eval_c):
         return None
+    eval_dt = df.index[ev_idx].strftime("%m.%Y" if is_tf_m else "%d.%m")
 
     # Bayat Veri (Stale Data) Kilidi — 1G Hisse 11.5g (Bayram/Golden Week Korumali)
     stale_days = (35.5 if is_crp else 45.5) if is_tf_m else ((9.5 if is_crp else 14.5) if is_tf_w else (2.5 if is_crp else 11.5))
@@ -968,7 +994,22 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     vix_high = vix_apply and (vix_eff is not None) and (vix_eff >= 25.0)
     vix_panic = vix_apply and (vix_eff is not None) and (vix_eff >= 32.0)
 
-    idx_info = idx_pair.get(ev_off) if isinstance(idx_pair, dict) else idx_pair
+    # Capraz saat dilimi korumali endeks secimi (acik endeks mumu asla kapali hisseye sizmaz)
+    if isinstance(idx_pair, dict) and "ev" in idx_pair:
+        b_ev = idx_pair["ev"]
+        if b_ev == 0 and ev_off == 1:
+            dt0 = idx_pair.get("dt0")
+            cur_d = df.index[-1].date()
+            if dt0 is not None:
+                same_per = (
+                    (dt0.year == cur_d.year and dt0.month == cur_d.month) if is_tf_m
+                    else (dt0.isocalendar()[:2] == cur_d.isocalendar()[:2] if is_tf_w else dt0 == cur_d)
+                )
+                if same_per:
+                    b_ev = 1
+        idx_info = idx_pair.get(b_ev)
+    else:
+        idx_info = idx_pair.get(ev_off) if isinstance(idx_pair, dict) else idx_pair
 
     atr14_s = calc_atr_series(h, l, c, 14)
     atr5_s = calc_atr_series(h, l, c, 5)
@@ -1196,15 +1237,17 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     if vwap_zr == 0:
         vwap_zr = 0.0
 
-    # Tam Sinirli Kapali Mum FRVP Dilimi (1H/1A Acik Mum Sizintisi & 53H/13A Kaymasi Sifirlandi)
+    # Tam Sinirli Kapali Mum FRVP Dilimi + %85 LTF Doluluk Korumasi (Eksik 4H Profilini Reddeder)
     ltf_eff = None
     if ltf_df is not None and len(ltf_df) >= 20:
+        exp_bars = ev_idx - s52 + 1
         if is_crp:
             st_ts = df.index[s52]
             if is_last_bar_open and (ev_idx + 1) < len(df):
                 cand = ltf_df[(ltf_df.index >= st_ts) & (ltf_df.index < df.index[ev_idx + 1])]
             else:
                 cand = ltf_df[ltf_df.index >= st_ts]
+            min_req = max(20, int(exp_bars * (6 * 0.85 if is_tf_d else (42 * 0.85 if is_tf_w else 28 * 0.80))))
         else:
             en_ts = df.index[ev_idx]
             if s52 > 0:
@@ -1212,7 +1255,8 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
             else:
                 st_ts = df.index[s52].replace(day=1) if is_tf_m else (df.index[s52] - pd.Timedelta(days=6))
                 cand = ltf_df[(ltf_df.index >= st_ts) & (ltf_df.index <= en_ts)]
-        if len(cand) >= 20:
+            min_req = max(20, exp_bars)
+        if len(cand) >= min_req:
             ltf_eff = cand
 
     hi_52, lo_52, poc_lvl, vah_lvl, val_lvl = calc_frvp(h, l, c, o, v, win_52, 200, 70.0, ltf_df=ltf_eff, ev_idx=ev_idx)
@@ -1648,7 +1692,8 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
     svp_dir = 1 if w_abv > w_blw else (-1 if w_blw > w_abv else 0)
 
     return {
-        "k": k_lbl, "cat": cat, "sc": skor, "op": bool(is_last_bar_open), "stl": bool(is_stale),
+        "k": k_lbl, "cat": cat, "sc": skor,
+        "op": bool(is_last_bar_open), "syn": bool(is_pending_close), "edt": eval_dt, "stl": bool(is_stale),
         "on": ony_t, "oc": ony_c, "vl": vol_t, "vc": vol_c,
         "bp": bp_i, "sp": 100 - bp_i,
         "sfk": sma_nm_f, "ssk": sma_nm_s,
@@ -1673,7 +1718,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
 
 
 # ============================================================================
-# YAHOO VERI CEKME, AKILLI BILANCO ONBELLEK & BINANCE 4H LTF + FUNDING MOTORU
+# YAHOO VERI CEKME, RESMI KAPANIS KURTARMA & BINANCE 4H LTF + FUNDING MOTORU
 # ============================================================================
 def load_prev_data(path="data.json"):
     if not os.path.exists(path):
@@ -1763,6 +1808,68 @@ def batch_download_with_retry(tickers, period, interval, min_rows=10, chunk_size
     return result
 
 
+def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
+    """Kapanmis is gunlerinde (gece yarisi ve hafta sonu dahil) 60dk akisi olup 1d'de resmi mumu eksik kalan sembolleri tekil 1d ile kurtarir."""
+    to_rescue = []
+    for sym, h_df in hourly_map.items():
+        d_df = daily_map.get(sym)
+        if d_df is None or len(d_df) == 0 or h_df is None or len(h_df) == 0:
+            continue
+        mkt = sym_mkt_map.get(sym, "US")
+        clk = get_market_clock(sym, mkt, now_utc)
+        today_loc = clk["today_loc"]
+        is_wknd = clk["is_wknd"]
+        after_close = clk["after_close"]
+        last_d_date = d_df.index[-1].date()
+        try:
+            h_idx = h_df.index
+            if getattr(h_idx, "tz", None) is None:
+                h_loc_dates = h_idx.tz_localize("UTC").tz_convert(clk["tz_name"]).date
+            else:
+                h_loc_dates = h_idx.tz_convert(clk["tz_name"]).date
+            closed_dates = [
+                d for d in set(h_loc_dates)
+                if (d < today_loc) or (d == today_loc and (not is_wknd) and after_close)
+            ]
+            if not closed_dates:
+                continue
+            target_d = max(closed_dates)
+            if target_d > last_d_date:
+                to_rescue.append((sym, target_d))
+        except Exception:
+            continue
+
+    if not to_rescue:
+        return 0
+
+    rescued = 0
+
+    def _one(sym, target_d):
+        try:
+            raw_s = yf.Ticker(sym).history(period="5d", interval="1d", auto_adjust=False, actions=True)
+            df_s = clean_ohlcv(raw_s)
+            if df_s is not None and len(df_s) > 0 and df_s.index[-1].date() >= target_d:
+                return sym, df_s
+        except Exception:
+            pass
+        return sym, None
+
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        futs = [ex.submit(_one, s, td) for s, td in to_rescue]
+        for f in as_completed(futs):
+            try:
+                sym, df_s = f.result()
+                if df_s is not None and sym in daily_map:
+                    merged = pd.concat([daily_map[sym], df_s])
+                    daily_map[sym] = merged[~merged.index.duplicated(keep="last")].sort_index()
+                    rescued += 1
+            except Exception:
+                pass
+
+    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} sembol resmi kapanisla guncellendi.")
+    return rescued
+
+
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
     """Bilanco takvimini 12 saatte bir tam tarar (calendar + get_earnings_dates yedek); borsa yerel saatine gore ceil gun hesabi yapar."""
     today_d = now_utc.date()
@@ -1784,16 +1891,16 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
         for y_sym, dt_s in d_map.items():
             try:
                 mkt_s = sym_mkt_map.get(y_sym, "US")
-                tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(y_sym, mkt_s)]
-                tz = ZoneInfo(tz_name)
-                today_loc = now_utc.astimezone(tz).date()
+                clk = get_market_clock(y_sym, mkt_s, now_utc)
+                tz = clk["tz"]
+                today_loc = clk["today_loc"]
                 if "T" in dt_s:
                     target_utc = datetime.strptime(dt_s[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
                     target_loc_d = target_utc.astimezone(tz).date()
                 else:
                     target_loc_d = datetime.strptime(dt_s[:10], "%Y-%m-%d").date()
                     target_utc = datetime(
-                        target_loc_d.year, target_loc_d.month, target_loc_d.day, cls_h, cls_m, tzinfo=tz
+                        target_loc_d.year, target_loc_d.month, target_loc_d.day, clk["cls_h"], clk["cls_m"], tzinfo=tz
                     ).astimezone(timezone.utc)
                 if target_utc >= now_utc:
                     diff = int(math.ceil((target_utc - now_utc).total_seconds() / 86400.0))
@@ -1821,8 +1928,7 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
         if time.time() - t_start > max_seconds:
             return y_sym, None, True
         mkt_s = sym_mkt_map.get(y_sym, "US")
-        tz_name, _, _ = MARKET_SESSIONS[get_session_key(y_sym, mkt_s)]
-        today_loc = now_utc.astimezone(ZoneInfo(tz_name)).date()
+        today_loc = get_market_clock(y_sym, mkt_s, now_utc)["today_loc"]
         tkr = yf.Ticker(y_sym)
         try:
             cal = tkr.calendar
@@ -1845,7 +1951,6 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
                     return y_sym, min(cands).strftime("%Y-%m-%d"), False
         except Exception:
             pass
-        # Yedek kaynak: calendar bos donen hisselerde get_earnings_dates taramasi
         if time.time() - t_start <= max_seconds:
             try:
                 ed_df = tkr.get_earnings_dates(limit=4)
@@ -1891,15 +1996,14 @@ def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_
 
 
 def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
+    """Canli seansta 60dk yama yapar; kapali borsada resmi 1d uzerine asla yazmaz, eksik 1d'yi synth_last=True ile isaretler."""
     if daily_df is None or hourly_df is None or len(hourly_df) == 0:
-        return daily_df
-    tz_name, cls_h, cls_m = MARKET_SESSIONS[get_session_key(yahoo_sym, mkt)]
-    tz = ZoneInfo(tz_name)
-    now_loc = now_utc.astimezone(tz)
-    today_loc = now_loc.date()
-    is_wknd = now_loc.weekday() >= 5
-    after_close = (now_loc.hour > cls_h) or (now_loc.hour == cls_h and now_loc.minute >= cls_m)
-    mkt_open_now = (not is_wknd) and (not after_close)
+        return daily_df, False
+    clk = get_market_clock(yahoo_sym, mkt, now_utc)
+    tz_name = clk["tz_name"]
+    today_loc = clk["today_loc"]
+    mkt_open_now = clk["mkt_open_now"]
+    synth_last = False
 
     try:
         h_df = hourly_df.copy()
@@ -1912,7 +2016,7 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
             "Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum",
         }).dropna(subset=["Close"])
         if len(agg) == 0:
-            return daily_df
+            return daily_df, False
 
         patched = daily_df.copy()
         has_div = "Dividends" in patched.columns
@@ -1925,6 +2029,7 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
                     new_vals.append(0.0)
                 patched.loc[ts] = new_vals
                 last_d_date = d_date
+                synth_last = True
             elif d_date == last_d_date:
                 old_v = float(patched.loc[patched.index[-1], "Volume"])
                 new_v = float(row["Volume"])
@@ -1937,9 +2042,9 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
                 else:
                     if old_v <= 0 and new_v > 0:
                         patched.loc[patched.index[-1], "Volume"] = new_v
-        return patched[~patched.index.duplicated(keep="last")].sort_index()
+        return patched[~patched.index.duplicated(keep="last")].sort_index(), synth_last
     except Exception:
-        return daily_df
+        return daily_df, False
 
 
 def resample_ohlcv(df, rule):
@@ -2015,18 +2120,21 @@ def build_compass(daily_map):
     return out
 
 
-# ---------------- BINANCE SUNUCU MOTORU (50 COIN + 4H LTF + FUTURES FUNDING) ----------------
-def bn_get_json(path, timeout=10, base_override=None):
+# ---------------- BINANCE SUNUCU MOTORU (50 COIN + 365G 4H LTF + FUNDING) ----------------
+def bn_get_json(path, timeout=10, base_override=None, retries=2):
     bases = [base_override] if base_override else BINANCE_BASES
-    for base in bases:
-        url = base + path
-        req = urllib.request.Request(url, headers={"User-Agent": "GlobalPiyasa/3.0"})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                if resp.status == 200:
-                    return json.loads(resp.read().decode("utf-8"))
-        except Exception:
-            continue
+    for attempt in range(retries):
+        for base in bases:
+            url = base + path
+            req = urllib.request.Request(url, headers={"User-Agent": "GlobalPiyasa/3.1"})
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    if resp.status == 200:
+                        return json.loads(resp.read().decode("utf-8"))
+            except Exception:
+                continue
+        if attempt + 1 < retries:
+            time.sleep(0.35 * (attempt + 1))
     return None
 
 
@@ -2067,18 +2175,25 @@ def klines_to_df(raw):
 
 
 def fetch_bn_4h_365d(pair):
-    all_raw = []
+    """365 gunluk tam 4H LTF (~2250 mum) ceker; eksik parca olursa sessizce yari profil olusturmaz."""
     r1 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=1000")
-    if isinstance(r1, list) and len(r1) > 0:
-        all_raw.extend(r1)
+    if not isinstance(r1, list) or len(r1) == 0:
+        return None
+    all_raw = list(r1)
+    if len(r1) == 1000:
         t_end = int(r1[0][0]) - 1
         r2 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=1000&endTime={t_end}")
-        if isinstance(r2, list) and len(r2) > 0:
+        if not isinstance(r2, list):
+            return None
+        if len(r2) > 0:
             all_raw = r2 + all_raw
-            t_end2 = int(r2[0][0]) - 1
-            r3 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=250&endTime={t_end2}")
-            if isinstance(r3, list) and len(r3) > 0:
-                all_raw = r3 + all_raw
+            if len(r2) == 1000:
+                t_end2 = int(r2[0][0]) - 1
+                r3 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=250&endTime={t_end2}")
+                if not isinstance(r3, list):
+                    return None
+                if len(r3) > 0:
+                    all_raw = r3 + all_raw
     return klines_to_df(all_raw)
 
 
@@ -2162,20 +2277,20 @@ def process_one_crypto(item, btc_ctx, funding_map, vix_c, vix_prev, now_utc):
 
 
 def fetch_all_crypto(vix_c, vix_prev, now_utc):
-    print(f"[6/6] {len(CRYPTO_LIST)} Binance kripto icin 1G/1H/1A + 4H LTF + Orderbook + Funding cekiliyor...")
+    print(f"[6/6] {len(CRYPTO_LIST)} Binance kripto icin 1G/1H/1A + 365G 4H LTF + Orderbook + Funding cekiliyor...")
     bd = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500"))
     bw = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=100"))
     bm = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=60"))
     funding_map = fetch_bn_funding_map()
     btc_ctx = {
-        "1G": {0: calc_idx_metrics(bd, "1G", True, 0), 1: calc_idx_metrics(bd, "1G", True, 1)},
-        "1H": {0: calc_idx_metrics(bw, "1H", True, 0), 1: calc_idx_metrics(bw, "1H", True, 1)},
-        "1A": {0: calc_idx_metrics(bm, "1A", True, 0), 1: calc_idx_metrics(bm, "1A", True, 1)},
+        "1G": {0: calc_idx_metrics(bd, "1G", True, 0), 1: calc_idx_metrics(bd, "1G", True, 1), "ev": 1, "dt0": bd.index[-1].date() if bd is not None and len(bd) > 0 else None},
+        "1H": {0: calc_idx_metrics(bw, "1H", True, 0), 1: calc_idx_metrics(bw, "1H", True, 1), "ev": 1, "dt0": bw.index[-1].date() if bw is not None and len(bw) > 0 else None},
+        "1A": {0: calc_idx_metrics(bm, "1A", True, 0), 1: calc_idx_metrics(bm, "1A", True, 1), "ev": 1, "dt0": bm.index[-1].date() if bm is not None and len(bm) > 0 else None},
     }
 
     order_map = {item[0]: idx for idx, item in enumerate(CRYPTO_LIST)}
     out = []
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         futs = {ex.submit(process_one_crypto, item, btc_ctx, funding_map, vix_c, vix_prev, now_utc): item[0] for item in CRYPTO_LIST}
         for f in as_completed(futs):
             try:
@@ -2201,10 +2316,16 @@ def main():
     comp_syms = [c[0] for c in COMPASS_SYMBOLS]
     all_syms = list(dict.fromkeys(asset_syms + bench_syms + comp_syms))
 
+    sym_mkt_map = {a[0]: a[4] for a in ASSETS}
+    for b_key, (b_sym, _) in BENCHMARK_MAP.items():
+        sym_mkt_map[b_sym] = "US" if b_sym == "AAXJ" else (b_key if b_key in MARKET_SESSIONS else "US")
+    for c_sym, _, _ in COMPASS_SYMBOLS:
+        sym_mkt_map.setdefault(c_sym, "BIST" if c_sym.endswith(".IS") else "US")
+
     print(f"[1/6] {len(all_syms)} sembol icin 3Y/1G veri + temettu akisi indiriliyor...")
     daily_map = batch_download_with_retry(all_syms, period="3y", interval="1d", min_rows=20, chunk_size=60, actions=True)
 
-    print("[2/6] 5G/60dk saatlik veri indiriliyor (Kapali Borsa Kapanis Kilidi aktif)...")
+    print("[2/6] 5G/60dk saatlik veri indiriliyor (Kapali Borsa Resmi Kapanis Kilidi aktif)...")
     hourly_map = {}
     for i in range(0, len(all_syms), 60):
         chunk = all_syms[i:i + 60]
@@ -2227,6 +2348,8 @@ def main():
             print(f"[WARN] 60m chunk error: {e}")
         time.sleep(0.25)
 
+    rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc)
+
     print("[3/6] 10Y/1A aylik omurga ve FX kurlari indiriliyor...")
     monthly_10y_map = batch_download_with_retry(all_syms, period="10y", interval="1mo", min_rows=12, chunk_size=60, actions=True)
     fx_rates = fetch_fx_rates()
@@ -2236,31 +2359,43 @@ def main():
     bench_ctx = {}
     for b_key, (b_sym, b_nm) in BENCHMARK_MAP.items():
         b_mkt = "US" if b_sym == "AAXJ" else (b_key if b_key in MARKET_SESSIONS else "US")
-        d_df = patch_daily_with_60m(daily_map.get(b_sym), hourly_map.get(b_sym), b_sym, b_mkt, now_utc)
-        if d_df is None:
+        d_df, b_syn = patch_daily_with_60m(daily_map.get(b_sym), hourly_map.get(b_sym), b_sym, b_mkt, now_utc)
+        if d_df is None or len(d_df) == 0:
             continue
-        daily_map[b_sym] = d_df
         w_df = resample_ohlcv(d_df, "W-FRI")
         m_df = merge_monthly_seamless(monthly_10y_map.get(b_sym), d_df)
+        b_d_ev = 1 if is_bar_open_now(d_df.index[-1], "1G", b_sym, b_mkt, now_utc, synth_last=b_syn) else 0
+        b_w_ev = 1 if (w_df is not None and len(w_df) > 0 and is_bar_open_now(w_df.index[-1], "1H", b_sym, b_mkt, now_utc, synth_last=b_syn)) else 0
+        b_m_ev = 1 if (m_df is not None and len(m_df) > 0 and is_bar_open_now(m_df.index[-1], "1A", b_sym, b_mkt, now_utc, synth_last=b_syn)) else 0
         bench_ctx[b_key] = {
             "name": b_nm,
-            "1G": {0: calc_idx_metrics(d_df, "1G", False, 0), 1: calc_idx_metrics(d_df, "1G", False, 1)},
-            "1H": {0: calc_idx_metrics(w_df, "1H", False, 0), 1: calc_idx_metrics(w_df, "1H", False, 1)},
-            "1A": {0: calc_idx_metrics(m_df, "1A", False, 0), 1: calc_idx_metrics(m_df, "1A", False, 1)},
+            "1G": {0: calc_idx_metrics(d_df, "1G", False, 0), 1: calc_idx_metrics(d_df, "1G", False, 1), "ev": b_d_ev, "dt0": d_df.index[-1].date()},
+            "1H": {0: calc_idx_metrics(w_df, "1H", False, 0), 1: calc_idx_metrics(w_df, "1H", False, 1), "ev": b_w_ev, "dt0": w_df.index[-1].date() if w_df is not None and len(w_df) > 0 else None},
+            "1A": {0: calc_idx_metrics(m_df, "1A", False, 0), 1: calc_idx_metrics(m_df, "1A", False, 1), "ev": b_m_ev, "dt0": m_df.index[-1].date() if m_df is not None and len(m_df) > 0 else None},
         }
 
+    compass_daily = {}
+    vix_synth = False
     for c_sym, _, _ in COMPASS_SYMBOLS:
-        if c_sym in daily_map and c_sym in hourly_map:
+        c_raw = daily_map.get(c_sym)
+        if c_raw is None:
+            continue
+        if c_sym in hourly_map:
             c_mkt = "BIST" if c_sym.endswith(".IS") else "US"
-            daily_map[c_sym] = patch_daily_with_60m(daily_map[c_sym], hourly_map[c_sym], c_sym, c_mkt, now_utc)
-    compass = build_compass(daily_map)
+            c_df, c_syn = patch_daily_with_60m(c_raw, hourly_map[c_sym], c_sym, c_mkt, now_utc)
+            compass_daily[c_sym] = c_df
+            if c_sym == "^VIX":
+                vix_synth = c_syn
+        else:
+            compass_daily[c_sym] = c_raw
+    compass = build_compass(compass_daily)
     if not compass and isinstance(prev_data.get("compass"), list):
         compass = prev_data["compass"]
 
-    vix_df = daily_map.get("^VIX")
+    vix_df = compass_daily.get("^VIX")
     if vix_df is not None and len(vix_df) > 0:
         vix_c = float(vix_df["Close"].iloc[-1])
-        vix_is_open = is_bar_open_now(vix_df.index[-1], "1G", "^VIX", "US", now_utc)
+        vix_is_open = is_bar_open_now(vix_df.index[-1], "1G", "^VIX", "US", now_utc, synth_last=vix_synth)
         vix_prev = float(vix_df["Close"].iloc[-2]) if (vix_is_open and len(vix_df) >= 2) else vix_c
     else:
         vix_c = prev_data.get("vix")
@@ -2282,7 +2417,7 @@ def main():
                 dropped.append(sym)
             continue
 
-        d_df = patch_daily_with_60m(d_raw, hourly_map.get(y_sym), y_sym, mkt, now_utc)
+        d_df, synth_last = patch_daily_with_60m(d_raw, hourly_map.get(y_sym), y_sym, mkt, now_utc)
         mo_raw = monthly_10y_map.get(y_sym)
 
         if y_sym.endswith(".L"):
@@ -2316,15 +2451,15 @@ def main():
         b_obj = bench_ctx.get(b_key, bench_ctx.get("US", {}))
         idx_name = b_obj.get("name", "SPY")
 
-        w_open = is_bar_open_now(w_df.index[-1], "1H", y_sym, mkt, now_utc) if w_df is not None and len(w_df) > 0 else False
-        m_open = is_bar_open_now(m_df.index[-1], "1A", y_sym, mkt, now_utc) if m_df is not None and len(m_df) > 0 else False
+        w_open = is_bar_open_now(w_df.index[-1], "1H", y_sym, mkt, now_utc, synth_last=synth_last) if w_df is not None and len(w_df) > 0 else False
+        m_open = is_bar_open_now(m_df.index[-1], "1A", y_sym, mkt, now_utc, synth_last=synth_last) if m_df is not None and len(m_df) > 0 else False
         mtf_w = calc_mtf_core(w_df, 10, 40, 52, w_open)
         mtf_m = calc_mtf_core(m_df, 12, 36, 12, m_open)
 
         ed_val = earn_map.get(y_sym)
-        res_1g = analyze_tf(d_df, "1G", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1G"), idx_name, dxy_corr, now_utc, ltf_df=None, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev)
-        res_1h = analyze_tf(w_df, "1H", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1H"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev)
-        res_1a = analyze_tf(m_df, "1A", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1A"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev)
+        res_1g = analyze_tf(d_df, "1G", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1G"), idx_name, dxy_corr, now_utc, ltf_df=None, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev, synth_last=synth_last)
+        res_1h = analyze_tf(w_df, "1H", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1H"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev, synth_last=synth_last)
+        res_1a = analyze_tf(m_df, "1A", y_sym, sym, mkt, usd_rate, mtf_w, mtf_m, b_obj.get("1A"), idx_name, dxy_corr, now_utc, ltf_df=d_df, earn_days=ed_val, vix_c=vix_c, vix_prev=vix_prev, synth_last=synth_last)
 
         if res_1g is None:
             if sym in prev_asset_map:
