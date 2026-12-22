@@ -195,8 +195,7 @@
     color: #BAE6FD; border-radius: 10px; padding: 8px 11px; margin-bottom: 9px;
     font-size: 11.5px; font-weight: 700; text-align: center;
   }
-
-  /* Asset Card */
+    /* Asset Card */
   .card {
     background: var(--card); border: 1px solid var(--border); border-radius: 15px;
     padding: 12px; margin-bottom: 10px;
@@ -217,6 +216,7 @@
   }
   .tag-cls { background: rgba(15, 118, 110, 0.18); border-color: rgba(45, 212, 191, 0.38); color: #99F6E4; }
   .tag-liv { background: rgba(217, 119, 6, 0.18); border-color: rgba(245, 158, 11, 0.42); color: #FDE68A; }
+  .tag-syn { background: rgba(14, 165, 233, 0.18); border-color: rgba(56, 189, 248, 0.45); color: #BAE6FD; }
   .tag-stl { background: rgba(185, 28, 28, 0.28); border-color: var(--r-bd); color: #FECACA; }
   .tag-ern { background: rgba(234, 88, 12, 0.22); border-color: rgba(251, 146, 60, 0.48); color: #FDBA74; }
   .tag-sc { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px; }
@@ -267,7 +267,8 @@
     white-space: nowrap; border: 1px solid var(--border); background: var(--bg2); color: var(--txt);
   }
   .idx-pill.rs-pill { flex: 1.05 1 auto; }
-    /* Metrics, S/R, Orderbook & Funding */
+
+  /* Metrics, S/R, Orderbook & Funding */
   .m-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
   .m-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
   .mbox { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 7px; min-width: 0; }
@@ -621,7 +622,7 @@ function svpColorClass(svp) {
   return "mut";
 }
 // ============================================================================
-// YEDEK TARAYICI BINANCE KRIPTO MOTORU (TV FINAL & PYTHON %100 BIREBIR MUHURLU)
+// YEDEK TARAYICI BINANCE KRIPTO MOTORU (TV FINAL & PYTHON 1:1 UYUMLU)
 // ============================================================================
 const BINANCE_BASES = ["https://data-api.binance.vision", "https://api.binance.com"];
 let ACTIVE_BN_BASE = BINANCE_BASES[0];
@@ -845,6 +846,10 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const liveC = c[n - 1], liveO = o[n - 1];
   const isLastOpen = true, evIdx = Math.max(0, n - 2);
   const evalC = c[evIdx], evalH = h[evIdx], evalL = l[evIdx];
+  const evDtObj = new Date(t[evIdx]);
+  const evalDt = isM
+    ? (String(evDtObj.getUTCMonth() + 1).padStart(2, "0") + "." + evDtObj.getUTCFullYear())
+    : (String(evDtObj.getUTCDate()).padStart(2, "0") + "." + String(evDtObj.getUTCMonth() + 1).padStart(2, "0"));
   const isStale = ((Date.now() - t[n - 1]) / 86400000) > (isM ? 35.5 : isW ? 9.5 : 2.5);
   const vRawOk = Number.isFinite(STATE.vix), vPrvOk = Number.isFinite(STATE.vixPrev);
   const vixC = (vRawOk && vPrvOk) ? Math.max(STATE.vix, STATE.vixPrev) : (vRawOk ? STATE.vix : (vPrvOk ? STATE.vixPrev : null));
@@ -1228,7 +1233,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
   const svpDir = wAbv > wBlw ? 1 : (wBlw > wAbv ? -1 : 0);
 
   return {
-    k: kLbl, cat, sc: skor, op: true, stl: isStale, on: onyT, oc: onyC, vl: volT, vc: volC,
+    k: kLbl, cat, sc: skor, op: true, syn: false, edt: evalDt, stl: isStale, on: onyT, oc: onyC, vl: volT, vc: volC,
     bp: bpI, sp: 100 - bpI, sfk: smaNmF, ssk: smaNmS,
     s50: fmtPct(dS50), s50p: dS50 !== null && dS50 >= 0,
     s200: fmtPct(dS200), s200p: dS200 !== null && dS200 >= 0,
@@ -1252,6 +1257,7 @@ function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null
     tbr: (cat === "sell" || cat === "cash") || (skor <= 35 && !abvS),
   };
 }
+
 function findBiggestWall(levels, refPrice) {
   if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
   const step = Math.max(refPrice * 0.0025, 1e-12), buckets = new Map();
@@ -1365,7 +1371,6 @@ async function loadCryptoEngine(force = false) {
     renderAll();
   }
 }
-
 // ============================================================================
 // VERI YUKLEME, FILTRELEME & ARAYUZ CIZIMI (KURUMSAL KALKANLAR ENTEGRE)
 // ============================================================================
@@ -1458,13 +1463,16 @@ function renderFilterChips(baseList) {
     return `<button class="fchip ${f.cls || ""} ${act}" data-f="${f.id}">${f.label}<span class="fc">${cnt}</span></button>`;
   }).join("");
 }
+
 function idxRegCls(r) { return r >= 1 ? "bg-g" : r === 0 ? "bg-amb" : r === -1 ? "bg-r" : "bg-rhi"; }
 
 function renderStatusBadge(a, t) {
   if (!t) return "";
+  const baz = t.edt ? ` · Baz ${t.edt}` : "";
   if (t.stl) return `<span class="tag tag-stl">⚠ Bayat</span>`;
-  if (t.op === false) return `<span class="tag tag-cls">🔒 Kapanış</span>`;
-  return `<span class="tag tag-liv">${a.m === "CRYPTO" ? "🟡 24/7" : "🟡 Canlı"}</span>`;
+  if (t.syn) return `<span class="tag tag-syn">⏳ Kapanış Bekl.${baz}</span>`;
+  if (t.op === false) return `<span class="tag tag-cls">🔒 ${t.edt ? t.edt + " " : ""}Kapanış</span>`;
+  return `<span class="tag tag-liv">${a.m === "CRYPTO" ? "🟡 24/7" : "🟡 Canlı"}${baz}</span>`;
 }
 
 function renderEarnBadge(a) {
@@ -1478,6 +1486,7 @@ function renderListCard(a) {
   const isFav = STATE.favs.has(a.s), tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
   const u3Badge = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : "";
   const stBadge = renderStatusBadge(a, t), ernBadge = renderEarnBadge(a);
+  const dtBadge = (!t.stl && t.edt === a.dt) ? "" : `<span class="tag">${a.dt}</span>`;
   const chgCls = a.c1g >= 0 ? "pos" : "neg";
   const perKeys = [["1G", "c1g"], ["1H", "c1h"], ["1A", "c1a"], ["3A", "c3a"], ["6A", "c6a"], ["12A", "c12a"]];
   const perHtml = perKeys.map(([lbl, k]) => {
@@ -1522,8 +1531,7 @@ function renderListCard(a) {
             <span class="c-sym">${a.s}</span>
             <span class="tag">${a.m}</span>
             <span class="tag-sc ${scoreTagClass(t.sc)}">${t.sc}</span>
-            <span class="tag">${a.dt}</span>
-            ${stBadge}${ernBadge}${u3Badge}
+            ${dtBadge}${stBadge}${ernBadge}${u3Badge}
           </div>
           <div class="c-sub">${a.n} · ${a.sec}</div>
         </div>
@@ -1580,7 +1588,6 @@ function renderListCard(a) {
     ${obHtml}${frHtml}
   </div>`;
 }
-
 function renderGroup3Card(a) {
   const isFav = STATE.favs.has(a.s), tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
   const u3Badge = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : `<span class="tag">${a.u3 || 0}/3 Boğa</span>`;
