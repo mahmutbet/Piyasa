@@ -1847,25 +1847,28 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
     rescued = 0
     r_1d = 0
     r_meta = 0
+    dbg_list = []
 
     def _one(sym, target_d):
         try:
             tkr = yf.Ticker(sym)
             raw_s = tkr.history(period="5d", interval="1d", auto_adjust=False, actions=True)
             df_s = clean_ohlcv(raw_s)
-            if df_s is not None and len(df_s) > 0 and df_s.index[-1].date() >= target_d:
-                return sym, df_s, "1d"
+            last1d = df_s.index[-1].date() if (df_s is not None and len(df_s) > 0) else None
+            if last1d is not None and last1d >= target_d:
+                return sym, df_s, "1d", ""
             meta = tkr.get_history_metadata()
+            rm_d = None
+            rm_p = meta.get("regularMarketPrice") if isinstance(meta, dict) else None
+            rm_v_raw = meta.get("regularMarketVolume") if isinstance(meta, dict) else None
             if isinstance(meta, dict):
                 rm_t = meta.get("regularMarketTime")
-                rm_p = meta.get("regularMarketPrice")
                 if rm_t and rm_p and math.isfinite(float(rm_p)) and float(rm_p) > 0:
                     mkt = sym_mkt_map.get(sym, "US")
                     clk = get_market_clock(sym, mkt, now_utc)
                     rm_d = datetime.fromtimestamp(int(rm_t), tz=timezone.utc).astimezone(clk["tz"]).date()
                     if rm_d == target_d:
                         is_idx = sym.startswith("^") or sym in ("XU100.IS", "DX-Y.NYB", "GC=F")
-                        rm_v_raw = meta.get("regularMarketVolume")
                         rm_v = float(rm_v_raw) if (rm_v_raw is not None and math.isfinite(float(rm_v_raw))) else 0.0
                         if is_idx or rm_v > 0:
                             h_df = hourly_map.get(sym)
@@ -1881,7 +1884,7 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
                                     h_c = float(sub_h["Close"].iloc[-1])
                             c_val = float(rm_p)
                             if h_c is not None and h_c > 0 and not (0.5 <= (c_val / h_c) <= 2.0):
-                                return sym, None, ""
+                                return sym, None, "", f"{sym}(ratio:{c_val}/{h_c})"
                             rm_hi = meta.get("regularMarketDayHigh")
                             rm_lo = meta.get("regularMarketDayLow")
                             o_val = h_o if (h_o is not None and math.isfinite(h_o) and h_o > 0) else c_val
@@ -1894,16 +1897,16 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
                                 columns=["Open", "High", "Low", "Close", "Volume", "Dividends"],
                                 index=[pd.Timestamp(target_d)],
                             )
-                            return sym, df_m, "meta"
-        except Exception:
-            pass
-        return sym, None, ""
+                            return sym, df_m, "meta", ""
+            return sym, None, "", f"{sym}(t={target_d},1d={last1d},rm_d={rm_d},p={rm_p},v={rm_v_raw})"
+        except Exception as ex:
+            return sym, None, "", f"{sym}(ERR:{type(ex).__name__}:{ex})"
 
     with ThreadPoolExecutor(max_workers=10) as ex:
         futs = [ex.submit(_one, s, td) for s, td in to_rescue]
         for f in as_completed(futs):
             try:
-                sym, df_s, src = f.result()
+                sym, df_s, src, dbg = f.result()
                 if df_s is not None and sym in daily_map:
                     merged = pd.concat([daily_map[sym], df_s])
                     daily_map[sym] = merged[~merged.index.duplicated(keep="last")].sort_index()
@@ -1912,10 +1915,15 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
                         r_1d += 1
                     else:
                         r_meta += 1
-            except Exception:
-                pass
+                elif dbg and len(dbg_list) < 5:
+                    dbg_list.append(dbg)
+            except Exception as ex:
+                if len(dbg_list) < 5:
+                    dbg_list.append(f"FUT_ERR:{ex}")
 
     print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (1d: {r_1d}, meta: {r_meta}) sembol resmi kapanisla guncellendi.")
+    if dbg_list:
+        print(f"[RESCUE-DBG] {' | '.join(dbg_list)}")
     return rescued
 
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
