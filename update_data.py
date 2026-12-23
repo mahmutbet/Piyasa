@@ -1838,7 +1838,8 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
         today_loc = clk["today_loc"]
         is_wknd = clk["is_wknd"]
         after_close = clk["after_close"]
-        last_d_date = d_df.index[-1].date()
+        existing_dates = set(d_df.index.date)
+        is_fut = sym in ("GC=F", "DX-Y.NYB") or sym.endswith("=F")
         try:
             h_idx = h_df.index
             if getattr(h_idx, "tz", None) is None:
@@ -1847,13 +1848,13 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
                 h_loc_dates = h_idx.tz_convert(clk["tz_name"]).date
             closed_dates = [
                 d for d in set(h_loc_dates)
-                if (d < today_loc) or (d == today_loc and (not is_wknd) and after_close)
+                if (is_fut or d.weekday() < 5) and ((d < today_loc) or (d == today_loc and (not is_wknd) and after_close))
             ]
-            if not closed_dates:
+            missing_closed = [d for d in closed_dates if d not in existing_dates]
+            if not missing_closed:
                 continue
-            target_d = max(closed_dates)
-            if target_d > last_d_date:
-                to_rescue.append((sym, target_d))
+            target_d = max(missing_closed)
+            to_rescue.append((sym, target_d))
         except Exception:
             continue
 
@@ -1873,14 +1874,14 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
             )
             for sym in chunk:
                 df_s = extract_ticker_df(raw_s, sym)
-                if df_s is not None and len(df_s) > 0 and df_s.index[-1].date() >= target_map[sym] and sym in daily_map:
+                if df_s is not None and len(df_s) > 0 and (target_map[sym] in set(df_s.index.date)) and sym in daily_map:
                     merged = pd.concat([daily_map[sym], df_s])
                     daily_map[sym] = merged[~merged.index.duplicated(keep="last")].sort_index()
                     rescued += 1
         except Exception:
             pass
 
-    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (kalanlar 45dk sonra 60dk tam seans kapanisiyla acilir).")
+    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (kalanlar 60dk tam seansla doldurulur).")
     return rescued
 
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
@@ -2033,28 +2034,41 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
 
         patched = daily_df.copy()
         has_div = "Dividends" in patched.columns
-        last_d_date = patched.index[-1].date()
+        date_to_ts = {ts.date(): ts for ts in patched.index}
+        last_d_date = max(date_to_ts.keys())
+        ref_close = float(patched["Close"].iloc[-1])
+        is_fut = yahoo_sym in ("GC=F", "DX-Y.NYB") or yahoo_sym.endswith("=F")
         for d_date, row in agg.iterrows():
-            ts = pd.Timestamp(d_date)
-            if d_date > last_d_date:
-                new_vals = [row["Open"], row["High"], row["Low"], row["Close"], row["Volume"]]
+            if (not is_fut) and d_date.weekday() >= 5:
+                continue
+            r_c = float(row["Close"])
+            if not math.isfinite(r_c) or r_c <= 0:
+                continue
+            if d_date not in date_to_ts:
+                if ref_close > 0 and not (0.5 <= (r_c / ref_close) <= 2.0):
+                    continue
+                ts = pd.Timestamp(d_date)
+                new_vals = [float(row["Open"]), float(row["High"]), float(row["Low"]), r_c, float(row["Volume"])]
                 if has_div:
                     new_vals.append(0.0)
                 patched.loc[ts] = new_vals
-                last_d_date = d_date
-                synth_last = True
+                date_to_ts[d_date] = ts
+                if d_date > last_d_date:
+                    last_d_date = d_date
+                    synth_last = True
             elif d_date == last_d_date:
-                old_v = float(patched.loc[patched.index[-1], "Volume"])
+                tgt_ts = date_to_ts[d_date]
+                old_v = float(patched.loc[tgt_ts, "Volume"])
                 new_v = float(row["Volume"])
                 if d_date == today_loc and mkt_open_now:
-                    patched.loc[patched.index[-1], "High"] = max(float(patched.loc[patched.index[-1], "High"]), float(row["High"]))
-                    patched.loc[patched.index[-1], "Low"] = min(float(patched.loc[patched.index[-1], "Low"]), float(row["Low"]))
-                    patched.loc[patched.index[-1], "Close"] = float(row["Close"])
+                    patched.loc[tgt_ts, "High"] = max(float(patched.loc[tgt_ts, "High"]), float(row["High"]))
+                    patched.loc[tgt_ts, "Low"] = min(float(patched.loc[tgt_ts, "Low"]), float(row["Low"]))
+                    patched.loc[tgt_ts, "Close"] = r_c
                     if new_v > old_v:
-                        patched.loc[patched.index[-1], "Volume"] = new_v
+                        patched.loc[tgt_ts, "Volume"] = new_v
                 else:
                     if old_v <= 0 and new_v > 0:
-                        patched.loc[patched.index[-1], "Volume"] = new_v
+                        patched.loc[tgt_ts, "Volume"] = new_v
         return patched[~patched.index.duplicated(keep="last")].sort_index(), synth_last
     except Exception:
         return daily_df, False
