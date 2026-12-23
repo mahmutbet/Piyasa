@@ -1865,23 +1865,29 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
     target_map = dict(to_rescue)
     syms = list(target_map.keys())
 
-    for i in range(0, len(syms), 60):
-        chunk = syms[i:i + 60]
+    def _rescue_one(sym):
         try:
-            raw_s = yf.download(
-                chunk, period="5d", interval="1d",
-                group_by="ticker", auto_adjust=False, actions=True, progress=False, threads=True
-            )
-            for sym in chunk:
-                df_s = extract_ticker_df(raw_s, sym)
-                if df_s is not None and len(df_s) > 0 and (target_map[sym] in set(df_s.index.date)) and sym in daily_map:
+            raw_s = yf.Ticker(sym).history(period="1mo", interval="1d", auto_adjust=False, actions=True)
+            df_s = clean_ohlcv(raw_s)
+            if df_s is not None and len(df_s) > 0 and (target_map[sym] in set(df_s.index.date)):
+                return sym, df_s
+        except Exception:
+            pass
+        return sym, None
+
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        futs = [ex.submit(_rescue_one, s) for s in syms]
+        for f in as_completed(futs):
+            try:
+                sym, df_s = f.result()
+                if df_s is not None and sym in daily_map:
                     merged = pd.concat([daily_map[sym], df_s])
                     daily_map[sym] = merged[~merged.index.duplicated(keep="last")].sort_index()
                     rescued += 1
-        except Exception:
-            pass
+            except Exception:
+                pass
 
-    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (kalanlar 60dk tam seansla doldurulur).")
+    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (kalanlar onbellek/60dk ile doldurulur).")
     return rescued
 
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
@@ -2148,7 +2154,7 @@ def build_compass(daily_map):
 
 
 # ---------------- BINANCE SUNUCU MOTORU (50 COIN + 365G 4H LTF + FUNDING) ----------------
-def bn_get_json(path, timeout=10, base_override=None, retries=2):
+def bn_get_json(path, timeout=10, base_override=None, retries=3):
     bases = [base_override] if base_override else BINANCE_BASES
     for attempt in range(retries):
         for base in bases:
@@ -2216,7 +2222,7 @@ def fetch_bn_4h_365d(pair):
             all_raw = r2 + all_raw
             if len(r2) == 1000:
                 t_end2 = int(r2[0][0]) - 1
-                r3 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=250&endTime={t_end2}")
+                r3 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=350&endTime={t_end2}")
                 if not isinstance(r3, list):
                     return None
                 if len(r3) > 0:
@@ -2380,6 +2386,54 @@ def main():
 
     rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc)
 
+    # Resmi 1G Kapanis Koruma Hafizasi: Yahoo bir kez verdigi resmi kapanisi sonraki turda dusurse bile 60dk ile ezme
+    prev_off1d = prev_data.get("official_1d") if isinstance(prev_data.get("official_1d"), dict) else {}
+    restored_off1d = 0
+    for sym, bars in prev_off1d.items():
+        d_df = daily_map.get(sym)
+        if d_df is None or len(d_df) == 0 or not isinstance(bars, list):
+            continue
+        existing_d = set(d_df.index.date)
+        ref_c = float(d_df["Close"].iloc[-1])
+        has_div = "Dividends" in d_df.columns
+        changed = False
+        for b in bars:
+            try:
+                dt_s, bo, bh, bl, bc, bv, bdiv = b
+                b_date = datetime.strptime(dt_s, "%Y-%m-%d").date()
+                if b_date not in existing_d and bc > 0 and (ref_c <= 0 or (0.5 <= (bc / ref_c) <= 2.0)):
+                    vals = [float(bo), float(bh), float(bl), float(bc), float(bv)]
+                    if has_div:
+                        vals.append(float(bdiv))
+                    d_df.loc[pd.Timestamp(b_date)] = vals
+                    existing_d.add(b_date)
+                    changed = True
+            except Exception:
+                continue
+        if changed:
+            daily_map[sym] = d_df[~d_df.index.duplicated(keep="last")].sort_index()
+            restored_off1d += 1
+    if restored_off1d > 0:
+        print(f"[GUARD] Resmi 1G kapanis hafizasindan korunan sembol: {restored_off1d}")
+
+    official_1d_cache = {}
+    for sym, d_df in daily_map.items():
+        if d_df is None or len(d_df) == 0:
+            continue
+        mkt_s = sym_mkt_map.get(sym, "US")
+        saved = []
+        for ts, row in d_df.tail(5).iterrows():
+            if not is_bar_open_now(ts, "1G", sym, mkt_s, now_utc, synth_last=False):
+                bv = float(row.get("Volume", 0.0))
+                if bv > 0 or sym in ("^VIX", "DX-Y.NYB", "GC=F"):
+                    saved.append([
+                        ts.strftime("%Y-%m-%d"),
+                        float(row["Open"]), float(row["High"]), float(row["Low"]), float(row["Close"]),
+                        bv, float(row.get("Dividends", 0.0)),
+                    ])
+        if saved:
+            official_1d_cache[sym] = saved[-3:]
+
     print("[3/6] 10Y/1A aylik omurga ve FX kurlari indiriliyor...")
     monthly_10y_map = batch_download_with_retry(all_syms, period="10y", interval="1mo", min_rows=12, chunk_size=60, actions=True)
     fx_rates = fetch_fx_rates()
@@ -2538,6 +2592,7 @@ def main():
         "updated_tr": tr_now.strftime("%d.%m.%Y %H:%M TSİ"),
         "earnings_updated_utc": earn_ts,
         "earnings_dates": earn_dates,
+        "official_1d": official_1d_cache,
         "vix": round(vix_c, 2) if (vix_c is not None and math.isfinite(vix_c)) else None,
         "vix_prev": round(vix_prev, 2) if (vix_prev is not None and math.isfinite(vix_prev)) else None,
         "count": len(assets_out) + len(crypto_out),
