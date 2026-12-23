@@ -1101,7 +1101,8 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         c_grn_now = ci > oi and clv_i >= 0.55
         c_red_now = (not div_sh_i) and ci < oi and clv_i <= 0.45
 
-        h52_2c_ok = use_2c_conf and (prev_h52_w is not None) and ci > prev_h52_w and clv_i >= 0.45 and not c_dst_now
+        h52_buf = min(prev_h52_w * 0.005, atr_i * 0.25) if prev_h52_w is not None else 0.0
+        h52_2c_ok = use_2c_conf and (prev_h52_w is not None) and oi > prev_h52_w and ci >= prev_h52_w + h52_buf and clv_i >= 0.45 and not c_dst_now
         h52_1st_ok = ci > conf_h52_p and c_grn_now and not h52_prev_abv
         h52_sig_2c = h52_2c_ok
         h52_sig_fast = (not h52_2c_ok) and h52_1st_ok and (c_acc_now or not use_2c_conf)
@@ -1177,8 +1178,9 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         if _fresh_fast(p0, is_up):
             return True
         if use_2c_conf and cnt >= 2:
-            c0, c1, o1, pc1, clv0 = cf_c[0], cf_c[1], cf_o[1], cf_pc[1], cf_clv[0]
-            dir_ok = (c0 > p0 and c1 > lp1 and clv0 >= 0.45 and not conf_dist) if is_up else (
+            c0, o0, c1, o1, pc1, clv0, atr0 = cf_c[0], cf_o[0], cf_c[1], cf_o[1], cf_pc[1], cf_clv[0], cf_atr[0]
+            buf0 = min(p0 * 0.005, atr0 * 0.25)
+            dir_ok = (o0 > p0 and c0 >= p0 + buf0 and c1 > lp1 and clv0 >= 0.45 and not conf_dist) if is_up else (
                       c0 < p0 and c1 < lp1 and clv0 <= 0.55 and not conf_accum)
             fr1 = ((pc1 is not None and pc1 <= lp1) or o1 <= lp1) if is_up else (
                    (pc1 is not None and pc1 >= lp1) or o1 >= lp1)
@@ -1843,32 +1845,78 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
         return 0
 
     rescued = 0
+    r_1d = 0
+    r_meta = 0
 
     def _one(sym, target_d):
         try:
-            raw_s = yf.Ticker(sym).history(period="5d", interval="1d", auto_adjust=False, actions=True)
+            tkr = yf.Ticker(sym)
+            raw_s = tkr.history(period="5d", interval="1d", auto_adjust=False, actions=True)
             df_s = clean_ohlcv(raw_s)
             if df_s is not None and len(df_s) > 0 and df_s.index[-1].date() >= target_d:
-                return sym, df_s
+                return sym, df_s, "1d"
+            meta = tkr.get_history_metadata()
+            if isinstance(meta, dict):
+                rm_t = meta.get("regularMarketTime")
+                rm_p = meta.get("regularMarketPrice")
+                if rm_t and rm_p and math.isfinite(float(rm_p)) and float(rm_p) > 0:
+                    mkt = sym_mkt_map.get(sym, "US")
+                    clk = get_market_clock(sym, mkt, now_utc)
+                    rm_d = datetime.fromtimestamp(int(rm_t), tz=timezone.utc).astimezone(clk["tz"]).date()
+                    if rm_d == target_d:
+                        is_idx = sym.startswith("^") or sym in ("XU100.IS", "DX-Y.NYB", "GC=F")
+                        rm_v_raw = meta.get("regularMarketVolume")
+                        rm_v = float(rm_v_raw) if (rm_v_raw is not None and math.isfinite(float(rm_v_raw))) else 0.0
+                        if is_idx or rm_v > 0:
+                            h_df = hourly_map.get(sym)
+                            h_o = h_h = h_l = h_c = None
+                            if h_df is not None and len(h_df) > 0:
+                                h_idx = h_df.index
+                                h_loc = h_idx.tz_localize("UTC").tz_convert(clk["tz_name"]) if getattr(h_idx, "tz", None) is None else h_idx.tz_convert(clk["tz_name"])
+                                sub_h = h_df[h_loc.date == target_d]
+                                if len(sub_h) > 0:
+                                    h_o = float(sub_h["Open"].iloc[0])
+                                    h_h = float(sub_h["High"].max())
+                                    h_l = float(sub_h["Low"].min())
+                                    h_c = float(sub_h["Close"].iloc[-1])
+                            c_val = float(rm_p)
+                            if h_c is not None and h_c > 0 and not (0.5 <= (c_val / h_c) <= 2.0):
+                                return sym, None, ""
+                            rm_hi = meta.get("regularMarketDayHigh")
+                            rm_lo = meta.get("regularMarketDayLow")
+                            o_val = h_o if (h_o is not None and math.isfinite(h_o) and h_o > 0) else c_val
+                            hi_val = float(rm_hi) if (rm_hi is not None and math.isfinite(float(rm_hi)) and float(rm_hi) > 0) else (h_h if h_h is not None else c_val)
+                            lo_val = float(rm_lo) if (rm_lo is not None and math.isfinite(float(rm_lo)) and float(rm_lo) > 0) else (h_l if h_l is not None else c_val)
+                            hi_val = max(hi_val, o_val, c_val)
+                            lo_val = min(lo_val, o_val, c_val)
+                            df_m = pd.DataFrame(
+                                [[o_val, hi_val, lo_val, c_val, max(0.0, rm_v), 0.0]],
+                                columns=["Open", "High", "Low", "Close", "Volume", "Dividends"],
+                                index=[pd.Timestamp(target_d)],
+                            )
+                            return sym, df_m, "meta"
         except Exception:
             pass
-        return sym, None
+        return sym, None, ""
 
     with ThreadPoolExecutor(max_workers=10) as ex:
         futs = [ex.submit(_one, s, td) for s, td in to_rescue]
         for f in as_completed(futs):
             try:
-                sym, df_s = f.result()
+                sym, df_s, src = f.result()
                 if df_s is not None and sym in daily_map:
                     merged = pd.concat([daily_map[sym], df_s])
                     daily_map[sym] = merged[~merged.index.duplicated(keep="last")].sort_index()
                     rescued += 1
+                    if src == "1d":
+                        r_1d += 1
+                    else:
+                        r_meta += 1
             except Exception:
                 pass
 
-    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} sembol resmi kapanisla guncellendi.")
+    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (1d: {r_1d}, meta: {r_meta}) sembol resmi kapanisla guncellendi.")
     return rescued
-
 
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
     """Bilanco takvimini 12 saatte bir tam tarar (calendar + get_earnings_dates yedek); borsa yerel saatine gore ceil gun hesabi yapar."""
@@ -2273,6 +2321,7 @@ def process_one_crypto(item, btc_ctx, funding_map, vix_c, vix_prev, now_utc):
         "bidW": bid_w, "bidP": bid_p, "askW": ask_w, "askP": ask_p,
         "fr": fr_val, **chgs,
         "t": {"1G": res_1g, "1H": res_1h, "1A": res_1a},
+        "_4h": bool(k4 is not None and len(k4) >= 1800),
     }
 
 
@@ -2299,6 +2348,8 @@ def fetch_all_crypto(vix_c, vix_prev, now_utc):
                     out.append(res)
             except Exception as e:
                 print(f"[WARN] Crypto {futs[f]} hatasi: {e}")
+    ltf_ok = sum(1 for x in out if x.pop("_4h", False))
+    print(f"[6/6] Binance kripto tamamlandi: {len(out)}/{len(CRYPTO_LIST)} coin · 4H LTF tam: {ltf_ok}/{len(out)}")
     out.sort(key=lambda x: order_map.get(x["s"], 999))
     return out
 
