@@ -592,11 +592,26 @@ def get_market_clock(yahoo_sym, mkt, now_utc):
     }
 
 
+def is_synth_pending(last_ts, yahoo_sym, mkt, now_utc, synth_last=False, grace_min=45):
+    """Kapanistan sonraki ilk 45 dk resmi 1d bekler; 45 dk gectiyse veya onceki gun/hafta sonuysa 60dk tam seansi kapali kabul eder."""
+    if not synth_last or mkt == "CRYPTO":
+        return False
+    clk = get_market_clock(yahoo_sym, mkt, now_utc)
+    bar_date = last_ts.date() if isinstance(last_ts, pd.Timestamp) else pd.Timestamp(last_ts).date()
+    if clk["is_wknd"] or bar_date < clk["today_loc"]:
+        return False
+    if bar_date >= clk["today_loc"] and clk["after_close"]:
+        now_min = clk["now_loc"].hour * 60 + clk["now_loc"].minute
+        cls_min = clk["cls_h"] * 60 + clk["cls_m"]
+        return (now_min - cls_min) < grace_min
+    return False
+
+
 def is_bar_open_now(last_ts, tf_tag, yahoo_sym, mkt, now_utc, synth_last=False):
-    """TradingView is_last_bar_open + ay sonu is gunu kilidi + sentetik 60dk korumasi."""
+    """TradingView is_last_bar_open + ay sonu is gunu kilidi + 45dk sentetik 60dk korumasi."""
     if mkt == "CRYPTO":
         return True
-    if synth_last:
+    if is_synth_pending(last_ts, yahoo_sym, mkt, now_utc, synth_last):
         return True
     clk = get_market_clock(yahoo_sym, mkt, now_utc)
     now_loc = clk["now_loc"]
@@ -964,8 +979,9 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, mtf_w, mtf_m,
         return None
 
     natural_open = True if is_crp else is_bar_open_now(df.index[-1], tf_tag, yahoo_sym, mkt, now_utc, synth_last=False)
-    is_pending_close = (not is_crp) and bool(synth_last) and (not natural_open)
-    is_last_bar_open = True if is_crp else (natural_open or bool(synth_last))
+    synth_pend = False if is_crp else is_synth_pending(df.index[-1], yahoo_sym, mkt, now_utc, synth_last=synth_last)
+    is_pending_close = (not is_crp) and synth_pend and (not natural_open)
+    is_last_bar_open = True if is_crp else (natural_open or synth_pend)
     ev_off = 1 if (is_last_bar_open and n >= 2) else 0
     ev_idx = n - 1 - ev_off
     eval_c, eval_h, eval_l = float(c[ev_idx]), float(h[ev_idx]), float(l[ev_idx])
@@ -1845,85 +1861,26 @@ def rescue_closed_market_1d(daily_map, hourly_map, sym_mkt_map, now_utc):
         return 0
 
     rescued = 0
-    r_1d = 0
-    r_meta = 0
-    dbg_list = []
+    target_map = dict(to_rescue)
+    syms = list(target_map.keys())
 
-    def _one(sym, target_d):
+    for i in range(0, len(syms), 60):
+        chunk = syms[i:i + 60]
         try:
-            tkr = yf.Ticker(sym)
-            raw_s = tkr.history(period="5d", interval="1d", auto_adjust=False, actions=True)
-            df_s = clean_ohlcv(raw_s)
-            last1d = df_s.index[-1].date() if (df_s is not None and len(df_s) > 0) else None
-            if last1d is not None and last1d >= target_d:
-                return sym, df_s, "1d", ""
-            meta = tkr.get_history_metadata()
-            rm_d = None
-            rm_p = meta.get("regularMarketPrice") if isinstance(meta, dict) else None
-            rm_v_raw = meta.get("regularMarketVolume") if isinstance(meta, dict) else None
-            if isinstance(meta, dict):
-                rm_t = meta.get("regularMarketTime")
-                if rm_t and rm_p and math.isfinite(float(rm_p)) and float(rm_p) > 0:
-                    mkt = sym_mkt_map.get(sym, "US")
-                    clk = get_market_clock(sym, mkt, now_utc)
-                    rm_d = datetime.fromtimestamp(int(rm_t), tz=timezone.utc).astimezone(clk["tz"]).date()
-                    if rm_d == target_d:
-                        is_idx = sym.startswith("^") or sym in ("XU100.IS", "DX-Y.NYB", "GC=F")
-                        rm_v = float(rm_v_raw) if (rm_v_raw is not None and math.isfinite(float(rm_v_raw))) else 0.0
-                        if is_idx or rm_v > 0:
-                            h_df = hourly_map.get(sym)
-                            h_o = h_h = h_l = h_c = None
-                            if h_df is not None and len(h_df) > 0:
-                                h_idx = h_df.index
-                                h_loc = h_idx.tz_localize("UTC").tz_convert(clk["tz_name"]) if getattr(h_idx, "tz", None) is None else h_idx.tz_convert(clk["tz_name"])
-                                sub_h = h_df[h_loc.date == target_d]
-                                if len(sub_h) > 0:
-                                    h_o = float(sub_h["Open"].iloc[0])
-                                    h_h = float(sub_h["High"].max())
-                                    h_l = float(sub_h["Low"].min())
-                                    h_c = float(sub_h["Close"].iloc[-1])
-                            c_val = float(rm_p)
-                            if h_c is not None and h_c > 0 and not (0.5 <= (c_val / h_c) <= 2.0):
-                                return sym, None, "", f"{sym}(ratio:{c_val}/{h_c})"
-                            rm_hi = meta.get("regularMarketDayHigh")
-                            rm_lo = meta.get("regularMarketDayLow")
-                            o_val = h_o if (h_o is not None and math.isfinite(h_o) and h_o > 0) else c_val
-                            hi_val = float(rm_hi) if (rm_hi is not None and math.isfinite(float(rm_hi)) and float(rm_hi) > 0) else (h_h if h_h is not None else c_val)
-                            lo_val = float(rm_lo) if (rm_lo is not None and math.isfinite(float(rm_lo)) and float(rm_lo) > 0) else (h_l if h_l is not None else c_val)
-                            hi_val = max(hi_val, o_val, c_val)
-                            lo_val = min(lo_val, o_val, c_val)
-                            df_m = pd.DataFrame(
-                                [[o_val, hi_val, lo_val, c_val, max(0.0, rm_v), 0.0]],
-                                columns=["Open", "High", "Low", "Close", "Volume", "Dividends"],
-                                index=[pd.Timestamp(target_d)],
-                            )
-                            return sym, df_m, "meta", ""
-            return sym, None, "", f"{sym}(t={target_d},1d={last1d},rm_d={rm_d},p={rm_p},v={rm_v_raw})"
-        except Exception as ex:
-            return sym, None, "", f"{sym}(ERR:{type(ex).__name__}:{ex})"
-
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        futs = [ex.submit(_one, s, td) for s, td in to_rescue]
-        for f in as_completed(futs):
-            try:
-                sym, df_s, src, dbg = f.result()
-                if df_s is not None and sym in daily_map:
+            raw_s = yf.download(
+                chunk, period="5d", interval="1d",
+                group_by="ticker", auto_adjust=False, actions=True, progress=False, threads=True
+            )
+            for sym in chunk:
+                df_s = extract_ticker_df(raw_s, sym)
+                if df_s is not None and len(df_s) > 0 and df_s.index[-1].date() >= target_map[sym] and sym in daily_map:
                     merged = pd.concat([daily_map[sym], df_s])
                     daily_map[sym] = merged[~merged.index.duplicated(keep="last")].sort_index()
                     rescued += 1
-                    if src == "1d":
-                        r_1d += 1
-                    else:
-                        r_meta += 1
-                elif dbg and len(dbg_list) < 5:
-                    dbg_list.append(dbg)
-            except Exception as ex:
-                if len(dbg_list) < 5:
-                    dbg_list.append(f"FUT_ERR:{ex}")
+        except Exception:
+            pass
 
-    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (1d: {r_1d}, meta: {r_meta}) sembol resmi kapanisla guncellendi.")
-    if dbg_list:
-        print(f"[RESCUE-DBG] {' | '.join(dbg_list)}")
+    print(f"[RESCUE] Kapali borsa resmi 1G kurtarma: {rescued}/{len(to_rescue)} (kalanlar 45dk sonra 60dk tam seans kapanisiyla acilir).")
     return rescued
 
 def fetch_earnings_smart(assets_list, now_utc, prev_data, cache_hours=12.0, max_seconds=180):
