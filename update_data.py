@@ -1601,7 +1601,7 @@ def _sell_gate(sc_thr, in_prem):
             if skor <= 32: return "Piyasa Kilitli" if mkt_hard_lock_i else "Nakitte Kal"
             return "Düzeltme · İzle" if (mtf_ok and skor >= 55) else "Destek İzle"
 
-        k_now = "Denge · Bekle"
+k_now = "Denge · Bekle"
         if stale_i:
             k_now = "Bayat Veri ⚠"
         elif z_ext:
