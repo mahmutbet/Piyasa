@@ -1583,7 +1583,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
         is_52h_lead = bull_win and fb_sn == "52H↑" and (not has_bear_onay) and g_ok and (not conf_dist) and abv_vw and abv_f and abv_s and mtf_ok and skor >= 72 and (not is_overext) and (not rr_bad) and vw_zr_i < 3.0
         mid_rally_ok = (not abv_s) and abv_f and (abv_vw or abv_pc) and (conf_accum or valid_bull_swp) and mw_i >= 0 and mm_i >= -1 and skor >= 55 and rr_val_i >= 1.5 and (not res_w) and (not is_overext)
         rvol_r_i = r_half(rv_i, 1)
-          def _buy_gate(tgt, is_dip):
+def _buy_gate(tgt, is_dip):
             if stale_i: return "Bayat Veri ⚠"
             if is_illiq_i: return "Sığ Tahta · İzle"
             if er_lock_i: return "Bilanço · İzle ⚠"
