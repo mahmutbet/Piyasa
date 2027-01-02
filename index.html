@@ -8,12 +8,9 @@
 <style>
   :root {
     --bg: #070B12;
-    --bg2: #0D121D;
+    --bg2: #0B111C;
     --card: #101622;
     --card2: #161E2E;
-    --tbl-bg: #131722;
-    --tbl-hdr: #1E222D;
-    --tbl-bd: rgba(148, 163, 184, 0.24);
     --border: #1F2A3E;
     --border2: #2C3B57;
     --txt: #F1F5F9;
@@ -21,9 +18,6 @@
     --dim: #64748B;
     --gold: #F59E0B;
     --g-hi: #00C853;
-    --g: #15803D;
-    --r: #B91C1C;
-    --r-hi: #7F1D1D;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -37,30 +31,29 @@
   }
   .wrap { max-width: 760px; margin: 0 auto; padding: 10px 9px 0; }
 
-  /* Ust Terminal Bar */
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; margin-bottom: 9px;
-  }
+  /* Ust Terminal Bar (2 Satir - Tarih Asla Cakismaz) */
+  .topbar { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .brand-dot {
     width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
     background: var(--g-hi); box-shadow: 0 0 9px var(--g-hi);
   }
-  .brand h1 { font-size: 14.5px; font-weight: 900; letter-spacing: -0.3px; white-space: nowrap; }
+  .brand h1 { font-size: 15px; font-weight: 900; letter-spacing: -0.3px; white-space: nowrap; }
   .brand span {
-    font-size: 10px; color: var(--gold); font-weight: 800; margin-left: 5px;
+    font-size: 9.5px; color: var(--gold); font-weight: 800; margin-left: 5px;
     letter-spacing: 0.4px;
   }
-  .upd-wrap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .upd-txt { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .upd-row { display: flex; align-items: center; justify-content: space-between; padding-left: 16px; }
+  .upd-txt { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .btn-ico {
     background: var(--card2); border: 1px solid var(--border2); color: var(--txt);
-    border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    border-radius: 8px; padding: 5px 9px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    flex-shrink: 0;
   }
   .btn-ico:active { transform: scale(0.96); }
 
-  /* Piyasa Pusulasi & VIX Makro Serit */
+  /* Piyasa Pusulasi & VIX Seridi */
   .compass {
     display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; margin-bottom: 7px;
     scrollbar-width: none;
@@ -79,10 +72,10 @@
     display: none; border-radius: 9px; padding: 7px 9px; margin-bottom: 8px;
     font-size: 10.8px; font-weight: 800; text-align: center;
   }
-  .vix-banner.hi { background: rgba(180, 83, 9, 0.25); border: 1px solid rgba(245, 158, 11, 0.45); color: #FDE68A; }
-  .vix-banner.pn { background: rgba(127, 29, 29, 0.45); border: 1px solid rgba(239, 68, 68, 0.55); color: #FECACA; }
+  .vix-banner.hi { background: rgba(180, 83, 9, 0.22); border: 1px solid rgba(245, 158, 11, 0.45); color: #FDE68A; }
+  .vix-banner.pn { background: rgba(127, 29, 29, 0.40); border: 1px solid rgba(239, 68, 68, 0.55); color: #FECACA; }
 
-  /* Arama & Sekmeler */
+  /* Arama & Piyasa Sekmeleri */
   .search-box { position: relative; margin-bottom: 8px; }
   .search-box input {
     width: 100%; background: var(--card); border: 1px solid var(--border2); color: var(--txt);
@@ -109,7 +102,6 @@
   }
   .mkt-btn.active { background: rgba(245, 158, 11, 0.14); border-color: var(--gold); color: var(--txt); }
   .mkt-btn.active .cnt { background: rgba(245, 158, 11, 0.25); color: #FDE68A; }
-
   /* Piyasa Genisligi */
   .breadth {
     background: var(--card); border: 1px solid var(--border); border-radius: 11px;
@@ -178,12 +170,13 @@
     color: #BAE6FD; border-radius: 9px; padding: 6px 10px; margin-bottom: 8px;
     font-size: 10.8px; font-weight: 800; text-align: center;
   }
-  /* Varlik Karti & Ust Baslik */
+
+  /* Varlik Karti, Ust Baslik & 6'li Getiri Seridi */
   .card {
     background: var(--card); border: 1px solid var(--border); border-radius: 13px;
     padding: 10px; margin-bottom: 10px;
   }
-  .card.u3-glow { border-color: rgba(0, 200, 83, 0.48); box-shadow: 0 0 0 1px rgba(0, 200, 83, 0.14) inset; }
+  .card.u3-glow { border-color: rgba(0, 200, 83, 0.45); box-shadow: 0 0 0 1px rgba(0, 200, 83, 0.12) inset; }
   .c-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; margin-bottom: 7px; }
   .c-left { display: flex; gap: 6px; align-items: flex-start; min-width: 0; }
   .star-btn {
@@ -195,18 +188,17 @@
   .c-sym { font-size: 15.5px; font-weight: 900; letter-spacing: -0.25px; }
   .tag {
     font-size: 9px; font-weight: 800; padding: 1.5px 5px; border-radius: 5px;
-    background: var(--card2); border: 1px solid var(--border2); color: var(--muted);
-    white-space: nowrap;
+    background: var(--card2); border: 1px solid var(--border2); color: var(--muted); white-space: nowrap;
   }
-  .tag-cls { background: rgba(15, 118, 110, 0.22); border-color: rgba(45, 212, 191, 0.40); color: #99F6E4; }
-  .tag-liv { background: rgba(180, 83, 9, 0.24); border-color: rgba(245, 158, 11, 0.45); color: #FDE68A; }
-  .tag-syn { background: rgba(2, 132, 199, 0.22); border-color: rgba(56, 189, 248, 0.45); color: #BAE6FD; }
-  .tag-stl { background: rgba(127, 29, 29, 0.55); border-color: rgba(239, 68, 68, 0.55); color: #FECACA; }
-  .tag-ern { background: rgba(194, 65, 12, 0.30); border-color: rgba(251, 146, 60, 0.55); color: #FDBA74; }
-  .tag-sc { font-size: 10px; font-weight: 900; padding: 1.5px 6px; border-radius: 5px; }
+  .tag-cls { background: rgba(15, 118, 110, 0.20); border-color: rgba(45, 212, 191, 0.38); color: #99F6E4; }
+  .tag-liv { background: rgba(180, 83, 9, 0.22); border-color: rgba(245, 158, 11, 0.42); color: #FDE68A; }
+  .tag-syn { background: rgba(2, 132, 199, 0.20); border-color: rgba(56, 189, 248, 0.42); color: #BAE6FD; }
+  .tag-stl { background: rgba(127, 29, 29, 0.48); border-color: rgba(239, 68, 68, 0.55); color: #FECACA; }
+  .tag-ern { background: rgba(194, 65, 12, 0.26); border-color: rgba(251, 146, 60, 0.50); color: #FDBA74; }
+  .tag-sc { font-size: 10px; font-weight: 900; padding: 1.5px 6px; border-radius: 5px; border: 1px solid transparent; }
   .tag-u3 {
     font-size: 9px; font-weight: 900; padding: 1.5px 5px; border-radius: 5px;
-    background: rgba(0, 200, 83, 0.20); border: 1px solid #22C55E; color: #86EFAC;
+    background: rgba(0, 200, 83, 0.16); border: 1px solid rgba(34, 197, 94, 0.55); color: #86EFAC;
   }
   .c-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 205px; }
   .c-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
@@ -215,62 +207,47 @@
   .c-chg { font-size: 11px; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
   .tv-btn {
     text-decoration: none; background: var(--card2); border: 1px solid var(--border2);
-    color: var(--gold); font-size: 10.5px; font-weight: 900; padding: 7px 8px; border-radius: 8px;
-    white-space: nowrap;
+    color: var(--gold); font-size: 10.5px; font-weight: 900; padding: 7px 8px; border-radius: 8px; white-space: nowrap;
   }
   .tv-btn:active { background: rgba(245, 158, 11, 0.20); border-color: var(--gold); }
-
-  /* 6'li Getiri Seridi */
   .per-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 7px; }
-  .per-box {
-    background: var(--bg2); border: 1px solid var(--border); border-radius: 7px;
-    padding: 4px 2px; text-align: center;
-  }
+  .per-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 7px; padding: 4px 2px; text-align: center; }
   .per-box.hi { border-color: var(--gold); background: rgba(245, 158, 11, 0.08); }
   .per-k { display: block; font-size: 8.8px; color: var(--dim); font-weight: 800; }
   .per-v { display: block; font-size: 10.2px; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
 
-  /* TradingView Kurumsal Masa 1:1 9x4 Tablo */
-  .km-tbl {
-    width: 100%; border-collapse: collapse; table-layout: fixed;
-    background: var(--tbl-bg); border: 1px solid var(--tbl-bd);
-    border-radius: 8px; overflow: hidden;
-  }
-  .km-tbl td {
-    border: 1px solid var(--tbl-bd); text-align: center; vertical-align: middle;
-    padding: 4px 2px; overflow: hidden; text-overflow: ellipsis;
+  /* Eski Global Piyasa Koyu Kart Paleti · 19 Kurumsal Masa Hucresi 1:1 */
+  .km-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .km-cell {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 3px; text-align: center; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; min-height: 44px; overflow: hidden;
     font-variant-numeric: tabular-nums;
   }
-  .km-tbl td.km-h {
-    background: var(--tbl-hdr); color: #94A3B8;
-    font-size: 8.6px; font-weight: 800; letter-spacing: 0.25px;
-    padding: 3px 2px; white-space: nowrap;
+  .km-span2 { grid-column: span 2; }
+  .km-k {
+    font-size: 8.2px; font-weight: 800; color: var(--dim); letter-spacing: 0.2px;
+    line-height: 1.15; margin-bottom: 2px; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .km-tbl td.km-v {
-    color: #F1F5F9; font-size: 10px; font-weight: 800; line-height: 1.22;
-    padding: 5px 2px; word-break: break-word;
-  }
-  .km-tbl td.km-top {
-    color: #F1F5F9; font-size: 9.6px; font-weight: 800; line-height: 1.2;
-    padding: 5px 3px;
-  }
-  .km-sub { display: block; font-size: 8.7px; font-weight: 700; opacity: 0.90; margin-top: 1px; }
-  .km-px { display: block; font-size: 9.2px; font-weight: 800; color: #CBD5E1; margin-top: 1px; }
+  .km-v { font-size: 10px; font-weight: 800; line-height: 1.2; word-break: break-word; }
+  .km-sub { display: block; font-size: 8.6px; font-weight: 700; opacity: 0.88; margin-top: 1px; }
+  .km-px { display: block; font-size: 9px; font-weight: 800; color: var(--muted); margin-top: 1px; }
   .km-kar { font-size: 9.8px; font-weight: 900; line-height: 1.2; }
 
-  /* TradingView Pine Script 1:1 Tablo Hucre Renkleri */
-  .tv-neu { background: rgba(19, 23, 34, 0.90); }
-  .tv-ghi { background: rgba(0, 200, 83, 0.72); color: #FFFFFF !important; }
-  .tv-g   { background: rgba(21, 128, 61, 0.70); }
-  .tv-gs  { background: rgba(22, 101, 52, 0.48); }
-  .tv-tel { background: rgba(15, 118, 110, 0.75); }
-  .tv-dip { background: rgba(2, 132, 199, 0.82); }
-  .tv-sky { background: rgba(3, 105, 161, 0.65); }
-  .tv-amb { background: rgba(180, 83, 9, 0.72); }
-  .tv-org { background: rgba(194, 65, 12, 0.78); }
-  .tv-r   { background: rgba(185, 28, 28, 0.72); }
-  .tv-rhi { background: rgba(127, 29, 29, 0.88); }
-  .tv-rs  { background: rgba(153, 27, 27, 0.48); }
+  /* Koyu Cam Kart Paleti Tonlari (Yumusak Zemin · Net Cerceve · Canli Yazi) */
+  .p-neu { background: var(--bg2); border-color: var(--border); color: var(--txt); }
+  .p-ghi { background: rgba(0, 200, 83, 0.16); border-color: rgba(34, 197, 94, 0.55); color: #86EFAC; }
+  .p-g   { background: rgba(21, 128, 61, 0.14); border-color: rgba(34, 197, 94, 0.36); color: #4ADE80; }
+  .p-gs  { background: rgba(22, 101, 52, 0.09); border-color: rgba(34, 197, 94, 0.22); color: #86EFAC; }
+  .p-tel { background: rgba(15, 118, 110, 0.16); border-color: rgba(45, 212, 191, 0.38); color: #5EEAD4; }
+  .p-dip { background: rgba(2, 132, 199, 0.18); border-color: rgba(56, 189, 248, 0.48); color: #7DD3FC; }
+  .p-sky { background: rgba(3, 105, 161, 0.14); border-color: rgba(56, 189, 248, 0.32); color: #38BDF8; }
+  .p-amb { background: rgba(180, 83, 9, 0.15); border-color: rgba(245, 158, 11, 0.38); color: #FCD34D; }
+  .p-org { background: rgba(194, 65, 12, 0.18); border-color: rgba(251, 146, 60, 0.45); color: #FDBA74; }
+  .p-r   { background: rgba(185, 28, 28, 0.14); border-color: rgba(239, 68, 68, 0.36); color: #FCA5A5; }
+  .p-rhi { background: rgba(127, 29, 29, 0.26); border-color: rgba(239, 68, 68, 0.52); color: #FECACA; }
+  .p-rs  { background: rgba(153, 27, 27, 0.09); border-color: rgba(239, 68, 68, 0.22); color: #FCA5A5; }
+  .km-cell.is-kar { border-width: 1.5px; }
 
   /* 3'lu Grup Masasi & Yardimci Renkler */
   .g3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 5px; }
@@ -280,8 +257,8 @@
   }
   .g3-tf { font-size: 9.5px; font-weight: 900; color: var(--gold); margin-bottom: 4px; white-space: nowrap; }
   .g3-dec {
-    font-size: 9.2px; font-weight: 900; padding: 4px 3px; border-radius: 6px;
-    margin-bottom: 4px; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 9.2px; font-weight: 900; padding: 4px 3px; border-radius: 6px; border: 1px solid transparent;
+    margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .g3-row { font-size: 9px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g3-row b { color: var(--txt); }
@@ -297,13 +274,15 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <div class="brand">
-      <div class="brand-dot"></div>
-      <h1>GlobalPiyasa<span>KURUMSAL MASA</span></h1>
-    </div>
-    <div class="upd-wrap">
-      <span class="upd-txt" id="updTime">Yükleniyor...</span>
+    <div class="top-row">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>GlobalPiyasa<span>KURUMSAL MASA</span></h1>
+      </div>
       <button class="btn-ico" id="refreshBtn" title="Verileri Yenile">↻ Yenile</button>
+    </div>
+    <div class="upd-row">
+      <span class="upd-txt" id="updTime">Yükleniyor...</span>
     </div>
   </div>
 
@@ -365,9 +344,7 @@
   <div id="cardsContainer"><div class="empty">Veriler yükleniyor...</div></div>
 </div>
 <script>
-// ============================================================================
 // TV HIZLI KOPYALAMA & TRADINGVIEW UYGULAMA KOPRUSU (ORIJINAL KORUNDU)
-// ============================================================================
 (function setupTvBridge() {
   if (window.__tvFix) return;
   window.__tvFix = 1;
@@ -397,26 +374,14 @@
     } else { fb(); }
   }, true);
 })();
-// ============================================================================
-// DURUM YONETIMI, SABITLER & TRADINGVIEW 1:1 FORMAT / RENK YARDIMCILARI
-// ============================================================================
+
 const STATE = {
-  assets: [],
-  crypto: [],
-  compass: [],
-  vix: null,
-  vixPrev: null,
-  updatedTs: 0,
-  market: "US",
-  tf: "1G",
-  view: "list",
-  filter: "all",
-  sort: "sc",
-  sortDir: "desc",
-  query: "",
+  assets: [], crypto: [], compass: [],
+  vix: null, vixPrev: null, updatedTs: 0,
+  market: "US", tf: "1G", view: "list", filter: "all",
+  sort: "sc", sortDir: "desc", query: "",
   favs: new Set(JSON.parse(localStorage.getItem("gp_favs_v2") || "[]")),
-  cryptoLiveTs: 0,
-  cryptoLiveBusy: false,
+  cryptoLiveTs: 0, cryptoLiveBusy: false,
 };
 
 const SORT_LABELS = { sc: "SKOR", c1g: "1G", c1h: "1H", c1a: "1A", c3a: "3A", c6a: "6A", c12a: "12A" };
@@ -456,7 +421,6 @@ const FILTERS = [
   { id: "sell", label: "💰 Kâr / Sat" },
   { id: "cash", label: "⛔ Kilit / Nakit" },
 ];
-
 function rHalf(val, nd = 0) {
   if (val === null || val === undefined || !Number.isFinite(val)) return 0;
   const f = Math.pow(10, nd);
@@ -486,17 +450,17 @@ function fmtPrice(p, cur = "$") {
   return cur + p.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-function tvCls(code) {
+function palCls(code) {
   const ok = new Set(["ghi", "g", "gs", "tel", "dip", "sky", "amb", "org", "r", "rhi", "rs", "neu"]);
-  return "tv-" + (ok.has(code) ? code : "neu");
+  return "p-" + (ok.has(code) ? code : "neu");
 }
 
 function onyBg(oc) {
-  return oc === "bf" ? "tv-ghi" : oc === "b" ? "tv-g" : oc === "sf" ? "tv-rhi" : oc === "s" ? "tv-r" : oc === "w" ? "tv-amb" : "tv-neu";
+  return oc === "bf" ? "p-ghi" : oc === "b" ? "p-g" : oc === "sf" ? "p-rhi" : oc === "s" ? "p-r" : oc === "w" ? "p-amb" : "p-neu";
 }
 
 function volBg(vc) {
-  return vc === "g" ? "tv-g" : vc === "gs" ? "tv-gs" : vc === "r" ? "tv-r" : vc === "rs" ? "tv-rs" : vc === "a" ? "tv-amb" : "tv-neu";
+  return vc === "g" ? "p-g" : vc === "gs" ? "p-gs" : vc === "r" ? "p-r" : vc === "rs" ? "p-rs" : vc === "a" ? "p-amb" : "p-neu";
 }
 
 function kararBgCode(k) {
@@ -513,7 +477,7 @@ function kararBgCode(k) {
 }
 
 function scoreTagCls(sc) {
-  return sc >= 72 ? "tv-g" : sc >= 55 ? "tv-tel" : sc >= 40 ? "tv-amb" : "tv-r";
+  return sc >= 72 ? "p-g" : sc >= 55 ? "p-tel" : sc >= 40 ? "p-amb" : "p-r";
 }
 
 function wrapKararHtml(k, sc, knote) {
@@ -532,9 +496,7 @@ function wrapKararHtml(k, sc, knote) {
   return `<div class="km-kar">${l1}<span class="km-sub">${l2}</span></div>`;
 }
 
-// ============================================================================
 // HAFIF CANLI BINANCE FIYAT KATMANI (TEK ISTEK · BTC 1G + GIRME⚠ FRENI)
-// ============================================================================
 const BN_BASES = ["https://data-api.binance.vision", "https://api.binance.com"];
 
 async function bnGetTickers(timeoutMs = 3500) {
@@ -579,10 +541,7 @@ function applyLiveCryptoPrice(a, tk, btcChg) {
     const lvN = ["VW +2σ", "VAH", "VW +1σ", "POC", "VWAP", sNmF, sNmS, "VAL", "VW -1σ", "VW -2σ", "52H Üst", "52H Alt"];
     const lvSn = ["+2σ", "VAH", "+1σ", "POC", "VWAP", sSnF, sSnS, "VAL", "-1σ", "-2σ", "52H↑", "52H↓"];
 
-    if (isD && Number.isFinite(btcChg)) {
-      t.i0v = fmtPct(btcChg);
-      t.i0c = btcChg >= 0 ? "g" : "r";
-    }
+    if (isD && Number.isFinite(btcChg)) { t.i0v = fmtPct(btcChg); t.i0c = btcChg >= 0 ? "g" : "r"; }
     if (lv.sf > 0) { const d50 = ((px - lv.sf) / lv.sf) * 100; t.s50 = fmtPct(d50); t.s50c = d50 >= 0 ? "g" : "r"; }
     if (lv.ss > 0) { const d200 = ((px - lv.ss) / lv.ss) * 100; t.s200 = fmtPct(d200); t.s200c = d200 >= 0 ? "g" : "r"; }
 
@@ -674,9 +633,7 @@ async function refreshCryptoLive(force = false) {
     STATE.cryptoLiveBusy = false;
   }
 }
-// ============================================================================
-// FILTRELEME, UST PANELLER & BIREBIR 9x4 KURUMSAL MASA KARTI
-// ============================================================================
+// FILTRELEME, UST PANELLER & KOYU CAM PALETTE 19 HUCRELI KURUMSAL MASA KARTI
 function allPool() { return STATE.assets.concat(STATE.crypto); }
 
 function getBaseList() {
@@ -795,8 +752,8 @@ function renderListCard(a) {
 
   const hasFl = t.bp !== null && t.bp !== undefined;
   const alTxt = hasFl ? `%${t.bp}` : "-", satTxt = hasFl ? `%${t.sp}` : "-";
-  const alBg = hasFl ? (t.bp >= 55 ? "tv-g" : "tv-gs") : "tv-neu";
-  const satBg = hasFl ? (t.bp <= 45 ? "tv-r" : "tv-rs") : "tv-neu";
+  const alBg = hasFl ? (t.bp >= 55 ? "p-g" : "p-gs") : "p-neu";
+  const satBg = hasFl ? (t.bp <= 45 ? "p-r" : "p-rs") : "p-neu";
   const onHtml = (t.on || "Onay Bekle").replace(" · ", "<br>");
   const ypHtml = (t.yp || "Normal").replace(" · ", "<br>");
   const resHtml = `${t.rn || "Açık Alan"}${t.rd ? `<span class="km-sub">${t.rd}</span>` : ""}${t.rpv != null ? `<span class="km-px">${fmtPrice(t.rpv, a.cur)}</span>` : ""}`;
@@ -825,41 +782,27 @@ function renderListCard(a) {
       </div>
     </div>
     <div class="per-grid">${perHtml}</div>
-    <table class="km-tbl">
-      <tr>
-        <td class="km-top ${tvCls(t.i0c)}">${t.i0h || ""}<span class="km-sub">${t.i0v || "-"}</span></td>
-        <td class="km-top ${tvCls(t.i1c)}">${t.i1h || ""}<span class="km-sub">${t.i1v || "-"}</span></td>
-        <td colspan="2" class="km-top ${tvCls(t.rsc)}">${t.rs || "RS: -"}</td>
-      </tr>
-      <tr><td class="km-h">${t.sfk || "SMA 50"}</td><td class="km-h">${t.ssk || "SMA 200"}</td><td class="km-h">LİKİDİTE</td><td class="km-h">YAPI / RİSK</td></tr>
-      <tr>
-        <td class="km-v ${tvCls(t.s50c)}">${t.s50 || "-"}</td>
-        <td class="km-v ${tvCls(t.s200c)}">${t.s200 || "-"}</td>
-        <td class="km-v ${tvCls(t.lqc)}">${t.lq || "-"}</td>
-        <td class="km-v ${tvCls(t.ypc)}">${ypHtml}</td>
-      </tr>
-      <tr><td class="km-h">SEVİYE</td><td class="km-h">KONUM</td><td class="km-h">VWAP</td><td class="km-h">MTF</td></tr>
-      <tr>
-        <td class="km-v ${tvCls(t.svc)}">${t.sv || "-"}</td>
-        <td class="km-v ${tvCls(t.knc)}">${t.kn || "-"}</td>
-        <td class="km-v ${tvCls(t.vwc)}">${t.vw || "-"}</td>
-        <td class="km-v ${tvCls(t.mtfc)}">${t.mtf || "-"}</td>
-      </tr>
-      <tr><td class="km-h">${STATE.tf} ONAY</td><td class="km-h">HACİM</td><td class="km-h">${t.flk || "50G"} AL</td><td class="km-h">${t.flk || "50G"} SAT</td></tr>
-      <tr>
-        <td class="km-v ${onyBg(t.onc)}">${onHtml}</td>
-        <td class="km-v ${volBg(t.vlc)}">${t.vl || "-"}</td>
-        <td class="km-v ${alBg}">${alTxt}</td>
-        <td class="km-v ${satBg}">${satTxt}</td>
-      </tr>
-      <tr><td class="km-h">KARAR</td><td class="km-h">DİRENÇ</td><td class="km-h">DESTEK</td><td class="km-h">R:R · 1R</td></tr>
-      <tr>
-        <td class="km-v ${tvCls(t.kbg)}">${wrapKararHtml(t.k, t.sc, t.knote)}</td>
-        <td class="km-v tv-neu">${resHtml}</td>
-        <td class="km-v tv-neu">${supHtml}</td>
-        <td class="km-v ${tvCls(t.rrc)}">${t.rr || "-"}<span class="km-sub">${t.pw || "Poz -"}</span></td>
-      </tr>
-    </table>
+    <div class="km-grid">
+      <div class="km-cell ${palCls(t.i0c)}"><div class="km-k" style="white-space:normal">${t.i0h || ""}</div><div class="km-v">${t.i0v || "-"}</div></div>
+      <div class="km-cell ${palCls(t.i1c)}"><div class="km-k" style="white-space:normal">${t.i1h || ""}</div><div class="km-v">${t.i1v || "-"}</div></div>
+      <div class="km-cell km-span2 ${palCls(t.rsc)}"><div class="km-v">${t.rs || "RS: -"}</div></div>
+      <div class="km-cell ${palCls(t.s50c)}"><div class="km-k">${t.sfk || "SMA 50"}</div><div class="km-v">${t.s50 || "-"}</div></div>
+      <div class="km-cell ${palCls(t.s200c)}"><div class="km-k">${t.ssk || "SMA 200"}</div><div class="km-v">${t.s200 || "-"}</div></div>
+      <div class="km-cell ${palCls(t.lqc)}"><div class="km-k">LİKİDİTE</div><div class="km-v">${t.lq || "-"}</div></div>
+      <div class="km-cell ${palCls(t.ypc)}"><div class="km-k">YAPI / RİSK</div><div class="km-v">${ypHtml}</div></div>
+      <div class="km-cell ${palCls(t.svc)}"><div class="km-k">SEVİYE</div><div class="km-v">${t.sv || "-"}</div></div>
+      <div class="km-cell ${palCls(t.knc)}"><div class="km-k">KONUM</div><div class="km-v">${t.kn || "-"}</div></div>
+      <div class="km-cell ${palCls(t.vwc)}"><div class="km-k">VWAP</div><div class="km-v">${t.vw || "-"}</div></div>
+      <div class="km-cell ${palCls(t.mtfc)}"><div class="km-k">MTF</div><div class="km-v">${t.mtf || "-"}</div></div>
+      <div class="km-cell ${onyBg(t.onc)}"><div class="km-k">${STATE.tf} ONAY</div><div class="km-v">${onHtml}</div></div>
+      <div class="km-cell ${volBg(t.vlc)}"><div class="km-k">HACİM</div><div class="km-v">${t.vl || "-"}</div></div>
+      <div class="km-cell ${alBg}"><div class="km-k">${t.flk || "50G"} AL</div><div class="km-v">${alTxt}</div></div>
+      <div class="km-cell ${satBg}"><div class="km-k">${t.flk || "50G"} SAT</div><div class="km-v">${satTxt}</div></div>
+      <div class="km-cell is-kar ${palCls(t.kbg)}"><div class="km-k">KARAR</div><div class="km-v">${wrapKararHtml(t.k, t.sc, t.knote)}</div></div>
+      <div class="km-cell p-neu"><div class="km-k">DİRENÇ</div><div class="km-v">${resHtml}</div></div>
+      <div class="km-cell p-neu"><div class="km-k">DESTEK</div><div class="km-v">${supHtml}</div></div>
+      <div class="km-cell ${palCls(t.rrc)}"><div class="km-k">R:R · 1R</div><div class="km-v">${t.rr || "-"}<span class="km-sub">${t.pw || "Poz -"}</span></div></div>
+    </div>
   </div>`;
 }
 function txtClsFromCode(c) {
@@ -887,7 +830,7 @@ function renderGroup3Card(a) {
     const noteRow = t.knote ? `<div class="g3-row"><b class="amb">${t.knote}</b></div>` : "";
     return `<div class="g3-col">
       <div class="g3-tf">${tf} · ${t.sc}</div>
-      <div class="g3-dec ${tvCls(t.kbg)}">${t.k}</div>
+      <div class="g3-dec ${palCls(t.kbg)}">${t.k}</div>
       ${noteRow}
       <div class="g3-row"><b>${t.on || "Onay Bekle"}</b></div>
       <div class="g3-row"><b class="${txtClsFromCode(t.vlc)}">${t.vl || "-"}</b></div>
@@ -1014,9 +957,6 @@ async function loadDataJson() {
   }
 }
 
-// ============================================================================
-// ETKILESIM & OLAY DINLEYICILERI
-// ============================================================================
 document.getElementById("marketTabs").addEventListener("click", (e) => {
   const btn = e.target.closest(".mkt-btn");
   if (!btn) return;
