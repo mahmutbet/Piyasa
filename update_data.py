@@ -2,8 +2,9 @@
 """
 GlobalPiyasa - Kurumsal Masa (TradingView Pine Script v6 Final 1:1 Birebir Motor - 402 Varlik)
 - 352 Hisse/ETF (Yahoo Finance ham bolunme-duzeltilmis OHLCV + 3Y FX + Temettu + Bilanco)
-- 50 Kripto (Binance 1G/1H/1A + 365G 4H LTF)
+- 50 Kripto (Binance 1G/1H/1A + 466G 4H LTF + Emir Defteri Duvarlari + Futures Fonlama)
 - 180 Satir %70 VA Fark-Dizisi FRVP (1G Hisse & Tum 1H Yerel Mum · 1G Kripto 4H LTF · 1A 1G LTF)
+- Tatil Haftasi / Ay Sonu Gercek Islem Gunu MTF Hizalamasi & Taze 1G Fiyat Korumali 60dk Yamasi
 - 1A Yuzdesel TR ATR% · O'Neil 50G/26H/12A Akis · Capraz Kur RS & Lider★ · D4-6/200↓ Piyasa Kilidi
 - Cep↑ · Tepki↑ · Dar VCP · 3+ Bolge Kilidi · +Ekle 2. Kademe & Sahte Kirilim Iptal Durum Makinesi
 - 1.25xATR Risk Cetveli (%1.0 Hisse / %0.5 Kripto · Maks %20 / %12⚡) & Canli Girme⚠ Freni
@@ -106,7 +107,7 @@ BINANCE_BASES = [
     "https://api.binance.com",
 ]
 
-# 50 Kurumsal Binance Kripto (Yalniz TV Kurumsal Masa verileri: 1G/1H/1A + 4H LTF)
+# 50 Kurumsal Binance Kripto (1G/1H/1A + 4H LTF + Emir Defteri Duvarlari + Fonlama)
 CRYPTO_LIST = [
     ("BTC", "Bitcoin", "Layer 1"), ("ETH", "Ethereum", "Layer 1"), ("SOL", "Solana", "Layer 1"),
     ("BNB", "BNB Chain", "Borsa / L1"), ("XRP", "Ripple", "Odeme"), ("DOGE", "Dogecoin", "Meme"),
@@ -383,7 +384,6 @@ ASSETS = [
     ("GOLTS.IS", "GOLTS", "Goltas Cimento", "Cimento", "BIST", "₺", "BIST:GOLTS"),
     ("AKGRT.IS", "AKGRT", "Aksigorta A.S.", "Sigorta", "BIST", "₺", "BIST:AKGRT"),
     ("LOGO.IS", "LOGO", "Logo Yazilim", "Yazilim", "BIST", "₺", "BIST:LOGO"),
-
     # ==================== AVRUPA (EU - 55 DEV HISSE) ====================
     ("ASML.AS", "ASML", "ASML Holding", "Yari Iletken", "EU", "€", "EURONEXT:ASML"),
     ("MC.PA", "MC", "LVMH Moet Hennessy", "Luks Tuketim", "EU", "€", "EURONEXT:MC"),
@@ -536,11 +536,13 @@ def fmt_usd(v):
     if v is None or not math.isfinite(v) or v <= 0:
         return "-"
     if v >= 1e9:
-        return f"${r_half(v / 1e9, 1):.1f}B"
+        s = f"{r_half(v / 1e9, 1):.1f}".rstrip("0").rstrip(".")
+        return f"${s}B"
     if v >= 1e7:
         return f"${int(r_half(v / 1e6, 0))}M"
     if v >= 1e6:
-        return f"${r_half(v / 1e6, 1):.1f}M"
+        s = f"{r_half(v / 1e6, 1):.1f}".rstrip("0").rstrip(".")
+        return f"${s}M"
     return f"${int(r_half(v / 1e3, 0))}K"
 
 
@@ -663,7 +665,7 @@ def calc_tr_series(h, l, c):
 
 
 def calc_atr_series(h, l, c, length=14, is_tf_m=False):
-    """1G/1H: Wilder RMA ATR(14) · 1A (Yama 2): Son 12 Ay %TR Ortalamasi (tavan %80)."""
+    """1G/1H: Wilder RMA ATR(14) · 1A: Son 12 Ay %TR Ortalamasi (tavan %80)."""
     n = len(c)
     if n == 0:
         return np.array([], dtype=float)
@@ -711,66 +713,6 @@ def calc_rolling_vwap_series(h, l, c, v, win_len):
     vwap = vw_ref + mean_d
     vw_std = np.sqrt(np.maximum(0.0, m2_d - mean_d * mean_d))
     return vwap, vw_std
-
-
-def calc_mtf_core(df, lf, ls, w_len, is_open):
-    """TradingView f_mtf_core + f_mtf_score (48 dilim POC + 52H VWAP + SMA) 1:1."""
-    if df is None or len(df) < lf:
-        return 0
-    h = df["High"].to_numpy(dtype=float)
-    l = df["Low"].to_numpy(dtype=float)
-    c = df["Close"].to_numpy(dtype=float)
-    v = df["Volume"].to_numpy(dtype=float)
-    n = len(c)
-    sf = calc_sma_series(c, lf)
-    ss = calc_sma_series(c, ls)
-    end = (n - 2) if (is_open and n >= 2) else (n - 1)
-    if end < lf - 1 or not math.isfinite(sf[end]):
-        return 0
-    c1 = float(c[end])
-    sf1 = float(sf[end])
-    sf2 = float(sf[end - 1]) if (end >= 1 and math.isfinite(sf[end - 1])) else sf1
-    ss1 = float(ss[end]) if math.isfinite(ss[end]) else None
-
-    s0 = max(0, end - w_len + 1)
-    wh, wl, wc, wv = h[s0:end + 1], l[s0:end + 1], c[s0:end + 1], v[s0:end + 1]
-    w_eff = np.where(wv > 0, wv, 1.0)
-    sum_w = float(np.sum(w_eff))
-    vw1 = c1 + float(np.sum((((wh + wl + wc) / 3.0) - c1) * w_eff)) / sum_w if sum_w > 0 else c1
-
-    p_hi, p_lo = float(np.max(wh)), float(np.min(wl))
-    span = p_hi - p_lo
-    poc1 = vw1
-    if span > 0 and sum_w > 0:
-        bins = 48
-        rh = span / bins
-        bv = np.zeros(bins, dtype=float)
-        for hk, lk, wk in zip(wh, wl, w_eff):
-            rng = hk - lk
-            r0 = max(0, min(bins - 1, int(math.floor((lk - p_lo) / rh))))
-            r1 = max(r0, min(bins - 1, int(math.floor((hk - p_lo) / rh))))
-            if rng <= 0:
-                bv[r0] += wk
-            else:
-                for r in range(r0, r1 + 1):
-                    rb = p_lo + r * rh
-                    ov = max(0.0, min(hk, rb + rh) - max(lk, rb))
-                    if ov > 0:
-                        bv[r] += wk * (ov / rng)
-        poc1 = p_lo + (int(np.argmax(bv)) + 0.5) * rh
-
-    sma_b2 = (c1 > sf1) if ss1 is None else (c1 > sf1 and c1 > ss1)
-    sma_s2 = (c1 < sf1) if ss1 is None else (c1 < sf1 and c1 < ss1)
-    sma_b1 = (c1 > sf1) if ss1 is None else (c1 > ss1 or (c1 > sf1 and sf1 > sf2))
-    abv_vw, blw_vw = c1 > vw1, c1 < vw1
-    abv_pc, blw_pc = c1 > poc1, c1 < poc1
-    if sma_b2 and abv_vw and abv_pc:
-        return 2
-    if sma_s2 and blw_vw and blw_pc:
-        return -2
-    bc = (2 if sma_b2 else (1 if sma_b1 else 0)) + (1 if abv_vw else 0) + (1 if abv_pc else 0)
-    sc = (2 if sma_s2 else (1 if not sma_b1 else 0)) + (1 if blw_vw else 0) + (1 if blw_pc else 0)
-    return 1 if bc > sc else (-1 if sc > bc else 0)
 
 
 def calc_idx_series(df, tf_tag, is_crp=False):
@@ -901,7 +843,6 @@ def build_frvp_history(df_index, h, l, c, v, win_len, start_i, end_i, has_vol_ar
     vah_arr = np.full(n, np.nan, dtype=float)
     val_arr = np.full(n, np.nan, dtype=float)
 
-    # Bar bazli LTF eslestirme (yalniz 1G kripto 4H veya 1A 1G icin; 1G hisse & tum 1H yerel mum)
     ltf_slices = {}
     if ltf_df is not None and len(ltf_df) > 0:
         lt_idx = ltf_df.index.to_numpy()
@@ -1011,8 +952,9 @@ def build_frvp_history(df_index, h, l, c, v, win_len, start_i, end_i, has_vol_ar
 # ============================================================================
 # TARIHSEL MTF SERISI & PINE SCRIPT v6 1:1 KARAR + DURUM MAKINESI MOTORU
 # ============================================================================
-def calc_mtf_series(df, lf, ls, w_len, max_tail=70, is_crp=False, is_mo=False):
-    """Son max_tail kapanmis 1H/1A bar icin f_mtf_core serisi (kapanis tarihli)."""
+def calc_mtf_series(df, lf, ls, w_len, max_tail=70, is_crp=False, is_mo=False,
+                    daily_index=None, is_open_last=False):
+    """Son max_tail kapanmis 1H/1A bar icin f_mtf_core serisi (gercek kapanis tarihli)."""
     if df is None or len(df) < lf:
         return None
     h = df["High"].to_numpy(dtype=float)
@@ -1073,27 +1015,34 @@ def calc_mtf_series(df, lf, ls, w_len, max_tail=70, is_crp=False, is_mo=False):
             sc = (2 if sma_s2 else (1 if not sma_b1 else 0)) + (1 if blw_vw else 0) + (1 if blw_pc else 0)
             vals[end] = 1 if bc > sc else (-1 if sc > bc else 0)
 
-    idx = df.index
     if is_crp:
-        idx = (idx + pd.offsets.MonthEnd(0)) if is_mo else (idx + pd.Timedelta(days=6))
+        idx = (df.index + pd.offsets.MonthEnd(0)) if is_mo else (df.index + pd.Timedelta(days=6))
+    elif daily_index is not None and len(daily_index) > 0:
+        d_sorted = daily_index.sort_values()
+        eff_idx = []
+        for k, ts in enumerate(df.index):
+            if k == n - 1 and is_open_last:
+                eff_idx.append(ts)
+            elif is_mo:
+                m_start = pd.Timestamp(ts.year, ts.month, 1)
+                sub = d_sorted[(d_sorted >= m_start) & (d_sorted <= ts)]
+                eff_idx.append(sub[-1] if len(sub) > 0 else ts)
+            else:
+                w_start = ts - pd.Timedelta(days=6)
+                sub = d_sorted[(d_sorted >= w_start) & (d_sorted <= ts)]
+                eff_idx.append(sub[-1] if len(sub) > 0 else ts)
+        idx = pd.DatetimeIndex(eff_idx)
+    else:
+        idx = df.index
     return pd.Series(vals, index=idx)
 
 
-def align_mtf_to_bars(bar_index, mtf_series, is_crp=False, is_mo=False):
+def align_mtf_to_bars(bar_index, mtf_series):
     n = len(bar_index)
     if mtf_series is None or len(mtf_series) == 0:
         return np.zeros(n, dtype=int)
     s = mtf_series[~mtf_series.index.duplicated(keep="last")].sort_index()
-    if is_mo and not is_crp:
-        eff_dates = []
-        for ts in bar_index:
-            d = ts.date()
-            nxt = d + timedelta(days=(3 if d.weekday() == 4 else (2 if d.weekday() == 5 else 1)))
-            eff_dates.append((pd.Timestamp(d) + pd.offsets.MonthEnd(0)) if nxt.month != d.month else ts)
-        tgt_idx = pd.DatetimeIndex(eff_dates)
-    else:
-        tgt_idx = bar_index
-    return s.reindex(tgt_idx, method="ffill").fillna(0).to_numpy(dtype=int)
+    return s.reindex(bar_index, method="ffill").fillna(0).to_numpy(dtype=int)
 
 
 def align_series_ffill(src_series, target_index, default_val=np.nan):
@@ -1241,7 +1190,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
     clv_s = np.where(h > l, np.clip((c - l) / np.maximum(h - l, 1e-12), 0.0, 1.0), np.where(c > o, 1.0, np.where(c < o, 0.0, 0.5)))
     raw_rvol_s = np.where(vol_sma_arr > 0, v / np.maximum(vol_sma_arr, 1e-12), 1.0)
     red_v = np.where(c < o, v, 0.0)
-    max_red10_s = pd.Series(red_v).rolling(10, min_periods=1).max().shift(1).to_numpy(dtype=float)
+    max_red10_s = pd.Series(red_v).rolling(10, min_periods=10).max().shift(1).to_numpy(dtype=float)
     is_pp_s = has_vol_arr & np.isfinite(max_red10_s) & (max_red10_s > 0) & (c > o) & (clv_s >= 0.60) & (v > max_red10_s) & (raw_rvol_s >= 1.15)
 
     hi5_s = pd.Series(h).rolling(5, min_periods=5).max().to_numpy(dtype=float)
@@ -1259,7 +1208,6 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
             v_ok = (not has_vol_arr[i]) or (math.isfinite(vs5_s[i - 1]) and math.isfinite(vs20_s[i - 1]) and vs5_s[i - 1] < vs20_s[i - 1] * 0.90)
             vcp_raw_s[i] = t_ok and u_ok and (r5 < r20 * 0.60) and v_ok
 
-    # Kripto 1H/1A kapanis tarihli MTF & VIX hizalamasi (Bug #1 duzeltmesi)
     if is_crp and is_tf_w:
         eff_bar_idx = df.index + pd.Timedelta(days=6)
     elif is_crp and is_tf_m:
@@ -1267,8 +1215,8 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
     else:
         eff_bar_idx = df.index
 
-    mtf_w_arr = align_mtf_to_bars(eff_bar_idx, mtf_w_s, is_crp=is_crp, is_mo=False)
-    mtf_m_arr = align_mtf_to_bars(eff_bar_idx, mtf_m_s, is_crp=is_crp, is_mo=True)
+    mtf_w_arr = align_mtf_to_bars(eff_bar_idx, mtf_w_s)
+    mtf_m_arr = align_mtf_to_bars(eff_bar_idx, mtf_m_s)
     vix_apply = sym not in SAFE_HAVEN_SYMS
     vix_arr = align_series_ffill(vix_series, eff_bar_idx) if (vix_apply and vix_series is not None) else np.full(n, np.nan)
     vix_live_val = float(vix_series.iloc[-1]) if (vix_apply and vix_series is not None and len(vix_series) > 0 and math.isfinite(float(vix_series.iloc[-1]))) else None
@@ -1357,7 +1305,6 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
     lv_n = ("VW +2σ", "VAH", "VW +1σ", "POC", "VWAP", sma_nm_f, sma_nm_s, "VAL", "VW -1σ", "VW -2σ", "52H Üst", "52H Alt")
     lv_sn = ("+2σ", "VAH", "+1σ", "POC", "VWAP", sma_sn_f, sma_sn_s, "VAL", "-1σ", "-2σ", "52H↑", "52H↓")
     lv_w = (1.2, 2.5, 1.5, 3.0, 3.0, 2.2, 3.0, 2.5, 1.5, 1.2, 2.8, 2.8)
-
     for i in range(sim_start, ev_idx + 1):
         ci, oi, hi_i, lo_i = float(c[i]), float(o[i]), float(h[i]), float(l[i])
         clv_i, rv_i, hv_i = float(clv_s[i]), float(raw_rvol_s[i]), bool(has_vol_arr[i])
@@ -1636,8 +1583,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
         is_52h_lead = bull_win and fb_sn == "52H↑" and (not has_bear_onay) and g_ok and (not conf_dist) and abv_vw and abv_f and abv_s and mtf_ok and skor >= 72 and (not is_overext) and (not rr_bad) and vw_zr_i < 3.0
         mid_rally_ok = (not abv_s) and abv_f and (abv_vw or abv_pc) and (conf_accum or valid_bull_swp) and mw_i >= 0 and mm_i >= -1 and skor >= 55 and rr_val_i >= 1.5 and (not res_w) and (not is_overext)
         rvol_r_i = r_half(rv_i, 1)
-
-        def _buy_gate(tgt, is_dip):
+          def _buy_gate(tgt, is_dip):
             if stale_i: return "Bayat Veri ⚠"
             if is_illiq_i: return "Sığ Tahta · İzle"
             if er_lock_i: return "Bilanço · İzle ⚠"
@@ -1755,7 +1701,6 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
                 "sym_rs_ch": sym_rs_ch, "rs_comp": rs_comp_i, "is_rs_lead": is_rs_lead, "rs_new_hi": rs_new_hi_i,
                 "is_rs_cool": is_rs_cool, "is_rs_weak": is_rs_weak, "idx_b_ch": idx_b_ch, "idx_m_ch": idx_m_ch,
             }
-
     if last_st is None:
         return None
 
@@ -1927,7 +1872,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
     kon_t = f"{d_sup_sn}/{d_res_sn}" if (d_sup_sn and d_res_sn) else ("52H↑ Üstü" if d_sup_sn else ("52H↓ Altı" if d_res_sn else "Açık Alan"))
     liq_t = (fmt_usd(st["day_turn"]) + ("⚠" if st["is_illiq"] else "")) if (st["hv"] and st["day_turn"]) else "-"
     yapi_b = "VCP Hazır" if st["vcp_valid"] else ("Aşırı Prim" if disp_z_ext else ("Aşırı İsk." if disp_z_dip else ("Uzamış ⚠" if disp_overext else "Normal")))
-    yapi_t = "Bayat Veri ⚠" if is_stale else (f"📅 Blnç {earn_days}g⚠" if earn_risk else (f"VIX {int(r_half(st['vix_c'], 0))} ⚠" if st["vix_panic"] else (f"{yapi_b} · VIX⚠" if st["vix_high"] else yapi_b)))
+    yapi_t = "Bayat Veri ⚠" if is_stale else (f"📅 Blnç {earn_days}g⚠" if earn_risk else (f"VIX {int(r_half(st['vix_c'], 0))} ⚠" if st["vix_panic"] else (f"{yapi_b} · VIX ⚠" if st["vix_high"] else yapi_b)))
     yp_c = "rhi" if (is_stale or st["vix_panic"]) else ("org" if earn_risk else ("g" if (st["vcp_valid"] or disp_z_dip) else ("r" if disp_z_ext else ("org" if disp_overext else ("amb" if st["vix_high"] else "neu")))))
     pos_t = "Zirve" if disp_pos_52 >= 97 else ("Dip" if disp_pos_52 <= 3 else f"%{int(r_half(disp_pos_52, 0))}")
     vw_dir = "↗" if st["vw_slp"] > 0.12 else ("↘" if st["vw_slp"] < -0.12 else "→")
@@ -2250,7 +2195,6 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
                 if d_date == clk["today_loc"] and clk["mkt_open_now"]:
                     patched.loc[tgt_ts, "High"] = max(float(patched.loc[tgt_ts, "High"]), float(row["High"]))
                     patched.loc[tgt_ts, "Low"] = min(float(patched.loc[tgt_ts, "Low"]), float(row["Low"]))
-                    patched.loc[tgt_ts, "Close"] = r_c
                     if new_v > old_v:
                         patched.loc[tgt_ts, "Volume"] = new_v
                 elif old_v <= 0 and new_v > 0:
@@ -2258,6 +2202,8 @@ def patch_daily_with_60m(daily_df, hourly_df, yahoo_sym, mkt, now_utc):
         return patched[~patched.index.duplicated(keep="last")].sort_index(), synth_last
     except Exception:
         return daily_df, False
+
+
 def resample_ohlcv(df, rule):
     if df is None or len(df) == 0:
         return None
@@ -2332,13 +2278,12 @@ def build_compass(daily_map):
         chg = ((last_c - prev_c) / prev_c) * 100.0 if prev_c > 0 else 0.0
         out.append({"s": title, "sub": sub, "p": round(last_c, 2), "c": round(chg, 2)})
     return out
-
-
-# ---------------- BINANCE 1:1 MOTORU (50 COIN · 466G 4H LTF) ----------------
-def bn_get_json(path, timeout=10, retries=3):
+# ---------------- BINANCE 1:1 MOTORU (50 COIN · 466G 4H LTF · DUVAR · FONLAMA) ----------------
+def bn_get_json(path, timeout=10, retries=3, bases=None):
+    base_list = bases if bases else BINANCE_BASES
     for attempt in range(retries):
-        for base in BINANCE_BASES:
-            req = urllib.request.Request(base + path, headers={"User-Agent": "GlobalPiyasa/4.1"})
+        for base in base_list:
+            req = urllib.request.Request(base + path, headers={"User-Agent": "GlobalPiyasa/4.2"})
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
                     if resp.status == 200:
@@ -2369,7 +2314,7 @@ def klines_to_df(raw, min_rows=3):
 
 
 def fetch_bn_4h_365d(pair):
-    """365G + 90G hafiza = 466 gunluk saf 4H LTF (2800 mum · sifir ek istek)."""
+    """365G + 90G hafiza = 466 gunluk saf 4H LTF (2800 mum)."""
     r1 = bn_get_json(f"/api/v3/klines?symbol={pair}&interval=4h&limit=1000")
     if not isinstance(r1, list) or not r1:
         return None
@@ -2389,7 +2334,47 @@ def fetch_bn_4h_365d(pair):
     return klines_to_df(all_raw, min_rows=20)
 
 
-def process_one_crypto(item, btc_ctx, vix_series, now_utc):
+def find_biggest_wall(levels, ref_price):
+    if not isinstance(levels, list) or not levels or not ref_price or ref_price <= 0:
+        return None, None
+    step = max(ref_price * 0.0025, 1e-12)
+    buckets = {}
+    for row in levels:
+        try:
+            p, q = float(row[0]), float(row[1])
+            usd = p * q
+            if usd <= 0 or not math.isfinite(usd):
+                continue
+            key = int(math.floor(p / step))
+            if key in buckets:
+                buckets[key][0] += usd
+                buckets[key][1] += p * usd
+            else:
+                buckets[key] = [usd, p * usd]
+        except Exception:
+            continue
+    if not buckets:
+        return None, None
+    best_usd, best_wsum = max(buckets.values(), key=lambda x: x[0])
+    return round(best_usd, 2), round_px(best_wsum / best_usd)
+
+
+def fetch_bn_funding():
+    raw = bn_get_json("/fapi/v1/premiumIndex", timeout=8, retries=2, bases=["https://fapi.binance.com"])
+    fmap = {}
+    if isinstance(raw, list):
+        for item in raw:
+            try:
+                sym = item.get("symbol")
+                rate = float(item.get("lastFundingRate")) * 100.0
+                if sym and math.isfinite(rate):
+                    fmap[sym] = round(rate, 4)
+            except Exception:
+                continue
+    return fmap
+
+
+def process_one_crypto(item, btc_ctx, vix_series, funding_map, now_utc):
     sym, name, sec = item
     pair = sym + "USDT"
     kd = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1d&limit=520"), min_rows=20)
@@ -2398,6 +2383,7 @@ def process_one_crypto(item, btc_ctx, vix_series, now_utc):
     kw = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1w&limit=120"), min_rows=15)
     km = klines_to_df(bn_get_json(f"/api/v3/klines?symbol={pair}&interval=1M&limit=65"), min_rows=3)
     k4 = fetch_bn_4h_365d(pair)
+    ob = bn_get_json(f"/api/v3/depth?symbol={pair}&limit=100", timeout=8, retries=2)
 
     mtf_w_s = calc_mtf_series(kw, 10, 40, 52, max_tail=70, is_crp=True, is_mo=False)
     mtf_m_s = calc_mtf_series(km, 12, 36, 12, max_tail=40, is_crp=True, is_mo=True)
@@ -2413,20 +2399,27 @@ def process_one_crypto(item, btc_ctx, vix_series, now_utc):
     for x in tfs:
         x.pop("tb", None); x.pop("tbr", None)
 
+    px = float(kd["Close"].iloc[-1])
+    bid_w, bid_p = find_biggest_wall(ob.get("bids") if isinstance(ob, dict) else None, px)
+    ask_w, ask_p = find_biggest_wall(ob.get("asks") if isinstance(ob, dict) else None, px)
+    fr_val = funding_map.get(pair, funding_map.get("1000" + pair))
+
     chgs = calc_period_changes(kd, is_crp=True)
     last_dt = kd.index[-2].strftime("%d.%m") if len(kd) >= 2 else kd.index[-1].strftime("%d.%m")
     return {
         "s": sym, "n": name, "sec": sec, "m": "CRYPTO", "cur": "$", "tv": f"BINANCE:{pair}",
-        "p": round_px(float(kd["Close"].iloc[-1])), "dt": last_dt, "u3": u3, "d3": d3,
+        "p": round_px(px), "dt": last_dt, "u3": u3, "d3": d3, "fr": fr_val,
+        "bidW": bid_w, "bidP": bid_p, "askW": ask_w, "askP": ask_p,
         **chgs, "t": {"1G": res_1g, "1H": res_1h, "1A": res_1a},
     }
 
 
 def fetch_all_crypto(vix_series, now_utc):
-    print(f"[6/6] {len(CRYPTO_LIST)} Binance kripto icin 1:1 1G/1H/1A + 466G 4H LTF cekiliyor...")
+    print(f"[6/6] {len(CRYPTO_LIST)} Binance kripto icin 1:1 1G/1H/1A + 466G 4H LTF + duvar cekiliyor...")
     bd = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=520"), min_rows=20)
     bw = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=120"), min_rows=15)
     bm = klines_to_df(bn_get_json("/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=65"), min_rows=3)
+    funding_map = fetch_bn_funding()
     btc_ctx = {
         "1G": {"df": calc_idx_series(bd, "1G", True), "open": True},
         "1H": {"df": calc_idx_series(bw, "1H", True), "open": True},
@@ -2434,7 +2427,7 @@ def fetch_all_crypto(vix_series, now_utc):
     }
     order_map, out = {item[0]: idx for idx, item in enumerate(CRYPTO_LIST)}, []
     with ThreadPoolExecutor(max_workers=5) as ex:
-        futs = {ex.submit(process_one_crypto, item, btc_ctx, vix_series, now_utc): item[0] for item in CRYPTO_LIST}
+        futs = {ex.submit(process_one_crypto, item, btc_ctx, vix_series, funding_map, now_utc): item[0] for item in CRYPTO_LIST}
         for f in as_completed(futs):
             try:
                 res = f.result()
@@ -2445,8 +2438,6 @@ def fetch_all_crypto(vix_series, now_utc):
     print(f"[6/6] Binance kripto tamamlandi: {len(out)}/{len(CRYPTO_LIST)} coin")
     out.sort(key=lambda x: order_map.get(x["s"], 999))
     return out
-
-
 def main():
     t0 = time.time()
     now_utc = datetime.now(timezone.utc)
@@ -2596,8 +2587,10 @@ def main():
         idx_name = b_obj.get("name", "SPY")
         rs_fx_s = fx_eur_map.get(cur) if (b_key == "EU" and cur != "€") else (fx_usd_map.get(cur) if (b_key in ("US", "ETF", "ASIA") and cur != "$") else None)
 
-        mtf_w_s = calc_mtf_series(w_df, 10, 40, 52, max_tail=70, is_crp=False, is_mo=False)
-        mtf_m_s = calc_mtf_series(m_df, 12, 36, 12, max_tail=40, is_crp=False, is_mo=True)
+        w_open = bool(w_df is not None and len(w_df) > 0 and is_bar_open_now(w_df.index[-1], "1H", y_sym, mkt, now_utc, synth_last))
+        m_open = bool(m_df is not None and len(m_df) > 0 and is_bar_open_now(m_df.index[-1], "1A", y_sym, mkt, now_utc, synth_last))
+        mtf_w_s = calc_mtf_series(w_df, 10, 40, 52, max_tail=70, is_crp=False, is_mo=False, daily_index=d_df.index, is_open_last=w_open)
+        mtf_m_s = calc_mtf_series(m_df, 12, 36, 12, max_tail=40, is_crp=False, is_mo=True, daily_index=d_df.index, is_open_last=m_open)
         ed_val = earn_map.get(y_sym)
 
         res_1g = analyze_tf(d_df, "1G", y_sym, sym, mkt, usd_rate, rs_fx_s, mtf_w_s, mtf_m_s, b_obj.get("1G"), idx_name, dxy_corr, now_utc, ltf_df=None, earn_days=ed_val, vix_series=vix_series, synth_last=synth_last)
