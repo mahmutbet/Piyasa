@@ -1583,7 +1583,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
         is_52h_lead = bull_win and fb_sn == "52H↑" and (not has_bear_onay) and g_ok and (not conf_dist) and abv_vw and abv_f and abv_s and mtf_ok and skor >= 72 and (not is_overext) and (not rr_bad) and vw_zr_i < 3.0
         mid_rally_ok = (not abv_s) and abv_f and (abv_vw or abv_pc) and (conf_accum or valid_bull_swp) and mw_i >= 0 and mm_i >= -1 and skor >= 55 and rr_val_i >= 1.5 and (not res_w) and (not is_overext)
         rvol_r_i = r_half(rv_i, 1)
-def _buy_gate(tgt, is_dip):
+        def _buy_gate(tgt, is_dip):
             if stale_i: return "Bayat Veri ⚠"
             if is_illiq_i: return "Sığ Tahta · İzle"
             if er_lock_i: return "Bilanço · İzle ⚠"
@@ -1591,7 +1591,7 @@ def _buy_gate(tgt, is_dip):
             if mkt_hard_lock_i or (mkt_soft_lock_i and not leader_ovr) or ((not is_dip) and idx_crash_b): return "Piyasa Kilitli"
             if is_dip: return "Dip · Temkinli ⚠" if (idx_reg_br or vix_panic_i or mkt_soft_lock_i) else "Dip Dönüş · Pilot"
             return "Temkinli Al ⚠" if (idx_headw or vix_panic_i or dist_warn_i or mkt_soft_lock_i) else tgt
-def _sell_gate(sc_thr, in_prem):
+        def _sell_gate(sc_thr, in_prem):
             if stale_i: return "Bayat Veri ⚠"
             if soft_sma_dip: return "Düzeltme · İzle"
             if soft_sup_hold: return "Destek İzle"
