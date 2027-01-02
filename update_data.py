@@ -1591,8 +1591,7 @@ def _buy_gate(tgt, is_dip):
             if mkt_hard_lock_i or (mkt_soft_lock_i and not leader_ovr) or ((not is_dip) and idx_crash_b): return "Piyasa Kilitli"
             if is_dip: return "Dip · Temkinli ⚠" if (idx_reg_br or vix_panic_i or mkt_soft_lock_i) else "Dip Dönüş · Pilot"
             return "Temkinli Al ⚠" if (idx_headw or vix_panic_i or dist_warn_i or mkt_soft_lock_i) else tgt
-
-        def _sell_gate(sc_thr, in_prem):
+def _sell_gate(sc_thr, in_prem):
             if stale_i: return "Bayat Veri ⚠"
             if soft_sma_dip: return "Düzeltme · İzle"
             if soft_sup_hold: return "Destek İzle"
