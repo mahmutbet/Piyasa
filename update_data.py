@@ -1603,7 +1603,7 @@ def analyze_tf(df, tf_tag, yahoo_sym, sym, mkt, usd_rate, rs_fx_series,
 
         k_now = "Denge · Bekle"
         if stale_i:
-        k_now = "Bayat Veri ⚠"
+            k_now = "Bayat Veri ⚠"
         elif z_ext:
             if conf_dist or valid_bear_swp or has_bear_onay or (conf_is_red and ((not hv_i) or rvol_r_i >= 1.5)): k_now = "Kâr Al ⚠"
             elif is_52h_lead: k_now = _buy_gate("Güçlü Alım" if (fb_fast and is_rs_lead and vol_ok) else "Alım Başladı", False)
