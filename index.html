@@ -3,36 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<meta name="theme-color" content="#090D16" />
+<meta name="theme-color" content="#070B12" />
 <title>GlobalPiyasa · Kurumsal Masa</title>
 <style>
   :root {
-    --bg: #090D16;
-    --bg2: #0F1523;
-    --card: #121927;
-    --card2: #172033;
-    --border: #232F46;
-    --border2: #2D3C59;
+    --bg: #070B12;
+    --bg2: #0D121D;
+    --card: #101622;
+    --card2: #161E2E;
+    --tbl-bg: #131722;
+    --tbl-hdr: #1E222D;
+    --tbl-bd: rgba(148, 163, 184, 0.24);
+    --border: #1F2A3E;
+    --border2: #2C3B57;
     --txt: #F1F5F9;
-    --muted: #8FA0BC;
+    --muted: #94A3B8;
     --dim: #64748B;
     --gold: #F59E0B;
     --g-hi: #00C853;
-    --g: #16A34A;
-    --g-bg: rgba(22, 163, 74, 0.16);
-    --g-bd: rgba(34, 197, 94, 0.38);
-    --r-hi: #EF4444;
-    --r: #DC2626;
-    --r-bg: rgba(220, 38, 38, 0.16);
-    --r-bd: rgba(239, 68, 68, 0.38);
-    --a-bg: rgba(217, 119, 6, 0.18);
-    --a-bd: rgba(245, 158, 11, 0.42);
-    --t-bg: rgba(15, 118, 110, 0.22);
-    --t-bd: rgba(20, 184, 166, 0.42);
-    --s-bg: rgba(3, 105, 161, 0.22);
-    --s-bd: rgba(56, 189, 248, 0.42);
-    --p-bg: rgba(124, 58, 237, 0.20);
-    --p-bd: rgba(167, 139, 250, 0.45);
+    --g: #15803D;
+    --r: #B91C1C;
+    --r-hi: #7F1D1D;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -40,295 +31,266 @@
     color: var(--txt);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
     font-size: 13px;
-    line-height: 1.35;
-    padding-bottom: 42px;
+    line-height: 1.3;
+    padding-bottom: 44px;
     overflow-x: hidden;
   }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 10px 10px 0; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 10px 9px 0; }
 
-  /* Top Header */
+  /* Ust Terminal Bar */
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; margin-bottom: 10px;
+    gap: 8px; margin-bottom: 9px;
   }
-  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .brand-dot {
-    width: 10px; height: 10px; border-radius: 50%;
-    background: var(--g-hi); box-shadow: 0 0 10px var(--g-hi);
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    background: var(--g-hi); box-shadow: 0 0 9px var(--g-hi);
   }
-  .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
-  .brand span { font-size: 11px; color: var(--gold); font-weight: 700; margin-left: 4px; }
-  .upd-wrap { display: flex; align-items: center; gap: 6px; }
-  .upd-txt { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .brand h1 { font-size: 14.5px; font-weight: 900; letter-spacing: -0.3px; white-space: nowrap; }
+  .brand span {
+    font-size: 10px; color: var(--gold); font-weight: 800; margin-left: 5px;
+    letter-spacing: 0.4px;
+  }
+  .upd-wrap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .upd-txt { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .btn-ico {
     background: var(--card2); border: 1px solid var(--border2); color: var(--txt);
-    border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-weight: 800; cursor: pointer;
   }
   .btn-ico:active { transform: scale(0.96); }
 
-  /* Compass Strip & Macro VIX Regime Banner */
+  /* Piyasa Pusulasi & VIX Makro Serit */
   .compass {
-    display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; margin-bottom: 7px;
     scrollbar-width: none;
   }
   .compass::-webkit-scrollbar { display: none; }
   .cmp-item {
-    flex: 0 0 auto; min-width: 106px; background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; padding: 7px 9px;
+    flex: 0 0 auto; min-width: 102px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 9px; padding: 6px 8px;
   }
-  .cmp-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .cmp-s { font-size: 10.5px; font-weight: 800; color: var(--muted); }
-  .cmp-c { font-size: 10.5px; font-weight: 800; }
-  .cmp-p { font-size: 13px; font-weight: 800; margin-top: 2px; }
-  .cmp-sub { font-size: 9.5px; color: var(--dim); margin-top: 1px; white-space: nowrap; }
+  .cmp-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+  .cmp-s { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .cmp-c { font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cmp-p { font-size: 12.5px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .cmp-sub { font-size: 9px; color: var(--dim); margin-top: 1px; white-space: nowrap; }
   .vix-banner {
-    display: none; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px;
-    font-size: 11px; font-weight: 800; text-align: center;
+    display: none; border-radius: 9px; padding: 7px 9px; margin-bottom: 8px;
+    font-size: 10.8px; font-weight: 800; text-align: center;
   }
-  .vix-banner.hi { background: var(--a-bg); border: 1px solid var(--a-bd); color: #FDE68A; }
-  .vix-banner.pn { background: rgba(185, 28, 28, 0.28); border: 1px solid var(--r-bd); color: #FECACA; }
+  .vix-banner.hi { background: rgba(180, 83, 9, 0.25); border: 1px solid rgba(245, 158, 11, 0.45); color: #FDE68A; }
+  .vix-banner.pn { background: rgba(127, 29, 29, 0.45); border: 1px solid rgba(239, 68, 68, 0.55); color: #FECACA; }
 
-  /* Search */
-  .search-box { position: relative; margin-bottom: 9px; }
+  /* Arama & Sekmeler */
+  .search-box { position: relative; margin-bottom: 8px; }
   .search-box input {
     width: 100%; background: var(--card); border: 1px solid var(--border2); color: var(--txt);
-    border-radius: 12px; padding: 10px 36px 10px 34px; font-size: 13px; outline: none;
+    border-radius: 10px; padding: 9px 34px 9px 32px; font-size: 12.5px; outline: none;
   }
   .search-box input:focus { border-color: var(--gold); }
-  .search-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 13px; }
+  .search-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 12.5px; }
   .search-clr {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
     background: var(--card2); border: none; color: var(--muted); border-radius: 50%;
-    width: 22px; height: 22px; font-size: 12px; cursor: pointer; display: none;
+    width: 21px; height: 21px; font-size: 11px; cursor: pointer; display: none;
   }
-
-  /* Market Tabs */
-  .hscroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .hscroll { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
   .hscroll::-webkit-scrollbar { display: none; }
   .mkt-btn {
-    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    border-radius: 11px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 9px; padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
     white-space: nowrap;
   }
   .mkt-btn .cnt {
     background: rgba(148, 163, 184, 0.14); color: var(--muted);
-    padding: 1px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 800;
+    padding: 1px 5px; border-radius: 6px; font-size: 10px; font-weight: 800;
   }
-  .mkt-btn.active {
-    background: rgba(245, 158, 11, 0.14); border-color: var(--gold); color: var(--txt);
-  }
+  .mkt-btn.active { background: rgba(245, 158, 11, 0.14); border-color: var(--gold); color: var(--txt); }
   .mkt-btn.active .cnt { background: rgba(245, 158, 11, 0.25); color: #FDE68A; }
 
-  /* Breadth Box */
+  /* Piyasa Genisligi */
   .breadth {
-    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
-    padding: 10px 11px; margin: 4px 0 9px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 9px 10px; margin: 3px 0 8px;
   }
-  .br-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-  .br-title { font-size: 12px; font-weight: 800; }
-  .br-pct { font-size: 12px; font-weight: 800; }
-  .br-bar {
-    height: 6px; border-radius: 99px; background: rgba(239, 68, 68, 0.45);
-    overflow: hidden; margin-bottom: 9px;
-  }
-  .br-fill { height: 100%; background: linear-gradient(90deg, #16A34A, #22C55E); border-radius: 99px; transition: width 0.25s; }
-  .br-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .br-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .br-title { font-size: 11.5px; font-weight: 800; }
+  .br-pct { font-size: 11.5px; font-weight: 900; }
+  .br-bar { height: 5px; border-radius: 99px; background: rgba(220, 38, 38, 0.45); overflow: hidden; margin-bottom: 8px; }
+  .br-fill { height: 100%; background: linear-gradient(90deg, #15803D, #00C853); border-radius: 99px; transition: width 0.25s; }
+  .br-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .br-pill {
-    background: var(--bg2); border: 1px solid var(--border); border-radius: 9px;
-    padding: 5px 4px; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted);
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 4px 3px; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--muted);
   }
-  .br-pill.g { color: #4ADE80; border-color: rgba(34, 197, 94, 0.25); }
-  .br-pill.a { color: #FBBF24; border-color: rgba(245, 158, 11, 0.25); }
-  .br-pill.r { color: #F87171; border-color: rgba(239, 68, 68, 0.25); }
+  .br-pill.g { color: #4ADE80; border-color: rgba(34, 197, 94, 0.28); }
+  .br-pill.a { color: #FBBF24; border-color: rgba(245, 158, 11, 0.28); }
+  .br-pill.r { color: #F87171; border-color: rgba(239, 68, 68, 0.28); }
 
-  /* TF & View Selector */
+  /* Zaman Dilimi, Gorunum, Filtre & Siralama */
   .tf-box {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
-    padding: 5px; margin-bottom: 8px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 4px; margin-bottom: 7px;
   }
   .tf-btn {
-    background: transparent; border: 1px solid transparent; border-radius: 9px;
-    padding: 7px 4px; text-align: center; cursor: pointer; color: var(--muted);
+    background: transparent; border: 1px solid transparent; border-radius: 8px;
+    padding: 6px 3px; text-align: center; cursor: pointer; color: var(--muted);
   }
-  .tf-btn .t1 { display: block; font-size: 12px; font-weight: 800; }
-  .tf-btn .t2 { display: block; font-size: 9.5px; color: var(--dim); margin-top: 1px; }
-  .tf-btn.active {
-    background: rgba(245, 158, 11, 0.14); border-color: var(--gold); color: #FDE68A;
-  }
+  .tf-btn .t1 { display: block; font-size: 11.5px; font-weight: 800; }
+  .tf-btn .t2 { display: block; font-size: 9px; color: var(--dim); margin-top: 1px; }
+  .tf-btn.active { background: rgba(245, 158, 11, 0.14); border-color: var(--gold); color: #FDE68A; }
   .tf-btn.active .t2 { color: #FCD34D; }
-  .view-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .view-box { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 7px; }
   .view-btn {
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    border-radius: 10px; padding: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+    border-radius: 9px; padding: 7px; font-size: 11.5px; font-weight: 800; cursor: pointer;
   }
   .view-btn.active { background: var(--card2); border-color: var(--border2); color: var(--txt); }
-
-  /* Filter Chips & Sort Box */
   .fchip {
-    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    border-radius: 9px; padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
     white-space: nowrap;
   }
-  .fchip .fc { background: rgba(148, 163, 184, 0.15); padding: 1px 5px; border-radius: 7px; font-size: 10px; font-weight: 800; }
-  .fchip.active { background: var(--p-bg); border-color: var(--p-bd); color: #EDE9FE; }
-  .fchip.active .fc { background: rgba(167, 139, 250, 0.28); color: #fff; }
-  .fchip.u3chip.active { background: rgba(16, 185, 129, 0.20); border-color: #34D399; color: #D1FAE5; }
+  .fchip .fc { background: rgba(148, 163, 184, 0.15); padding: 1px 5px; border-radius: 6px; font-size: 9.5px; font-weight: 800; }
+  .fchip.active { background: rgba(124, 58, 237, 0.24); border-color: rgba(167, 139, 250, 0.52); color: #EDE9FE; }
+  .fchip.active .fc { background: rgba(167, 139, 250, 0.30); color: #fff; }
+  .fchip.u3chip.active { background: rgba(16, 185, 129, 0.22); border-color: #34D399; color: #D1FAE5; }
   .sort-wrap {
-    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
-    padding: 9px 10px; margin: 4px 0 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 8px 9px; margin: 3px 0 9px;
   }
-  .sort-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-  .sort-ttl { font-size: 11px; font-weight: 700; color: var(--muted); }
-  .sort-cnt { font-size: 11px; font-weight: 800; color: var(--dim); }
-  .sort-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .sort-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .sort-ttl { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .sort-cnt { font-size: 10.5px; font-weight: 800; color: var(--dim); }
+  .sort-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .sort-btn {
     background: var(--bg2); border: 1px solid var(--border); color: var(--muted);
-    border-radius: 8px; padding: 6px 2px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    border-radius: 7px; padding: 5px 2px; font-size: 10px; font-weight: 800; cursor: pointer;
     text-align: center; white-space: nowrap;
   }
-  .sort-btn.active { background: var(--g-bg); border-color: var(--g-bd); color: #4ADE80; }
+  .sort-btn.active { background: rgba(21, 128, 61, 0.25); border-color: rgba(34, 197, 94, 0.45); color: #4ADE80; }
   .crp-banner {
-    display: none; background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.3);
-    color: #BAE6FD; border-radius: 10px; padding: 8px 11px; margin-bottom: 9px;
-    font-size: 11.5px; font-weight: 700; text-align: center;
+    display: none; background: rgba(2, 132, 199, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #BAE6FD; border-radius: 9px; padding: 6px 10px; margin-bottom: 8px;
+    font-size: 10.8px; font-weight: 800; text-align: center;
   }
-    /* Asset Card */
+  /* Varlik Karti & Ust Baslik */
   .card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 15px;
-    padding: 12px; margin-bottom: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 10px; margin-bottom: 10px;
   }
-  .card.u3-glow { border-color: rgba(34, 197, 94, 0.45); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.12) inset; }
-  .c-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 9px; }
-  .c-left { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
+  .card.u3-glow { border-color: rgba(0, 200, 83, 0.48); box-shadow: 0 0 0 1px rgba(0, 200, 83, 0.14) inset; }
+  .c-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; margin-bottom: 7px; }
+  .c-left { display: flex; gap: 6px; align-items: flex-start; min-width: 0; }
   .star-btn {
-    background: transparent; border: none; color: var(--dim); font-size: 18px;
-    line-height: 1; cursor: pointer; padding: 2px 0;
+    background: transparent; border: none; color: var(--dim); font-size: 17px;
+    line-height: 1; cursor: pointer; padding: 2px 0; flex-shrink: 0;
   }
   .star-btn.fav { color: var(--gold); }
-  .c-title-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .c-sym { font-size: 16px; font-weight: 900; letter-spacing: -0.2px; }
+  .c-title-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .c-sym { font-size: 15.5px; font-weight: 900; letter-spacing: -0.25px; }
   .tag {
-    font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+    font-size: 9px; font-weight: 800; padding: 1.5px 5px; border-radius: 5px;
     background: var(--card2); border: 1px solid var(--border2); color: var(--muted);
-  }
-  .tag-cls { background: rgba(15, 118, 110, 0.18); border-color: rgba(45, 212, 191, 0.38); color: #99F6E4; }
-  .tag-liv { background: rgba(217, 119, 6, 0.18); border-color: rgba(245, 158, 11, 0.42); color: #FDE68A; }
-  .tag-syn { background: rgba(14, 165, 233, 0.18); border-color: rgba(56, 189, 248, 0.45); color: #BAE6FD; }
-  .tag-stl { background: rgba(185, 28, 28, 0.28); border-color: var(--r-bd); color: #FECACA; }
-  .tag-ern { background: rgba(234, 88, 12, 0.22); border-color: rgba(251, 146, 60, 0.48); color: #FDBA74; }
-  .tag-sc { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px; }
-  .tag-u3 {
-    font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 6px;
-    background: rgba(16, 185, 129, 0.22); border: 1px solid #34D399; color: #6EE7B7;
-  }
-  .c-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 215px; }
-  .c-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .c-px-wrap { text-align: right; }
-  .c-px { font-size: 16px; font-weight: 900; letter-spacing: -0.3px; }
-  .c-chg { font-size: 11.5px; font-weight: 800; margin-top: 1px; }
-  .tv-btn {
-    text-decoration: none; background: var(--card2); border: 1px solid var(--border2);
-    color: var(--gold); font-size: 11px; font-weight: 900; padding: 7px 9px; border-radius: 9px;
     white-space: nowrap;
   }
-  .tv-btn:active { background: var(--a-bg); border-color: var(--gold); }
+  .tag-cls { background: rgba(15, 118, 110, 0.22); border-color: rgba(45, 212, 191, 0.40); color: #99F6E4; }
+  .tag-liv { background: rgba(180, 83, 9, 0.24); border-color: rgba(245, 158, 11, 0.45); color: #FDE68A; }
+  .tag-syn { background: rgba(2, 132, 199, 0.22); border-color: rgba(56, 189, 248, 0.45); color: #BAE6FD; }
+  .tag-stl { background: rgba(127, 29, 29, 0.55); border-color: rgba(239, 68, 68, 0.55); color: #FECACA; }
+  .tag-ern { background: rgba(194, 65, 12, 0.30); border-color: rgba(251, 146, 60, 0.55); color: #FDBA74; }
+  .tag-sc { font-size: 10px; font-weight: 900; padding: 1.5px 6px; border-radius: 5px; }
+  .tag-u3 {
+    font-size: 9px; font-weight: 900; padding: 1.5px 5px; border-radius: 5px;
+    background: rgba(0, 200, 83, 0.20); border: 1px solid #22C55E; color: #86EFAC;
+  }
+  .c-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 205px; }
+  .c-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .c-px-wrap { text-align: right; }
+  .c-px { font-size: 15.5px; font-weight: 900; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
+  .c-chg { font-size: 11px; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .tv-btn {
+    text-decoration: none; background: var(--card2); border: 1px solid var(--border2);
+    color: var(--gold); font-size: 10.5px; font-weight: 900; padding: 7px 8px; border-radius: 8px;
+    white-space: nowrap;
+  }
+  .tv-btn:active { background: rgba(245, 158, 11, 0.20); border-color: var(--gold); }
 
-  /* Period Boxes, Buyer/Seller Bar & Decision Strip */
-  .per-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 8px; }
+  /* 6'li Getiri Seridi */
+  .per-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 7px; }
   .per-box {
-    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 5px 2px; text-align: center;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 7px;
+    padding: 4px 2px; text-align: center;
   }
   .per-box.hi { border-color: var(--gold); background: rgba(245, 158, 11, 0.08); }
-  .per-k { display: block; font-size: 9.5px; color: var(--dim); font-weight: 700; }
-  .per-v { display: block; font-size: 11px; font-weight: 800; margin-top: 2px; }
-  .bs-bar {
-    display: flex; height: 22px; border-radius: 7px; overflow: hidden;
-    font-size: 10.5px; font-weight: 900; margin-bottom: 8px;
-  }
-  .bs-buy {
-    background: linear-gradient(90deg, #16A34A, #22C55E); color: #052E16;
-    display: flex; align-items: center; padding-left: 8px; white-space: nowrap; overflow: hidden;
-  }
-  .bs-sell {
-    background: linear-gradient(90deg, #DC2626, #EF4444); color: #FFF1F2;
-    display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; white-space: nowrap; overflow: hidden;
-  }
-  .dec-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px; }
-  .dec-pill { font-size: 12px; font-weight: 900; padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border2); white-space: nowrap; }
-  .ony-pill { font-size: 11px; font-weight: 800; padding: 6px 9px; border-radius: 9px; border: 1px solid var(--border2); white-space: nowrap; }
-  .idx-row { display: flex; gap: 5px; margin-bottom: 7px; }
-  .idx-pill {
-    flex: 1 1 auto; min-width: 0; text-align: center; border-radius: 8px;
-    padding: 5px 5px; font-size: 10.2px; font-weight: 800; letter-spacing: -0.25px;
-    white-space: nowrap; border: 1px solid var(--border); background: var(--bg2); color: var(--txt);
-  }
-  .idx-pill.rs-pill { flex: 1.05 1 auto; }
+  .per-k { display: block; font-size: 8.8px; color: var(--dim); font-weight: 800; }
+  .per-v { display: block; font-size: 10.2px; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
 
-  /* Metrics, S/R, Orderbook & Funding */
-  .m-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
-  .m-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
-  .mbox { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 7px; min-width: 0; }
-  .mk { font-size: 9px; font-weight: 800; color: var(--dim); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mv { font-size: 11.5px; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mv.kon-mv { font-size: 10.8px; letter-spacing: -0.25px; }
-  .mv-sub { font-size: 9.8px; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
-  .sr-box { background: var(--bg2); border-radius: 10px; padding: 7px 9px; border: 1px solid var(--border); }
-  .sr-box.sup { border-left: 3px solid #22C55E; }
-  .sr-box.res { border-left: 3px solid #EF4444; }
-  .sr-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  .sr-lbl { font-size: 9.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-  .sr-pct { font-size: 10.5px; font-weight: 800; }
-  .sr-px { font-size: 12.5px; font-weight: 900; margin-top: 3px; }
-  .sr-stop { font-size: 10px; font-weight: 800; color: #FBBF24; margin-top: 2px; }
-  .ob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 6px; }
-  .ob-box {
-    display: flex; justify-content: space-between; align-items: center;
-    background: var(--bg2); border: 1px solid var(--border); border-radius: 9px;
-    padding: 6px 8px; font-size: 10.5px; font-weight: 800;
+  /* TradingView Kurumsal Masa 1:1 9x4 Tablo */
+  .km-tbl {
+    width: 100%; border-collapse: collapse; table-layout: fixed;
+    background: var(--tbl-bg); border: 1px solid var(--tbl-bd);
+    border-radius: 8px; overflow: hidden;
   }
-  .ob-box.bid { border-left: 3px solid #38BDF8; color: #BAE6FD; }
-  .ob-box.ask { border-left: 3px solid #F97316; color: #FED7AA; }
-  .fr-bar {
-    display: flex; justify-content: space-between; align-items: center; margin-top: 6px;
-    background: var(--bg2); border: 1px solid var(--border); border-radius: 9px;
-    padding: 5px 9px; font-size: 10.5px; font-weight: 800;
+  .km-tbl td {
+    border: 1px solid var(--tbl-bd); text-align: center; vertical-align: middle;
+    padding: 4px 2px; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
   }
-  .fr-bar.hot { border-color: rgba(251, 146, 60, 0.5); background: rgba(234, 88, 12, 0.14); color: #FDBA74; }
-  .fr-bar.sqz { border-color: rgba(56, 189, 248, 0.45); background: rgba(3, 105, 161, 0.16); color: #BAE6FD; }
+  .km-tbl td.km-h {
+    background: var(--tbl-hdr); color: #94A3B8;
+    font-size: 8.6px; font-weight: 800; letter-spacing: 0.25px;
+    padding: 3px 2px; white-space: nowrap;
+  }
+  .km-tbl td.km-v {
+    color: #F1F5F9; font-size: 10px; font-weight: 800; line-height: 1.22;
+    padding: 5px 2px; word-break: break-word;
+  }
+  .km-tbl td.km-top {
+    color: #F1F5F9; font-size: 9.6px; font-weight: 800; line-height: 1.2;
+    padding: 5px 3px;
+  }
+  .km-sub { display: block; font-size: 8.7px; font-weight: 700; opacity: 0.90; margin-top: 1px; }
+  .km-px { display: block; font-size: 9.2px; font-weight: 800; color: #CBD5E1; margin-top: 1px; }
+  .km-kar { font-size: 9.8px; font-weight: 900; line-height: 1.2; }
 
-  /* 3'lu Grup Masasi & Semantic Colors */
-  .g3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
-  .g3-col { min-width: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; text-align: center; overflow: hidden; }
+  /* TradingView Pine Script 1:1 Tablo Hucre Renkleri */
+  .tv-neu { background: rgba(19, 23, 34, 0.90); }
+  .tv-ghi { background: rgba(0, 200, 83, 0.72); color: #FFFFFF !important; }
+  .tv-g   { background: rgba(21, 128, 61, 0.70); }
+  .tv-gs  { background: rgba(22, 101, 52, 0.48); }
+  .tv-tel { background: rgba(15, 118, 110, 0.75); }
+  .tv-dip { background: rgba(2, 132, 199, 0.82); }
+  .tv-sky { background: rgba(3, 105, 161, 0.65); }
+  .tv-amb { background: rgba(180, 83, 9, 0.72); }
+  .tv-org { background: rgba(194, 65, 12, 0.78); }
+  .tv-r   { background: rgba(185, 28, 28, 0.72); }
+  .tv-rhi { background: rgba(127, 29, 29, 0.88); }
+  .tv-rs  { background: rgba(153, 27, 27, 0.48); }
+
+  /* 3'lu Grup Masasi & Yardimci Renkler */
+  .g3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 5px; }
+  .g3-col {
+    min-width: 0; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 6px 4px; text-align: center; overflow: hidden;
+  }
   .g3-tf { font-size: 9.5px; font-weight: 900; color: var(--gold); margin-bottom: 4px; white-space: nowrap; }
   .g3-dec {
-    font-size: 9.5px; font-weight: 900; padding: 4px 3px; border-radius: 7px;
-    margin-bottom: 5px; border: 1px solid var(--border2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 9.2px; font-weight: 900; padding: 4px 3px; border-radius: 6px;
+    margin-bottom: 4px; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .g3-row { font-size: 9.2px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g3-row { font-size: 9px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g3-row b { color: var(--txt); }
   .pos { color: #4ADE80; } .neg { color: #F87171; } .amb { color: #FBBF24; }
   .org { color: #FB923C; } .sky { color: #38BDF8; } .tel { color: #2DD4BF; } .mut { color: var(--muted); }
-  .bg-ghi { background: rgba(0, 200, 83, 0.22); border-color: rgba(0, 200, 83, 0.55); color: #86EFAC; }
-  .bg-g   { background: var(--g-bg); border-color: var(--g-bd); color: #4ADE80; }
-  .bg-gs  { background: rgba(22, 163, 74, 0.10); border-color: rgba(34, 197, 94, 0.28); color: #86EFAC; }
-  .bg-dip { background: rgba(2, 132, 199, 0.26); border-color: rgba(56, 189, 248, 0.60); color: #BAE6FD; }
-  .bg-tel { background: var(--t-bg); border-color: var(--t-bd); color: #5EEAD4; }
-  .bg-sky { background: var(--s-bg); border-color: var(--s-bd); color: #7DD3FC; }
-  .bg-amb { background: var(--a-bg); border-color: var(--a-bd); color: #FCD34D; }
-  .bg-org { background: rgba(234, 88, 12, 0.22); border-color: rgba(251, 146, 60, 0.48); color: #FDBA74; }
-  .bg-r   { background: var(--r-bg); border-color: var(--r-bd); color: #FCA5A5; }
-  .bg-rhi { background: rgba(185, 28, 28, 0.28); border-color: rgba(239, 68, 68, 0.55); color: #FECACA; }
-  .bg-rs  { background: rgba(220, 38, 38, 0.10); border-color: rgba(239, 68, 68, 0.28); color: #FCA5A5; }
-  .bg-neu { background: var(--bg2); border-color: var(--border); color: var(--muted); }
   .empty {
-    text-align: center; padding: 36px 14px; color: var(--muted);
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    font-size: 13px; font-weight: 700;
+    text-align: center; padding: 34px 14px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    font-size: 12.5px; font-weight: 800;
   }
 </style>
 </head>
@@ -350,7 +312,7 @@
 
   <div class="search-box">
     <span class="search-ico">🔍</span>
-    <input type="text" id="searchInput" placeholder="Sembol, şirket, ETF veya coin ara (NVDA, THYAO, ETH)..." autocomplete="off" />
+    <input type="text" id="searchInput" placeholder="Sembol, şirket, ETF veya coin ara (NVDA, THYAO, BTC)..." autocomplete="off" />
     <button class="search-clr" id="clearSearch">✕</button>
   </div>
 
@@ -366,7 +328,7 @@
       <div class="br-pill g" id="stBuy">Saf Alım: 0</div>
       <div class="br-pill a" id="stVcp">VCP: 0</div>
       <div class="br-pill r" id="stSell">Kâr/Sat: 0</div>
-      <div class="br-pill" id="stCash">Nakit: 0</div>
+      <div class="br-pill" id="stCash">Kilit/Nakit: 0</div>
     </div>
   </div>
 
@@ -377,7 +339,7 @@
   </div>
 
   <div class="view-box" id="viewTabs">
-    <button class="view-btn active" data-v="list">Liste</button>
+    <button class="view-btn active" data-v="list">Kurumsal Masa</button>
     <button class="view-btn" data-v="group3">3'lü Grup Masası</button>
   </div>
 
@@ -399,7 +361,7 @@
     </div>
   </div>
 
-  <div class="crp-banner" id="cryptoStatus">Canlı Binance 1G / 1H / 1A Kripto Motoru yükleniyor...</div>
+  <div class="crp-banner" id="cryptoStatus"></div>
   <div id="cardsContainer"><div class="empty">Veriler yükleniyor...</div></div>
 </div>
 <script>
@@ -435,9 +397,8 @@
     } else { fb(); }
   }, true);
 })();
-
 // ============================================================================
-// GLOBAL STATE & FORMATTING HELPERS (352 HISSE/ETF + 50 KRIPTO = 402)
+// DURUM YONETIMI, SABITLER & TRADINGVIEW 1:1 FORMAT / RENK YARDIMCILARI
 // ============================================================================
 const STATE = {
   assets: [],
@@ -445,6 +406,7 @@ const STATE = {
   compass: [],
   vix: null,
   vixPrev: null,
+  updatedTs: 0,
   market: "US",
   tf: "1G",
   view: "list",
@@ -453,16 +415,23 @@ const STATE = {
   sortDir: "desc",
   query: "",
   favs: new Set(JSON.parse(localStorage.getItem("gp_favs_v2") || "[]")),
-  cryptoLoaded: false,
-  cryptoLoading: false,
-  cryptoFromServer: false,
+  cryptoLiveTs: 0,
+  cryptoLiveBusy: false,
 };
 
-const RISK_R_PCT = 1.0;
 const SORT_LABELS = { sc: "SKOR", c1g: "1G", c1h: "1H", c1a: "1A", c3a: "3A", c6a: "6A", c12a: "12A" };
+const BUY_DECISIONS = new Set([
+  "Güçlü Alım", "Alım Başladı", "Temkinli Al ⚠",
+  "Dip Dönüş · Pilot", "Dip · Temkinli ⚠", "+Ekle · 2. Kademe",
+]);
 const SHIELD_BLOCKED = new Set([
-  "Sığ Tahta · İzle", "Zayıf Hacim · İzle", "Endeks Baskısı · İzle",
-  "Bilanço · İzle ⚠", "Bayat Veri ⚠", "Stop Altı · İzle ⚠", "Gap Uzadı · Bekle"
+  "Sığ Tahta · İzle", "Zayıf Hacim · İzle", "Piyasa Kilitli",
+  "Bilanço · İzle ⚠", "Bayat Veri ⚠", "Sahte Kırılım · İptal ⚠",
+]);
+const NO_TR_RR = new Set([
+  "Nakitte Kal", "Piyasa Kilitli", "Satış Başladı", "Güçlü Satış", "Kâr Al ⚠",
+  "Sığ Tahta · İzle", "Bilanço · İzle ⚠", "Sahte Kırılım · İptal ⚠",
+  "Bayat Veri ⚠", "Aşırı Primli · Tut",
 ]);
 
 const MARKETS = [
@@ -485,896 +454,228 @@ const FILTERS = [
   { id: "pot", label: "👀 İzle / Temkinli" },
   { id: "wait", label: "⚖️ Bekle / Onay" },
   { id: "sell", label: "💰 Kâr / Sat" },
-  { id: "cash", label: "⛔ Nakit" },
+  { id: "cash", label: "⛔ Kilit / Nakit" },
 ];
-
-const CRYPTO_LIST = [
-  ["BTC", "Bitcoin", "Layer 1"], ["ETH", "Ethereum", "Layer 1"], ["SOL", "Solana", "Layer 1"],
-  ["BNB", "BNB Chain", "Borsa / L1"], ["XRP", "Ripple", "Odeme"], ["DOGE", "Dogecoin", "Meme"],
-  ["ADA", "Cardano", "Layer 1"], ["AVAX", "Avalanche", "Layer 1"], ["TRX", "TRON", "Layer 1"],
-  ["LINK", "Chainlink", "Oracle"], ["SUI", "Sui Network", "Layer 1"], ["POL", "Polygon", "Layer 2"],
-  ["DOT", "Polkadot", "Layer 0"], ["NEAR", "NEAR Protocol", "Yapay Zeka"], ["UNI", "Uniswap", "DeFi"],
-  ["LTC", "Litecoin", "Odeme"], ["BCH", "Bitcoin Cash", "Odeme"], ["APT", "Aptos", "Layer 1"],
-  ["ICP", "Internet Computer", "Bulut / YZ"], ["ETC", "Ethereum Classic", "Layer 1"],
-  ["FIL", "Filecoin", "Depolama"], ["ATOM", "Cosmos Hub", "Layer 0"], ["ARB", "Arbitrum", "Layer 2"],
-  ["OP", "Optimism", "Layer 2"], ["INJ", "Injective", "DeFi"], ["RENDER", "Render Network", "Yapay Zeka"],
-  ["FET", "ASI Alliance", "Yapay Zeka"], ["TAO", "Bittensor", "Yapay Zeka"], ["AAVE", "Aave", "DeFi"],
-  ["ENA", "Ethena", "DeFi"], ["PEPE", "Pepe", "Meme"], ["SHIB", "Shiba Inu", "Meme"],
-  ["WIF", "dogwifhat", "Meme"], ["BONK", "Bonk", "Meme"], ["SEI", "Sei Network", "Layer 1"],
-  ["TIA", "Celestia", "Moduler"], ["STX", "Stacks", "BTC L2"], ["IMX", "Immutable", "Oyun / L2"],
-  ["ALGO", "Algorand", "Layer 1"], ["XLM", "Stellar", "Odeme"],
-  ["HBAR", "Hedera", "Layer 1"], ["JUP", "Jupiter", "DeFi"],
-  ["WLD", "Worldcoin", "Yapay Zeka"], ["GRT", "The Graph", "Yapay Zeka"],
-  ["LDO", "Lido DAO", "DeFi"], ["PENDLE", "Pendle", "DeFi"],
-  ["RUNE", "THORChain", "DeFi"], ["VET", "VeChain", "Layer 1"],
-  ["FLOKI", "Floki", "Meme"], ["CRV", "Curve DAO", "DeFi"],
-];
-const CRYPTO_SYM_SET = new Set(CRYPTO_LIST.map(x => x[0]));
-
-function hasCryptoFav() {
-  for (const s of STATE.favs) if (CRYPTO_SYM_SET.has(s)) return true;
-  return false;
-}
 
 function rHalf(val, nd = 0) {
   if (val === null || val === undefined || !Number.isFinite(val)) return 0;
   const f = Math.pow(10, nd);
   const sh = val * f;
   const r = sh >= 0 ? Math.floor(sh + 0.5) : Math.ceil(sh - 0.5);
-  return nd > 0 ? r / f : r;
+  const out = nd > 0 ? r / f : r;
+  return Object.is(out, -0) ? 0 : out;
 }
 
-function fmtPct(v, showZeroSign = false) {
+function fmtPct(v) {
   if (v === null || v === undefined || !Number.isFinite(v)) return "-";
   let rv = rHalf(v, 1);
-  if (Object.is(rv, -0) || rv === 0) rv = 0;
-  const s = rv.toFixed(1).replace(/\.0$/, "");
-  return (rv > 0 || (showZeroSign && rv === 0) ? "+" : "") + s + "%";
+  if (rv === 0) rv = 0;
+  return (rv > 0 ? "+" : "") + rv.toFixed(1).replace(/\.0$/, "") + "%";
 }
 
 function fmtPct1(v) {
   if (v === null || v === undefined || !Number.isFinite(v)) return "-";
   let rv = rHalf(v, 1);
-  if (Object.is(rv, -0)) rv = 0;
+  if (rv === 0) rv = 0;
   return (rv > 0 ? "+" : "") + rv.toFixed(1) + "%";
-}
-
-function fmtUsd(v) {
-  if (!v || !Number.isFinite(v) || v <= 0) return "-";
-  if (v >= 1e9) return "$" + rHalf(v / 1e9, 1).toFixed(1) + "B";
-  if (v >= 1e7) return "$" + Math.round(v / 1e6) + "M";
-  if (v >= 1e6) return "$" + rHalf(v / 1e6, 1).toFixed(1) + "M";
-  return "$" + Math.round(v / 1e3) + "K";
 }
 
 function fmtPrice(p, cur = "$") {
   if (p === null || p === undefined || !Number.isFinite(p)) return "-";
-  let d = 2;
-  if (p < 0.0001) d = 8;
-  else if (p < 0.01) d = 6;
-  else if (p < 0.1) d = 5;
-  else if (p < 2) d = 4;
-  else if (p < 10) d = 3;
-  const str = p.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
-  return cur + str;
+  const d = p < 0.0001 ? 8 : p < 0.01 ? 6 : p < 0.1 ? 5 : p < 2 ? 4 : p < 10 ? 3 : 2;
+  return cur + p.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-function mtfIcon(st) {
-  return st >= 2 ? "▲" : st === 1 ? "↗" : st === 0 ? "•" : st === -1 ? "↘" : "▼";
+function tvCls(code) {
+  const ok = new Set(["ghi", "g", "gs", "tel", "dip", "sky", "amb", "org", "r", "rhi", "rs", "neu"]);
+  return "tv-" + (ok.has(code) ? code : "neu");
 }
 
-function decClass(k) {
-  if (k === "Güçlü Alım") return "bg-ghi";
-  if (k === "Dip Dönüş · Pilot") return "bg-dip";
-  if (k === "Alım Başladı") return "bg-g";
-  if (k === "Trend Güçlü · Tut") return "bg-tel";
-  if (k === "Aşırı Primli · Tut" || k === "Temkinli Al ⚠" || k === "Dip · Temkinli ⚠") return "bg-amb";
-  if (k === "Kâr Al ⚠" || k === "Bilanço · İzle ⚠" || k === "Stop Altı · İzle ⚠") return "bg-org";
-  if (k === "Satış Başladı") return "bg-r";
-  if (k === "Güçlü Satış" || k === "Nakitte Kal" || k === "Bayat Veri ⚠") return "bg-rhi";
-  if (k === "Destek İzle") return "bg-sky";
-  if (k === "Denge · Bekle") return "bg-neu";
-  return "bg-amb";
+function onyBg(oc) {
+  return oc === "bf" ? "tv-ghi" : oc === "b" ? "tv-g" : oc === "sf" ? "tv-rhi" : oc === "s" ? "tv-r" : oc === "w" ? "tv-amb" : "tv-neu";
 }
 
-function onyClass(oc) {
-  if (oc === "bf") return "bg-ghi";
-  if (oc === "b") return "bg-g";
-  if (oc === "bs") return "bg-gs";
-  if (oc === "sf") return "bg-rhi";
-  if (oc === "s") return "bg-r";
-  if (oc === "ss") return "bg-rs";
-  if (oc === "w") return "bg-amb";
-  return "bg-neu";
+function volBg(vc) {
+  return vc === "g" ? "tv-g" : vc === "gs" ? "tv-gs" : vc === "r" ? "tv-r" : vc === "rs" ? "tv-rs" : vc === "a" ? "tv-amb" : "tv-neu";
 }
 
-function volColorClass(vc) {
-  if (vc === "g" || vc === "gs") return "pos";
-  if (vc === "r" || vc === "rs") return "neg";
-  if (vc === "a") return "amb";
-  return "mut";
+function kararBgCode(k) {
+  if (k === "Güçlü Alım" || k === "+Ekle · 2. Kademe") return "ghi";
+  if (k === "Alım Başladı") return "g";
+  if (k === "Dip Dönüş · Pilot") return "dip";
+  if (k === "Trend Güçlü · Tut") return "tel";
+  if (k === "Aşırı Primli · Tut" || k === "Direnç · Bekle" || k === "Temkinli Al ⚠" || k === "Dip · Temkinli ⚠" || k === "Düzeltme · İzle" || k === "Uzamış · Bekle") return "amb";
+  if (k === "Kâr Al ⚠" || k === "Bilanço · İzle ⚠" || k === "Sahte Kırılım · İptal ⚠") return "org";
+  if (k === "Destek İzle") return "sky";
+  if (k === "Satış Başladı") return "r";
+  if (k === "Güçlü Satış" || k === "Nakitte Kal" || k === "Piyasa Kilitli" || k === "Sığ Tahta · İzle" || k === "Bayat Veri ⚠") return "rhi";
+  return "neu";
 }
 
-function scoreTagClass(sc) {
-  if (sc >= 72) return "bg-g";
-  if (sc >= 55) return "bg-tel";
-  if (sc >= 40) return "bg-amb";
-  return "bg-r";
+function scoreTagCls(sc) {
+  return sc >= 72 ? "tv-g" : sc >= 55 ? "tv-tel" : sc >= 40 ? "tv-amb" : "tv-r";
 }
 
-function vwapColorClass(vz) {
-  if (vz >= 2.0) return "neg";
-  if (vz >= 1.0) return "org";
-  if (vz <= -2.0) return "pos";
-  if (vz <= -1.0) return "tel";
-  return "mut";
+function wrapKararHtml(k, sc, knote) {
+  let l1 = k, l2 = `Skor ${sc}`;
+  if (k === "+Ekle · 2. Kademe") { l1 = "+Ekle"; l2 = `2K · ${sc}`; }
+  else if (k === "Sahte Kırılım · İptal ⚠") { l1 = "Sahte Kırılım"; l2 = "İptal ⚠"; }
+  else if (k === "Dip · Temkinli ⚠") { l1 = "Dip Temkin"; l2 = `⚠ · ${sc}`; }
+  else if (k.includes(" · ")) {
+    const p = k.replace("Aşırı Primli", "Aşırı Prim").split(" · ");
+    l1 = p[0]; l2 = `${p.slice(1).join(" · ")} · ${sc}`;
+  }
+  if (knote) {
+    l1 = (k === "Dip Dönüş · Pilot") ? "Dip Dönüş · Pilot" : l1;
+    l2 = knote;
+  }
+  return `<div class="km-kar">${l1}<span class="km-sub">${l2}</span></div>`;
 }
 
-function mtfColorClass(mw, mm) {
-  if (mw >= 1 && mm >= 1) return "pos";
-  if (mw <= -1 && mm <= -1) return "neg";
-  return "amb";
-}
-
-function svpColorClass(svp) {
-  if (svp === true || svp === 1) return "pos";
-  if (svp === false || svp === -1) return "neg";
-  return "mut";
-}
 // ============================================================================
-// YEDEK TARAYICI BINANCE KRIPTO MOTORU (TV FINAL & PYTHON 1:1 UYUMLU)
+// HAFIF CANLI BINANCE FIYAT KATMANI (TEK ISTEK · BTC 1G + GIRME⚠ FRENI)
 // ============================================================================
-const BINANCE_BASES = ["https://data-api.binance.vision", "https://api.binance.com"];
-let ACTIVE_BN_BASE = BINANCE_BASES[0];
+const BN_BASES = ["https://data-api.binance.vision", "https://api.binance.com"];
 
-async function bnFetch(path, timeoutMs = 4000, baseOverride = null) {
-  const list = baseOverride ? [baseOverride] : [ACTIVE_BN_BASE, BINANCE_BASES.find(b => b !== ACTIVE_BN_BASE)];
-  for (const base of list) {
-    if (!base) continue;
+async function bnGetTickers(timeoutMs = 3500) {
+  for (const base of BN_BASES) {
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    const tmr = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
-      const r = await fetch(base + path, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
-      if (timer) clearTimeout(timer);
+      const r = await fetch(base + "/api/v3/ticker/24hr", { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+      if (tmr) clearTimeout(tmr);
       if (r.ok) {
-        if (!baseOverride) ACTIVE_BN_BASE = base;
-        return await r.json();
+        const arr = await r.json();
+        if (Array.isArray(arr)) {
+          const map = new Map();
+          for (const it of arr) if (it && it.symbol && it.symbol.endsWith("USDT")) map.set(it.symbol, it);
+          return map;
+        }
       }
     } catch (_) {
-      if (timer) clearTimeout(timer);
+      if (tmr) clearTimeout(tmr);
     }
   }
   return null;
 }
 
-function parseKlines(raw) {
-  if (!Array.isArray(raw) || raw.length < 10) return null;
-  const o = [], h = [], l = [], c = [], v = [], t = [];
-  for (const k of raw) {
-    const cl = parseFloat(k[4]);
-    if (!Number.isFinite(cl) || cl <= 0) continue;
-    t.push(k[0]); o.push(parseFloat(k[1])); h.push(parseFloat(k[2]));
-    l.push(parseFloat(k[3])); c.push(cl); v.push(parseFloat(k[5]) || 0);
-  }
-  return c.length >= 10 ? { t, o, h, l, c, v, n: c.length } : null;
-}
+function applyLiveCryptoPrice(a, tk, btcChg) {
+  const px = parseFloat(tk.lastPrice);
+  if (!Number.isFinite(px) || px <= 0) return;
+  a.p = px;
+  const chg24 = parseFloat(tk.priceChangePercent);
+  if (Number.isFinite(chg24)) a.c1g = Math.round(chg24 * 100) / 100;
 
-function jsSmaSeries(arr, len) {
-  const n = arr.length, out = new Array(n).fill(NaN);
-  if (n < len) return out;
-  let s = 0;
-  for (let i = 0; i < n; i++) {
-    s += arr[i];
-    if (i >= len) s -= arr[i - len];
-    if (i >= len - 1) out[i] = s / len;
-  }
-  return out;
-}
+  const lvW = [1.2, 2.5, 1.5, 3.0, 3.0, 2.2, 3.0, 2.5, 1.5, 1.2, 2.8, 2.8];
+  for (const tf of ["1G", "1H", "1A"]) {
+    const t = a.t && a.t[tf];
+    if (!t || !t.lv) continue;
+    const lv = t.lv;
+    const isM = tf === "1A", isW = tf === "1H", isD = tf === "1G";
+    const sNmF = isM ? "SMA 12A" : isW ? "SMA 10H" : "SMA 50";
+    const sNmS = isM ? "SMA 36A" : isW ? "SMA 40H" : "SMA 200";
+    const sSnF = isM ? "SMA12A" : isW ? "SMA10H" : "SMA50";
+    const sSnS = isM ? "SMA36A" : isW ? "SMA40H" : "SMA200";
+    const lvN = ["VW +2σ", "VAH", "VW +1σ", "POC", "VWAP", sNmF, sNmS, "VAL", "VW -1σ", "VW -2σ", "52H Üst", "52H Alt"];
+    const lvSn = ["+2σ", "VAH", "+1σ", "POC", "VWAP", sSnF, sSnS, "VAL", "-1σ", "-2σ", "52H↑", "52H↓"];
 
-function jsAtrSeries(h, l, c, len = 14) {
-  const n = c.length, tr = new Array(n).fill(0), atr = new Array(n).fill(NaN);
-  if (n === 0) return atr;
-  tr[0] = h[0] - l[0];
-  for (let i = 1; i < n; i++) tr[i] = Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
-  if (n < len) { atr[n - 1] = tr.reduce((a, b) => a + b, 0) / n; return atr; }
-  let s = 0;
-  for (let i = 0; i < len; i++) s += tr[i];
-  atr[len - 1] = s / len;
-  const alpha = 1 / len;
-  for (let i = len; i < n; i++) atr[i] = alpha * tr[i] + (1 - alpha) * atr[i - 1];
-  return atr;
-}
-
-function jsRollingVwap(h, l, c, v, winLen, evIdx = null) {
-  const n = c.length, idx = evIdx === null ? (n - 1) : Math.max(0, Math.min(n - 1, evIdx));
-  let vScale = 0;
-  for (let i = 0; i < n; i++) if (v[i] > 0) { vScale = v[i]; break; }
-  const hasV = vScale > 0, vwRef = (h[0] + l[0] + c[0]) / 3;
-  function atIdx(iEnd) {
-    const s0 = Math.max(0, iEnd - winLen + 1);
-    let ws = 0, sd = 0, s2 = 0;
-    for (let i = s0; i <= iEnd; i++) {
-      const w = hasV ? (v[i] / vScale) : 1, d = ((h[i] + l[i] + c[i]) / 3) - vwRef;
-      ws += w; sd += d * w; s2 += d * d * w;
+    if (isD && Number.isFinite(btcChg)) {
+      t.i0v = fmtPct(btcChg);
+      t.i0c = btcChg >= 0 ? "g" : "r";
     }
-    ws = Math.max(ws, 1e-9);
-    const md = sd / ws, m2 = s2 / ws;
-    return { val: vwRef + md, std: Math.sqrt(Math.max(0, m2 - md * md)) };
+    if (lv.sf > 0) { const d50 = ((px - lv.sf) / lv.sf) * 100; t.s50 = fmtPct(d50); t.s50c = d50 >= 0 ? "g" : "r"; }
+    if (lv.ss > 0) { const d200 = ((px - lv.ss) / lv.ss) * 100; t.s200 = fmtPct(d200); t.s200c = d200 >= 0 ? "g" : "r"; }
+
+    const vz = lv.vs > 0 ? rHalf((px - lv.vw) / lv.vs, 1) : 0;
+    const vwDir = lv.slp > 0.12 ? "↗" : lv.slp < -0.12 ? "↘" : "→";
+    const vwZg = vz >= 2 ? "Zrv" : vz >= 1 ? "Prm" : vz <= -2 ? "Dip" : vz < -0.3 ? "İsk" : "Mrk";
+    t.vw = `${vz > 0 ? "+" : ""}${vz.toFixed(1)}σ ${vwZg} ${vwDir}`;
+    t.vwc = vz >= 2 ? "r" : vz >= 1 ? "org" : vz <= -2 ? "g" : vz <= -1 ? "tel" : "neu";
+
+    const h52 = Math.max(lv.h52 || px, px), l52 = Math.min(lv.l52 || px, px);
+    const h52Sr = (lv.h52p && px > lv.h52p) ? lv.h52p : h52;
+    const l52Sr = (lv.l52p && px < lv.l52p) ? lv.l52p : l52;
+    const pos52 = h52 > l52 ? Math.max(0, Math.min(100, ((px - l52) / (h52 - l52)) * 100)) : 50;
+    const posT = pos52 >= 97 ? "Zirve" : pos52 <= 3 ? "Dip" : `%${rHalf(pos52, 0)}`;
+
+    const dispLv = [lv.vw + 2 * lv.vs, lv.vah, lv.vw + lv.vs, lv.poc, lv.vw, lv.sf, lv.ss, lv.val, lv.vw - lv.vs, lv.vw - 2 * lv.vs, h52Sr, l52Sr];
+    let nA = 0, nB = 0, wA = 0, wB = 0, resD = 1e10, resNm = "Açık Alan", resSn = "", resP = null, supD = 1e10, supSn = "", supP = null;
+    for (let i = 0; i < 12; i++) {
+      const dp = dispLv[i];
+      if (!Number.isFinite(dp) || dp <= 0) continue;
+      const isSr = (i === 1 || i === 3 || i === 4 || i === 5 || i === 6 || i === 7 || i === 10 || i === 11);
+      const ddf = (Math.abs(px - dp) / px) * 100;
+      if (px >= dp) { nA++; wA += lvW[i]; if (dp < px && isSr && ddf < supD) { supD = ddf; supSn = lvSn[i]; supP = dp; } }
+      else { nB++; wB += lvW[i]; if (isSr && ddf < resD) { resD = ddf; resNm = lvN[i]; resSn = lvSn[i]; resP = dp; } }
+    }
+    t.sv = `${nA}Ü/${nB}A · ${posT}`;
+    t.svc = wA > wB ? "g" : (wB > wA ? "r" : "neu");
+    t.kn = (supSn && resSn) ? `${supSn}/${resSn}` : (supSn ? "52H↑ Üstü" : resSn ? "52H↓ Altı" : "Açık Alan");
+    t.knc = t.svc === "g" ? "gs" : (t.svc === "r" ? "rs" : "neu");
+    t.rn = resD < 1e9 ? resNm : "Açık Alan";
+    t.rd = resD < 1e9 ? `+${rHalf(resD, 1).toFixed(1)}%` : "";
+    t.rpv = resP;
+    t.sn = supD < 1e9 ? supSn : "-";
+    t.sd = supD < 1e9 ? `-${rHalf(supD, 1).toFixed(1)}%` : "-";
+    t.spv = supP;
+
+    const dispRisk = (supD < 1e9 && supD <= lv.ap * 1.7) ? Math.max(supD + lv.sb, lv.ap * 1.25) : lv.ard;
+    const rrTbl = resD < 1e9 ? (resD / Math.max(dispRisk, 0.5)) : 99;
+    const rrS = resD >= 1e9 ? "Açık" : (rrTbl >= 9.9 ? "9.9+R" : `${rHalf(rrTbl, 1).toFixed(1)}R`);
+    t.rr = `${rrS} · %${rHalf(lv.ap, 1).toFixed(1)}`;
+    t.rrv = resD >= 1e9 ? 99 : Math.round(rrTbl * 100) / 100;
+
+    const isBuy = BUY_DECISIONS.has(t.k);
+    const liveChg = lv.ec > 0 ? ((px - lv.ec) / lv.ec) * 100 : 0;
+    const brakeThr = isM ? 3.0 : isW ? 2.5 : 1.5;
+    const brkFail = isBuy && lv.brk > 0 && px < lv.brk;
+    const redBrake = liveChg <= -brakeThr;
+    const liveResD = lv.rpx > 0 ? ((lv.rpx - px) / px) * 100 : 1e10;
+    const liveRr = lv.rpx > 0 ? (liveResD / Math.max(lv.rk, 0.5)) : 99;
+    const gapUp = liveChg >= lv.gt || (liveChg >= 0.8 && lv.rpx > 0 && liveRr < 1.5);
+    const resWall = !gapUp && liveChg > 0 && lv.rpx > 0 && liveResD <= lv.wt;
+    const blk = isBuy && (brkFail || redBrake || gapUp || resWall);
+    t.lb = blk;
+    t.knote = !isBuy ? "" : (brkFail ? "Seviye Altı ⚠" : (redBrake ? "Tuzak · Bekle ⚠" : (gapUp ? "Gap Uzadı ⚠" : (resWall ? "Direnç ⚠" : (!isD ? "1G'ye Bak ⚠" : "")))));
+    t.kbg = t.knote ? (t.knote === "Seviye Altı ⚠" ? "org" : "amb") : kararBgCode(t.k);
+    const pw = Math.min(lv.pc, rHalf((lv.er / Math.max(dispRisk, 0.8)) * 100, 1));
+    const pwS = pw >= 10 ? String(rHalf(pw, 0)) : pw.toFixed(1).replace(/\.0$/, "");
+    t.pw = !isBuy ? "Poz -" : (blk ? "Girme ⚠" : `Poz %${pwS}${lv.rm ? "⚡" : ""}`);
+    t.rrc = (NO_TR_RR.has(t.k) || blk) ? "neu" : ((resD >= 1e9 || rrTbl >= 2.0) ? "g" : (rrTbl >= 1.5 ? "amb" : "r"));
   }
-  const cur = atIdx(idx), p1 = atIdx(Math.max(0, idx - 1)), prv = atIdx(Math.max(0, idx - 4));
-  const slp = prv.val > 0 ? ((cur.val - prv.val) / prv.val) * 100 : 0;
-  return { val: cur.val, std: cur.std, slp, p1: p1.val, stdP1: p1.std };
 }
 
-function jsFrvp(h, l, c, o, v, winLen, rows = 200, vaPct = 70, klT = null, ltfKl = null, evIdx = null) {
-  const n = c.length, endI = evIdx === null ? (n - 1) : Math.max(0, Math.min(n - 1, evIdx));
-  const s0 = Math.max(0, endI - winLen + 1);
-  let hi52 = -Infinity, lo52 = Infinity, vSum = 0;
-  for (let i = s0; i <= endI; i++) {
-    if (h[i] > hi52) hi52 = h[i];
-    if (l[i] < lo52) lo52 = l[i];
-    vSum += v[i];
-  }
-  const hasV = vSum > 0, span = Math.max(hi52 - lo52, Math.max(c[endI] * 1e-4, 1e-9)), rh = span / rows;
-  const rt = new Float64Array(rows);
-  let totV = 0, srcH = h, srcL = l, srcV = v, srcStart = s0, srcEnd = endI + 1;
-  if (ltfKl && klT && klT.length > s0) {
-    const startTs = klT[s0], cutTs = (endI + 1 < klT.length) ? klT[endI + 1] : Infinity;
-    const lIdx = ltfKl.t.findIndex(ts => ts >= startTs);
-    let lEnd = ltfKl.n;
-    while (lEnd > 0 && ltfKl.t[lEnd - 1] >= cutTs) lEnd--;
-    if (lIdx >= 0 && (lEnd - lIdx) >= Math.max(10, endI - s0 + 1)) {
-      srcH = ltfKl.h; srcL = ltfKl.l; srcV = ltfKl.v; srcStart = lIdx; srcEnd = lEnd;
-    }
-  }
-  for (let i = srcStart; i < srcEnd; i++) {
-    const ev = hasV ? srcV[i] : 1;
-    if (ev <= 0) continue;
-    const rng = srcH[i] - srcL[i];
-    const r0 = Math.max(0, Math.min(rows - 1, Math.floor((srcL[i] - lo52) / rh)));
-    const r1 = Math.max(r0, Math.min(rows - 1, Math.floor((srcH[i] - lo52) / rh)));
-    if (rng <= 0) { rt[r0] += ev; totV += ev; }
-    else for (let r = r0; r <= r1; r++) {
-      const rb = lo52 + r * rh, ov = Math.max(0, Math.min(srcH[i], rb + rh) - Math.max(srcL[i], rb));
-      if (ov > 0) { const vp = ev * (ov / rng); rt[r] += vp; totV += vp; }
-    }
-  }
-  if (totV <= 0) { const mid = (hi52 + lo52) / 2; return { hi52, lo52, poc: mid, vah: hi52, val: lo52 }; }
-  let pocI = 0, maxR = rt[0];
-  for (let r = 1; r < rows; r++) if (rt[r] > maxR) { maxR = rt[r]; pocI = r; }
-  const targ = totV * (vaPct / 100);
-  let acc = maxR, ui = pocI, li = pocI;
-  while (acc < targ && (ui < rows - 1 || li > 0)) {
-    const u1 = ui + 1 < rows ? rt[ui + 1] : 0, u2 = ui + 2 < rows ? rt[ui + 2] : 0;
-    const d1 = li - 1 >= 0 ? rt[li - 1] : 0, d2 = li - 2 >= 0 ? rt[li - 2] : 0;
-    if (u1 + u2 === 0 && d1 + d2 === 0) { if (ui < rows - 1) ui++; if (li > 0) li--; }
-    else if (u1 + u2 >= d1 + d2) { if (ui + 1 < rows) { ui++; acc += u1; } if (acc < targ && ui + 1 < rows) { ui++; acc += u2; } }
-    else { if (li - 1 >= 0) { li--; acc += d1; } if (acc < targ && li - 1 >= 0) { li--; acc += d2; } }
-  }
-  return { hi52, lo52, poc: lo52 + (pocI + 0.5) * rh, vah: lo52 + (ui + 1) * rh, val: lo52 + li * rh };
-}
-
-function jsMtfCore(kl, lf, ls, wLen) {
-  if (!kl || kl.n < lf + 1) return 0;
-  const { h, l, c, v, n } = kl, sf = jsSmaSeries(c, lf), ss = jsSmaSeries(c, ls), end = n - 2;
-  if (end < lf - 1 || !Number.isFinite(sf[end])) return 0;
-  const c1 = c[end], sf1 = sf[end], sf2 = (end >= 1 && Number.isFinite(sf[end - 1])) ? sf[end - 1] : sf1;
-  const ss1 = Number.isFinite(ss[end]) ? ss[end] : null, s0 = Math.max(0, end - wLen + 1);
-  let sumW = 0, sumPw = 0, pHi = -Infinity, pLo = Infinity;
-  for (let i = s0; i <= end; i++) {
-    const w = v[i] > 0 ? v[i] : 1;
-    if (h[i] > pHi) pHi = h[i];
-    if (l[i] < pLo) pLo = l[i];
-    sumW += w; sumPw += (((h[i] + l[i] + c[i]) / 3) - c1) * w;
-  }
-  const vw1 = sumW > 0 ? c1 + sumPw / sumW : c1;
-  let poc1 = vw1;
-  const span = pHi - pLo;
-  if (span > 0 && sumW > 0) {
-    const bins = 48, rh = span / bins, bv = new Float64Array(bins);
-    for (let i = s0; i <= end; i++) {
-      const w = v[i] > 0 ? v[i] : 1, rng = h[i] - l[i];
-      const r0 = Math.max(0, Math.min(bins - 1, Math.floor((l[i] - pLo) / rh)));
-      const r1 = Math.max(r0, Math.min(bins - 1, Math.floor((h[i] - pLo) / rh)));
-      if (rng <= 0) bv[r0] += w;
-      else for (let r = r0; r <= r1; r++) {
-        const rb = pLo + r * rh, ov = Math.max(0, Math.min(h[i], rb + rh) - Math.max(l[i], rb));
-        if (ov > 0) bv[r] += w * (ov / rng);
-      }
-    }
-    let pi = 0, mv = bv[0];
-    for (let r = 1; r < bins; r++) if (bv[r] > mv) { mv = bv[r]; pi = r; }
-    poc1 = pLo + (pi + 0.5) * rh;
-  }
-  const smaB2 = ss1 === null ? c1 > sf1 : (c1 > sf1 && c1 > ss1);
-  const smaS2 = ss1 === null ? c1 < sf1 : (c1 < sf1 && c1 < ss1);
-  const smaB1 = ss1 === null ? c1 > sf1 : (c1 > ss1 || (c1 > sf1 && sf1 > sf2));
-  const abvVw = c1 > vw1, blwVw = c1 < vw1, abvPc = c1 > poc1, blwPc = c1 < poc1;
-  if (smaB2 && abvVw && abvPc) return 2;
-  if (smaS2 && blwVw && blwPc) return -2;
-  const bc = (smaB2 ? 2 : smaB1 ? 1 : 0) + (abvVw ? 1 : 0) + (abvPc ? 1 : 0);
-  const sc = (smaS2 ? 2 : !smaB1 ? 1 : 0) + (blwVw ? 1 : 0) + (blwPc ? 1 : 0);
-  return bc > sc ? 1 : sc > bc ? -1 : 0;
-}
-
-function jsBtcMetrics(kl, tfTag) {
-  if (!kl || kl.n < 5) return null;
-  const isM = tfTag === "1A", isW = tfTag === "1H";
-  const lf = isM ? 12 : isW ? 10 : 50, ls = isM ? 36 : isW ? 40 : 200;
-  const wLen = isM ? 12 : isW ? 52 : 365, rsLen = isM ? 12 : 20, rsMid = isM ? 24 : isW ? 52 : 90;
-  const { h, l, c, o, v, n } = kl, ei = Math.max(0, n - 2), lastC = c[ei];
-  const vw = jsRollingVwap(h, l, c, v, wLen, ei).val;
-  const sf = jsSmaSeries(c, lf), ss = jsSmaSeries(c, ls);
-  const c12 = ei >= wLen ? c[ei - wLen] : o[0];
-  const bCh = ei >= 1 && c[ei - 1] ? ((lastC - c[ei - 1]) / c[ei - 1]) * 100 : null;
-  const mCh = c12 ? ((lastC - c12) / c12) * 100 : null;
-  const rsCh = ei >= rsLen && c[ei - rsLen] ? ((lastC - c[ei - rsLen]) / c[ei - rsLen]) * 100 : null;
-  const rsMCh = ei >= rsMid && c[ei - rsMid] ? ((lastC - c[ei - rsMid]) / c[ei - rsMid]) * 100 : null;
-  let reg = 0;
-  if (Number.isFinite(sf[ei])) {
-    const sfUp = ei >= 1 && Number.isFinite(sf[ei - 1]) && sf[ei] >= sf[ei - 1];
-    const ssV = Number.isFinite(ss[ei]) ? ss[ei] : null;
-    const abvVw = lastC > vw, blwVw = lastC < vw;
-    const b2 = ssV === null ? lastC > sf[ei] : (lastC > sf[ei] && lastC > ssV);
-    const s2 = ssV === null ? lastC < sf[ei] : (lastC < sf[ei] && lastC < ssV);
-    const b1 = ssV === null ? lastC > sf[ei] : (lastC > ssV || (lastC > sf[ei] && sfUp));
-    const ib = (b2 ? 2 : b1 ? 1 : 0) + (abvVw ? 1 : 0), is_ = (s2 ? 2 : !b1 ? 1 : 0) + (blwVw ? 1 : 0);
-    reg = (b2 && abvVw) ? 2 : (s2 && blwVw) ? -2 : (ib > is_ ? 1 : is_ > ib ? -1 : 0);
-  }
-  return { bCh, mCh, rsCh, rsMCh, reg };
-}
-
-function classifyDec(k) {
-  if (k === "Güçlü Alım" || k === "Alım Başladı") return "buy";
-  if (k === "Trend Güçlü · Tut" || k === "Aşırı Primli · Tut") return "hold";
-  if (k === "Kâr Al ⚠" || k === "Satış Başladı" || k === "Güçlü Satış") return "sell";
-  if (k === "Nakitte Kal") return "cash";
-  if (k === "Onay Bekle" || k === "Direnç · Bekle" || k === "Uzamış · Bekle" || k === "Denge · Bekle" || k === "Gap Uzadı · Bekle") return "wait";
-  return "pot";
-}
-function analyzeCryptoTf(kl, tfTag, isSelfBtc, mtfW, mtfM, btcInfo, ltfKl = null) {
-  if (!kl || kl.n < 15) return null;
-  const isM = tfTag === "1A", isW = tfTag === "1H", isD = tfTag === "1G";
-  const win52 = isM ? 12 : isW ? 52 : 365, rvolLen = isM ? 12 : 20;
-  const smaFL = isM ? 12 : isW ? 10 : 50, smaSL = isM ? 36 : isW ? 40 : 200;
-  const smaNmF = isM ? "SMA 12A" : isW ? "SMA 10H" : "SMA 50";
-  const smaNmS = isM ? "SMA 36A" : isW ? "SMA 40H" : "SMA 200";
-  const smaSnF = isM ? "SMA12A" : isW ? "SMA10H" : "SMA50";
-  const smaSnS = isM ? "SMA36A" : isW ? "SMA40H" : "SMA200";
-  const rsLen = isM ? 12 : 20, rsMid = isM ? 24 : isW ? 52 : 90, use2c = isD;
-  const { h, l, c, o, v, t, n } = kl;
-  const liveC = c[n - 1], liveO = o[n - 1];
-  const isLastOpen = true, evIdx = Math.max(0, n - 2);
-  const evalC = c[evIdx], evalH = h[evIdx], evalL = l[evIdx];
-  const evDtObj = new Date(t[evIdx]);
-  const evalDt = isM
-    ? (String(evDtObj.getUTCMonth() + 1).padStart(2, "0") + "." + evDtObj.getUTCFullYear())
-    : (String(evDtObj.getUTCDate()).padStart(2, "0") + "." + String(evDtObj.getUTCMonth() + 1).padStart(2, "0"));
-  const isStale = ((Date.now() - t[n - 1]) / 86400000) > (isM ? 35.5 : isW ? 9.5 : 2.5);
-  const vRawOk = Number.isFinite(STATE.vix), vPrvOk = Number.isFinite(STATE.vixPrev);
-  const vixC = (vRawOk && vPrvOk) ? Math.max(STATE.vix, STATE.vixPrev) : (vRawOk ? STATE.vix : (vPrvOk ? STATE.vixPrev : null));
-  const vixHigh = vixC !== null && vixC >= 25, vixPanic = vixC !== null && vixC >= 32;
-
-  const atr14S = jsAtrSeries(h, l, c, 14), atr5S = jsAtrSeries(h, l, c, 5), atr20S = jsAtrSeries(h, l, c, 20);
-  const atr14 = Number.isFinite(atr14S[evIdx]) ? atr14S[evIdx] : evalC * 0.02;
-  const atrPct = (atr14 / Math.max(evalC, 1e-9)) * 100;
-  const touchTol = Math.min(Math.max(atr14 * 0.25, evalC * 0.003), evalC * 0.015);
-  const vSmaS = jsSmaSeries(v, rvolLen), vs5S = jsSmaSeries(v, 5), vs20S = jsSmaSeries(v, 20);
-  const cumV = new Float64Array(n);
-  for (let i = 0; i < n; i++) cumV[i] = (i > 0 ? cumV[i - 1] : 0) + v[i];
-  const volSmaAt = (i) => (i > 0 && vSmaS[i - 1] > 0) ? vSmaS[i - 1] : (vSmaS[i] > 0 ? vSmaS[i] : (i > 0 ? (cumV[i] - v[i]) / i : v[i]));
-  const hasVol = volSmaAt(evIdx) > 0;
-  const clvAt = (i) => h[i] > l[i] ? Math.max(0, Math.min(1, (c[i] - l[i]) / (h[i] - l[i]))) : (c[i] > o[i] ? 1 : c[i] < o[i] ? 0 : 0.5);
-  const clvNow = clvAt(n - 1);
-
-  const atr5P = evIdx >= 1 ? atr5S[evIdx - 1] : NaN, atr20P = evIdx >= 1 ? atr20S[evIdx - 1] : NaN;
-  const vs5P = evIdx >= 1 ? vs5S[evIdx - 1] : NaN, vs20P = evIdx >= 1 ? vs20S[evIdx - 1] : NaN;
-  const vcpReady = Number.isFinite(atr5P) && Number.isFinite(atr20P) && atr20P > 0 && (atr5P / atr20P < 0.80) && (!hasVol || (Number.isFinite(vs5P) && Number.isFinite(vs20P) && vs5P < vs20P * 0.90));
-
-  const turnArr = c.map((ci, i) => ci * v[i]);
-  const turnS = jsSmaSeries(turnArr, 20);
-  const avgTurn = Number.isFinite(turnS[evIdx]) ? turnS[evIdx] : turnArr.slice(0, evIdx + 1).reduce((a, b) => a + b, 0) / (evIdx + 1);
-  const dayTurnUsd = hasVol ? avgTurn / (isM ? 30 : isW ? 7 : 1) : null;
-  const isIlliq = dayTurnUsd !== null && dayTurnUsd < 5e6;
-  const maxEntryDist = Math.min(1.8 * atrPct, isM ? 14 : isW ? 10 : 6.5);
-
-  let confirmC = null, confirmO = null, confirmH = null, confirmL = null;
-  let confirmClv = 0.5, confirmRvol = 1, confirmLoW = 0, confirmHiW = 0, confirmLo5 = null, confirmHi5 = null;
-  let h52Wait = null, l52Wait = null, h52Brk = null, l52Brk = null, h52Prev = false, l52Prev = false;
-  let h52Fast = false, h52_2c = false, l52Fast = false, l52_2c = false;
-  const cfC = [], cfPc = [], cfO = [], cfClv = [], cfRv = [], cfAtr = [];
-  for (let i = Math.max(0, evIdx - 40); i <= evIdx; i++) {
-    const prevCc = confirmC, pH52W = h52Wait, pL52W = l52Wait;
-    const ci = c[i], oi = o[i], hi = h[i], li = l[i], clvI = clvAt(i);
-    const vsI = volSmaAt(i), rvI = (hasVol && vsI > 0) ? v[i] / vsI : 1;
-    const atrI = Number.isFinite(atr14S[i]) ? atr14S[i] : ci * 0.02;
-    const brng = Math.max(hi - li, Math.max(ci * 1e-6, 1e-9));
-    confirmC = ci; confirmO = oi; confirmH = hi; confirmL = li;
-    confirmClv = clvI; confirmRvol = rvI;
-    confirmLoW = (Math.min(oi, ci) - li) / brng; confirmHiW = (hi - Math.max(oi, ci)) / brng;
-    if (i >= 5) {
-      let mn = Infinity, mx = -Infinity;
-      for (let k = i - 5; k < i; k++) { if (l[k] < mn) mn = l[k]; if (h[k] > mx) mx = h[k]; }
-      confirmLo5 = mn; confirmHi5 = mx;
-    }
-    let chP = hi, clP = li;
-    if (i > 0) {
-      chP = -Infinity; clP = Infinity;
-      for (let k = Math.max(0, i - win52); k < i; k++) { if (h[k] > chP) chP = h[k]; if (l[k] < clP) clP = l[k]; }
-    }
-    const cAcc = hasVol && rvI >= 1.5 && clvI >= 0.65 && ci >= oi, cDst = hasVol && rvI >= 1.5 && clvI <= 0.35 && ci <= oi;
-    const cGrn = ci > oi && clvI >= 0.55, cRed = ci < oi && clvI <= 0.45;
-    const h52Buf = pH52W !== null ? Math.min(pH52W * 0.005, atrI * 0.25) : 0;
-    const h2Ok = use2c && pH52W !== null && oi > pH52W && ci >= pH52W + h52Buf && clvI >= 0.45 && !cDst, h1Ok = ci > chP && cGrn && !h52Prev;
-    h52_2c = h2Ok; h52Fast = !h2Ok && h1Ok && (cAcc || !use2c);
-    h52Brk = h2Ok ? pH52W : (h52Fast ? chP : null); h52Wait = (!h2Ok && h1Ok && use2c && !cAcc) ? chP : null; h52Prev = ci > chP;
-    const l2Ok = use2c && pL52W !== null && ci < pL52W && clvI <= 0.55 && !cAcc, l1Ok = ci < clP && cRed && !l52Prev;
-    l52_2c = l2Ok; l52Fast = !l2Ok && l1Ok && (cDst || !use2c);
-    l52Brk = l2Ok ? pL52W : (l52Fast ? clP : null); l52Wait = (!l2Ok && l1Ok && use2c && !cDst) ? clP : null; l52Prev = ci < clP;
-    cfC.unshift(ci); cfPc.unshift(prevCc); cfO.unshift(oi); cfClv.unshift(clvI); cfRv.unshift(rvI); cfAtr.unshift(atrI);
-    if (cfC.length > 4) { cfC.pop(); cfPc.pop(); cfO.pop(); cfClv.pop(); cfRv.pop(); cfAtr.pop(); }
-  }
-
-  const confHiV = hasVol && confirmRvol >= 1.5;
-  const confGrn = confirmC > confirmO && confirmClv >= 0.55, confRed = confirmC < confirmO && confirmClv <= 0.45;
-  const confAcc = confHiV && confirmClv >= 0.65 && confirmC >= confirmO, confDst = confHiV && confirmClv <= 0.35 && confirmC <= confirmO;
-  const confAbsB = confHiV && confirmClv >= 0.50 && confirmLoW >= 0.30 && !confDst, confAbs = confHiV && !confAcc && !confDst;
-  const baseBSwp = hasVol && confirmLoW >= 0.35 && confirmClv >= 0.60 && confirmRvol >= 1.4;
-  const baseSSwp = hasVol && confirmHiW >= 0.35 && confirmClv <= 0.40 && confirmRvol >= 1.4;
-
-  const liveChg = confirmC > 0 ? ((liveC - confirmC) / confirmC) * 100 : 0;
-  const liveThr = isM ? 3 : isW ? 2.5 : 1.5;
-  const liveRed = isLastOpen && (liveChg <= -liveThr || (liveC < liveO && clvNow <= 0.30 && liveC < confirmC));
-  const liveGrn = isLastOpen && (liveChg >= liveThr || (liveC > liveO && clvNow >= 0.70 && liveC > confirmC));
-
-  const fastAt = (lvl, up, k) => {
-    if (!hasVol || k < 0 || k >= cfC.length || lvl === null) return false;
-    const ck = cfC[k], pck = cfPc[k], ok = cfO[k], clvk = cfClv[k], rvk = cfRv[k], atrk = cfAtr[k];
-    if (!(up ? ck > lvl : ck < lvl)) return false;
-    const buf = Math.min(lvl * 0.005, atrk * 0.25);
-    const vok = up ? (rvk >= 1.5 && clvk >= 0.65 && ck >= lvl + buf && ck >= ok) : (rvk >= 1.5 && clvk <= 0.35 && ck <= lvl - buf && ck <= ok);
-    const frm = up ? ((pck !== null && pck <= lvl) || ok <= lvl) : ((pck !== null && pck >= lvl) || ok >= lvl);
-    return frm && vok;
-  };
-  const freshFast = (p0, up) => {
-    if (p0 === null || !cfC.length) return false;
-    const ok = up ? (cfClv[0] >= 0.45 && !confDst) : (cfClv[0] <= 0.55 && !confAcc);
-    return ok && (up ? evalC > p0 : evalC < p0) && fastAt(p0, up, 0);
-  };
-  const freshBrk = (p0, p1, up) => {
-    const lp1 = p1 === null ? p0 : p1;
-    if (p0 === null || !cfC.length || !(up ? evalC > p0 : evalC < p0)) return false;
-    if (freshFast(p0, up)) return true;
-    if (use2c && cfC.length >= 2) {
-      const c0 = cfC[0], o0 = cfO[0], c1 = cfC[1], o1 = cfO[1], pc1 = cfPc[1], clv0 = cfClv[0], atr0 = cfAtr[0];
-      const buf0 = Math.min(p0 * 0.005, atr0 * 0.25);
-      const dOk = up ? (o0 > p0 && c0 >= p0 + buf0 && c1 > lp1 && clv0 >= 0.45 && !confDst) : (c0 < p0 && c1 < lp1 && clv0 <= 0.55 && !confAcc);
-      const fr1 = up ? ((pc1 !== null && pc1 <= lp1) || o1 <= lp1) : ((pc1 !== null && pc1 >= lp1) || o1 >= lp1);
-      return dOk && fr1 && !fastAt(lp1, up, 1);
-    }
-    if (!use2c) {
-      const c0 = cfC[0], o0 = cfO[0], pc0 = cfPc[0], clv0 = cfClv[0], atr0 = cfAtr[0];
-      const buf0 = Math.min(p0 * 0.005, atr0 * 0.25);
-      const fr0 = up ? ((pc0 !== null && pc0 <= p0) || o0 <= p0) : ((pc0 !== null && pc0 >= p0) || o0 >= p0);
-      return up ? (c0 >= p0 + buf0 && c0 >= o0 && clv0 >= 0.50 && fr0) : (c0 <= p0 - buf0 && c0 <= o0 && clv0 <= 0.50 && fr0);
-    }
-    return false;
-  };
-  const waitBrk = (p0, p1) => {
-    if (p0 === null || !cfC.length) return 0;
-    const c0 = cfC[0], o0 = cfO[0], pc0 = cfPc[0];
-    const wu1 = use2c && evalC > p0 && c0 > p0 && c0 >= o0 && ((pc0 !== null && pc0 <= p0) || o0 <= p0) && !freshBrk(p0, p1, true);
-    const wd1 = use2c && evalC < p0 && c0 < p0 && c0 <= o0 && ((pc0 !== null && pc0 >= p0) || o0 >= p0) && !freshBrk(p0, p1, false);
-    const wul = isLastOpen && confirmC <= p0 && liveC > p0 && !freshBrk(p0, p1, true);
-    const wdl = isLastOpen && confirmC >= p0 && liveC < p0 && !freshBrk(p0, p1, false);
-    return (wu1 || wul) ? 1 : (wd1 || wdl) ? -1 : 0;
-  };
-
-  const sfS = jsSmaSeries(c, smaFL), ssS = jsSmaSeries(c, smaSL);
-  const smaF = Number.isFinite(sfS[evIdx]) ? sfS[evIdx] : null;
-  const smaFp1 = (evIdx > 0 && Number.isFinite(sfS[evIdx - 1])) ? sfS[evIdx - 1] : smaF;
-  const smaS = Number.isFinite(ssS[evIdx]) ? ssS[evIdx] : null;
-  const smaSp1 = (evIdx > 0 && Number.isFinite(ssS[evIdx - 1])) ? ssS[evIdx - 1] : smaS;
-  const smaSEff = smaS !== null ? smaS : smaF;
-
-  let up52 = 0, dn52 = 0;
-  for (let i = Math.max(0, evIdx - win52 + 1); i <= evIdx; i++) {
-    const ref = i > 0 ? c[i - 1] : o[i], th = Math.max(h[i], ref), tl = Math.min(l[i], ref);
-    const cg = th > tl ? Math.max(0, Math.min(1, (c[i] - tl) / (th - tl))) : clvAt(i);
-    up52 += v[i] * cg; dn52 += v[i] * (1 - cg);
-  }
-  const bpI = (hasVol && up52 + dn52 > 0) ? rHalf(Math.max(0, Math.min(100, (up52 / (up52 + dn52)) * 100)), 0) : 50;
-
-  const vwObj = jsRollingVwap(h, l, c, v, win52, evIdx);
-  const vwapVal = vwObj.val, vwapStd = vwObj.std, vwapSlp = vwObj.slp;
-  const vwapU1 = vwapVal + vwapStd, vwapD1 = vwapVal - vwapStd;
-  const vwapU2 = vwapVal + 2 * vwapStd, vwapD2 = vwapVal - 2 * vwapStd;
-  const vwapU1p1 = vwObj.p1 + vwObj.stdP1, vwapD1p1 = vwObj.p1 - vwObj.stdP1;
-  const vwapU2p1 = vwObj.p1 + 2 * vwObj.stdP1, vwapD2p1 = vwObj.p1 - 2 * vwObj.stdP1;
-  let vwapZr = rHalf(vwapStd > 0 ? (evalC - vwapVal) / vwapStd : 0, 1);
-  if (Object.is(vwapZr, -0)) vwapZr = 0;
-
-  const fr = jsFrvp(h, l, c, o, v, win52, 200, 70, t, (isW || isM) ? ltfKl : null, evIdx);
-  const pos52 = fr.hi52 > fr.lo52 ? Math.max(0, Math.min(100, ((evalC - fr.lo52) / (fr.hi52 - fr.lo52)) * 100)) : 50;
-
-  const lvls = [
-    [vwapU2, vwapU2p1, "VW +2σ", "+2σ", 1.2], [fr.vah, fr.vah, "VAH", "VAH", 2.0],
-    [vwapU1, vwapU1p1, "VW +1σ", "+1σ", 1.5], [fr.poc, fr.poc, "POC", "POC", 3.0],
-    [vwapVal, vwObj.p1, "VWAP", "VWAP", 3.0], [smaF, smaFp1, smaNmF, smaSnF, 2.0],
-    [smaS, smaSp1, smaNmS, smaSnS, 3.0], [fr.val, fr.val, "VAL", "VAL", 2.0],
-    [vwapD1, vwapD1p1, "VW -1σ", "-1σ", 1.5], [vwapD2, vwapD2p1, "VW -2σ", "-2σ", 1.2],
-    [fr.hi52, fr.hi52, "52H Üst", "52H↑", 2.5], [fr.lo52, fr.lo52, "52H Alt", "52H↓", 2.5],
-  ];
-
-  let nAbv = 0, nBlw = 0, wAbv = 0, wBlw = 0;
-  let nrResD = 1e10, nrResNm = "Yok", nrResSn = "", nrResP = null;
-  let nrSupD = 1e10, nrSupNm = "Yok", nrSupSn = "", nrSupP = null;
-  let clsD = 1e10, clsSn = "", clsP = null, clsStrD = 1e10, clsStrP = null;
-  let fbHit = false, fbFast = false, fbSn = "", fbD = 1e10, fbW = -1;
-  let fsHit = false, fsFast = false, fsSn = "", fsD = 1e10, fsW = -1;
-  let bndBH = false, bndBSn = "", bndBD = 1e10, bndBW = -1;
-  let bndSH = false, bndSSn = "", bndSD = 1e10, bndSW = -1;
-  let w2Dir = 0, w2Sn = "", w2D = 1e10, w2W = -1;
-  let swpBH = false, swpBSn = "", swpBD = 1e10, swpBW = -1;
-  let swpSH = false, swpSSn = "", swpSD = 1e10, swpSW = -1;
-
-  for (let i = 0; i < 12; i++) {
-    const [p, p1, nm, sn, w] = lvls[i];
-    const isStr = (i === 1 || i === 3 || i === 4 || i === 5 || i === 6 || i === 7), isStrSr = isStr || i === 10 || i === 11;
-    if (p === null || !Number.isFinite(p)) continue;
-    const dfP = (Math.abs(evalC - p) / Math.max(evalC, 1e-9)) * 100;
-    if (dfP < clsD) { clsD = dfP; clsSn = sn; clsP = p; }
-    if (isStrSr && dfP < clsStrD) { clsStrD = dfP; clsStrP = p; }
-    if (baseBSwp && confirmL < p && confirmC > p && evalC > p && (w > swpBW || (w === swpBW && dfP < swpBD))) { swpBH = true; swpBSn = sn; swpBD = dfP; swpBW = w; }
-    if (baseSSwp && confirmH > p && confirmC < p && evalC < p && (w > swpSW || (w === swpSW && dfP < swpSD))) { swpSH = true; swpSSn = sn; swpSD = dfP; swpSW = w; }
-    if (evalC >= p) { nAbv++; wAbv += w; if (p < evalC && isStrSr && dfP < nrSupD) { nrSupD = dfP; nrSupNm = nm; nrSupSn = sn; nrSupP = p; } }
-    else { nBlw++; wBlw += w; if (isStrSr && dfP < nrResD) { nrResD = dfP; nrResNm = nm; nrResSn = sn; nrResP = p; } }
-    if (i <= 9) {
-      const ffb = freshFast(p, true), fb = ffb || freshBrk(p, p1, true), ffs = freshFast(p, false), fs = ffs || freshBrk(p, p1, false);
-      if (isStr) {
-        if (fb && (w > fbW || (w === fbW && dfP < fbD))) { fbHit = true; fbFast = ffb; fbSn = sn; fbD = dfP; fbW = w; }
-        if (fs && (w > fsW || (w === fsW && dfP < fsD))) { fsHit = true; fsFast = ffs; fsSn = sn; fsD = dfP; fsW = w; }
-        const wd = waitBrk(p, p1);
-        if (wd !== 0 && (w > w2W || (w === w2W && dfP < w2D))) { w2Dir = wd; w2Sn = sn; w2D = dfP; w2W = w; }
-      } else {
-        if (fb && (w > bndBW || (w === bndBW && dfP < bndBD))) { bndBH = true; bndBSn = sn; bndBD = dfP; bndBW = w; }
-        if (fs && (w > bndSW || (w === bndSW && dfP < bndSD))) { bndSH = true; bndSSn = sn; bndSD = dfP; bndSW = w; }
-      }
-    }
-  }
-
-  const h52Fr = evalC >= fr.hi52 * 0.98 && !liveRed && !(isLastOpen && liveC < liveO && vwapZr >= 2);
-  const l52Fr = evalC <= fr.lo52 * 1.02 && !liveGrn && !(isLastOpen && liveC > liveO && vwapZr <= -2);
-  if (h52Fr && (h52Fast || h52_2c) && h52Brk !== null && evalC >= h52Brk) { fbHit = true; fbFast = h52Fast && confAcc; fbSn = "52H↑"; fbD = 0; fbW = 3.2; }
-  else if (h52Fr && h52Wait !== null && evalC >= h52Wait && (w2Dir === 0 || 3.2 > w2W)) { w2Dir = 1; w2Sn = "52H↑"; w2D = 0; w2W = 3.2; }
-  if (l52Fr && (l52Fast || l52_2c) && l52Brk !== null && evalC <= l52Brk) { fsHit = true; fsFast = l52Fast && confDst; fsSn = "52H↓"; fsD = 0; fsW = 3.2; }
-  else if (l52Fr && l52Wait !== null && evalC <= l52Wait && (w2Dir === 0 || 3.2 > w2W)) { w2Dir = -1; w2Sn = "52H↓"; w2D = 0; w2W = 3.2; }
-
-  const validBSwp = baseBSwp && (swpBH || vwapZr <= -1 || (confirmLo5 !== null && confirmL < confirmLo5 && confirmC > confirmLo5));
-  const validSSwp = baseSSwp && (swpSH || vwapZr >= 1 || (confirmHi5 !== null && confirmH > confirmHi5 && confirmC < confirmHi5));
-
-  const symBar = evIdx >= 1 && c[evIdx - 1] ? ((evalC - c[evIdx - 1]) / c[evIdx - 1]) * 100 : null;
-  const sym12m = evIdx >= win52 && c[evIdx - win52] ? ((evalC - c[evIdx - win52]) / c[evIdx - win52]) * 100 : (o[0] ? ((evalC - o[0]) / o[0]) * 100 : null);
-  const symRs = evIdx >= rsLen && c[evIdx - rsLen] ? ((evalC - c[evIdx - rsLen]) / c[evIdx - rsLen]) * 100 : symBar;
-  const symRsM = evIdx >= rsMid && c[evIdx - rsMid] ? ((evalC - c[evIdx - rsMid]) / c[evIdx - rsMid]) * 100 : null;
-
-  const idxOk = !isSelfBtc && btcInfo && (btcInfo.bCh !== null || btcInfo.mCh !== null);
-  const effIdxReg = idxOk ? btcInfo.reg : 0;
-  const effRsDiff = (idxOk && symRs !== null && btcInfo.rsCh !== null) ? (symRs - btcInfo.rsCh) : ((idxOk && symBar !== null && btcInfo.bCh !== null) ? (symBar - btcInfo.bCh) : null);
-  const midRsDiff = (idxOk && symRsM !== null && btcInfo.rsMCh !== null) ? (symRsM - btcInfo.rsMCh) : null;
-  const rsComp = (effRsDiff !== null && midRsDiff !== null) ? (effRsDiff * 0.5 + midRsDiff * 0.5) : effRsDiff;
-  const rsThr = (idxOk && btcInfo.rsCh !== null) ? 1.5 : 0.2;
-  const isRsLead = !isSelfBtc && rsComp !== null && rsComp >= rsThr && (effRsDiff === null || effRsDiff > 0);
-  const isRsCool = !isSelfBtc && !isRsLead && rsComp !== null && rsComp >= rsThr && effRsDiff !== null && effRsDiff <= 0;
-  const isRsWeak = !isSelfBtc && rsComp !== null && rsComp <= -rsThr && (effRsDiff === null || effRsDiff < 0);
-  const idxRegPos = effIdxReg >= 1, idxRegNeg = effIdxReg <= -1, idxRegBr = effIdxReg <= -2;
-  const idx12Neg = idxOk && btcInfo.mCh !== null && btcInfo.mCh < 0;
-  const idxHeadw = idxOk && (idxRegBr || (!isRsLead && (idxRegNeg || idx12Neg || isRsWeak)));
-  const idxCrashB = idxOk && idxRegBr && !(isRsLead && (confAcc || validBSwp));
-
-  const konT = (nrSupSn && nrResSn) ? `${nrSupSn} / ${nrResSn}` : (nrSupSn ? "52H↑ Üstü" : nrResSn ? "52H↓ Altı" : "Açık Alan");
-  const nearCls = clsP !== null && ((evalL <= clsP && evalH >= clsP) || clsD <= 1.5 || Math.abs(evalC - clsP) <= touchTol);
-  const nearStrCl = clsStrP !== null && ((evalL <= clsStrP && evalH >= clsStrP) || clsStrD <= 1.5 || Math.abs(evalC - clsStrP) <= touchTol);
-  const bullWin = fbHit && (!fsHit || fbW > fsW || (fbW === fsW && fbD <= fsD));
-  const bearWin = fsHit && (!fbHit || fsW > fbW || (fsW === fbW && fsD < fbD));
-
-  let onyT = "Onay Bekle", onyC = "n";
-  if (bullWin) { onyT = fbSn + " Üst" + (fbFast ? " ⚡" : ""); onyC = fbFast ? "bf" : "b"; }
-  else if (bearWin) { onyT = fsSn + " Alt" + (fsFast ? " ⚡" : ""); onyC = fsFast ? "sf" : "s"; }
-  else if (validBSwp && swpBSn) { onyT = swpBSn + " Süpür↑"; onyC = "b"; }
-  else if (validSSwp && swpSSn) { onyT = swpSSn + " Süpür↓"; onyC = "s"; }
-  else if (w2Dir === 1) { onyT = w2Sn + " Üst Bekle"; onyC = "w"; }
-  else if (w2Dir === -1) { onyT = w2Sn + " Alt Bekle"; onyC = "w"; }
-  else if (bndBH && !bndSH) { onyT = bndBSn + " Üst"; onyC = "bs"; }
-  else if (bndSH && !bndBH) { onyT = bndSSn + " Alt"; onyC = (bndSSn === "+2σ" || bndSSn === "+1σ") ? "w" : "ss"; }
-  else if (nearCls) { onyT = clsSn + " Onay Bekle"; onyC = "t"; }
-
-  const barUpV = confirmC > confirmO || (confirmC === confirmO && confirmClv >= 0.55);
-  const barDnV = confirmC < confirmO || (confirmC === confirmO && confirmClv <= 0.45);
-  const rvolR = rHalf(confirmRvol, 1);
-  let rTag = "Denge", volC = "n";
-  if (validBSwp) { rTag = "Süpür↑"; volC = "g"; }
-  else if (validSSwp) { rTag = "Süpür↓"; volC = "r"; }
-  else if (confAcc) { rTag = "Birikim"; volC = "g"; }
-  else if (confDst) { rTag = "Dağıtım"; volC = "r"; }
-  else if (confAbs) { rTag = "Emilim"; volC = "a"; }
-  else if (rvolR >= 0.9) { rTag = barUpV ? "Alış" : barDnV ? "Satış" : "Denge"; volC = barUpV ? "gs" : barDnV ? "rs" : "n"; }
-  else { rTag = barUpV ? "Zayıf↑" : "Zayıf↓"; volC = "n"; }
-  const volT = hasVol ? `${rvolR.toFixed(1)}x ${rTag}${isIlliq ? "⚠" : ""}` : "Hacimsiz";
-  if (!hasVol) volC = "n";
-
-  const hasBullOn = (bullWin || validBSwp) && !bearWin && !validSSwp;
-  const hasBearOn = (bearWin || validSSwp) && !bullWin && !validBSwp;
-  const waitOnly = w2Dir !== 0 && !hasBullOn && !hasBearOn && !confDst;
-  const abvVw = evalC >= vwapVal, abvF = smaF !== null && evalC > smaF, abvS = smaSEff !== null && evalC > smaSEff;
-  const isOver = nrSupD < 1e9 && nrSupD > maxEntryDist && !nearStrCl && (abvVw || abvF);
-  const zExt = vwapZr >= 2, zPrem = vwapZr >= 1 && vwapZr < 2, zDip = vwapZr <= -2, zDisc = vwapZr > -2 && vwapZr < -0.3;
-  const mtfOk = mtfW >= 1 && mtfM >= 1, mtfBear = mtfW <= -1 && mtfM <= -1;
-  const vcpValid = vcpReady && !isOver && !zDip && !zExt && !mtfBear && (abvVw || abvF || abvS);
-
-  const pMak = (mtfM >= 2 ? 10 : mtfM === 1 ? 6 : mtfM === 0 ? 3 : mtfM === -1 ? 1 : 0) + (mtfW >= 2 ? 10 : mtfW === 1 ? 6 : mtfW === 0 ? 3 : mtfW === -1 ? 1 : 0) + (abvS ? 9 : 0) + (abvF ? 6 : 0);
-  const pYap = (abvVw ? (vwapSlp >= 0 ? 10 : 7) : 2) + (evalC >= fr.poc ? 8 : 1) + ((wAbv + wBlw) > 0 ? (wAbv / (wAbv + wBlw)) * 7 : 3.5) + (pos52 / 100) * 5;
-  const pAki = Math.min(25, (bpI >= 55 ? 11 : bpI >= 50 ? 7 : bpI >= 45 ? 4 : 1) + ((validBSwp || confAcc) ? 10 : ((validSSwp || confDst) ? 0 : (confGrn ? 7 : 3))) + (bullWin ? (fbFast ? 4 : 3) : (bearWin ? 0 : 2)) + ((hasBullOn && vcpValid) ? 4 : 0));
-  const pRs = !idxOk ? 5 : (isRsLead ? (idxRegPos ? 10 : 7) : (idxHeadw ? (idxRegBr ? 0 : 2) : (idxRegPos ? 7 : 5)));
-  const skor = rHalf(Math.max(0, Math.min(100, pMak + pYap + pAki + pRs)), 0);
-
-  const wallThr = Math.max(isM ? 2.5 : isW ? 1.5 : 0.8, Math.min(isM ? 8 : isW ? 5 : 3.5, atrPct * 0.85));
-  const clrThr = Math.max(isM ? 6 : isW ? 4 : 2.5, Math.min(isM ? 18 : isW ? 12 : 9, atrPct * 2.2));
-  const stopCap = Math.max(atrPct * 1.5, 0.8), supBufPct = Math.min(atrPct * 0.35, 1.5);
-  const supNearCap = nrSupD < 1e9 && nrSupD <= stopCap * 1.15;
-  const stopPct = supNearCap ? (nrSupD + supBufPct) : stopCap, stopIsAtr = !supNearCap;
-  const riskPct = Math.max(stopPct, atrPct * 0.75);
-  const rrVal = nrResD < 1e9 ? nrResD / Math.max(riskPct, 0.25) : 99;
-  const rrOkSt = rrVal >= 1.8, rrBad = nrResD < 1e9 && rrVal < 1.5;
-  const volOk = !hasVol || confirmRvol >= 0.90, volDead = hasVol && confirmRvol < 0.85;
-  const gOk = confGrn || validBSwp || confAcc, rOk = confRed || validSSwp || confDst;
-  const resW = nrResD <= wallThr, supW = nrSupD <= wallThr, clrU5 = nrResD >= clrThr, clrD5 = nrSupD >= clrThr;
-  const majorBearBrk = bearWin && (fsSn === "VWAP" || fsSn === "POC" || fsSn === smaSnF || fsSn === smaSnS || fsSn === "52H↓");
-  const hardSellTrig = confDst || validSSwp || majorBearBrk;
-  const is52hLead = bullWin && fbSn === "52H↑" && !hasBearOn && gOk && !liveRed && !confDst && abvVw && abvF && abvS && mtfOk && skor >= 72 && bpI >= 52 && !isOver && !rrBad && vwapZr < 3;
-  const midRallyOk = !abvS && abvF && (abvVw || evalC >= fr.poc) && (confAcc || validBSwp) && mtfW >= 0 && mtfM >= -1 && skor >= 55 && rrVal >= 1.5 && !resW && !isOver;
-
-  const buyGate = (tgt, isDip) => {
-    if (isStale) return "Bayat Veri ⚠";
-    if (isIlliq) return "Sığ Tahta · İzle";
-    if (volDead) return "Zayıf Hacim · İzle";
-    if (!isDip && idxCrashB) return "Endeks Baskısı · İzle";
-    if (isDip) return (idxRegBr || vixPanic) ? "Dip · Temkinli ⚠" : "Dip Dönüş · Pilot";
-    return (idxHeadw || vixPanic) ? "Temkinli Al ⚠" : tgt;
-  };
-  const sellGate = (scThr, inPrem) => {
-    if (isStale) return "Bayat Veri ⚠";
-    if (inPrem) return (bearWin && (hardSellTrig || !supW)) ? "Satış Başladı" : "Kâr Al ⚠";
-    if (hardSellTrig || !supW) return (clrD5 && volOk && skor <= scThr && bpI <= 48) ? "Güçlü Satış" : "Satış Başladı";
-    return skor <= 32 ? "Nakitte Kal" : "Destek İzle";
-  };
-
-  let kLbl = "Denge · Bekle";
-  if (isStale) kLbl = "Bayat Veri ⚠";
-  else if (zExt) {
-    if (confDst || validSSwp || confRed || liveRed || hasBearOn || bndSH) kLbl = "Kâr Al ⚠";
-    else if (is52hLead) kLbl = buyGate((fbFast && isRsLead && volOk) ? "Güçlü Alım" : "Alım Başladı", false);
-    else kLbl = "Aşırı Primli · Tut";
-  } else if (waitOnly) {
-    kLbl = (w2Dir === -1 && skor <= 35) ? "Nakitte Kal" : ((w2Dir === 1 && skor >= 70 && abvS && mtfOk) ? "Trend Güçlü · Tut" : "Onay Bekle");
-  } else if (zPrem) {
-    if ((hasBearOn || (confDst && !hasBullOn)) && !confAbsB && (hardSellTrig || !liveGrn)) kLbl = sellGate(44, true);
-    else if (bndSH && !hasBullOn && !confAbsB && !liveGrn) kLbl = bndSSn === "+2σ" ? "Kâr Al ⚠" : "Düzeltme · İzle";
-    else if (liveRed || confRed) kLbl = "Düzeltme · İzle";
-    else if (is52hLead) kLbl = resW ? "Direnç · Bekle" : buyGate((fbFast && isRsLead && volOk) ? "Güçlü Alım" : "Alım Başladı", false);
-    else if (vwapZr < 1.5 && hasBullOn && gOk && !liveRed && skor >= 68 && abvVw && abvF && abvS && mtfOk && bpI >= 52) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOver ? "Uzamış · Bekle" : buyGate("Alım Başladı", false));
-    else if (skor >= 68 && abvS && mtfOk) kLbl = "Trend Güçlü · Tut";
-  } else if (zDip) {
-    if ((validBSwp || ((hasBullOn || bndBH) && confAcc)) && gOk && !liveRed) kLbl = (resW || rrBad) ? "Direnç · Bekle" : (isOver ? "Uzamış · Bekle" : buyGate("Dip Dönüş · Pilot", true));
-    else if ((hasBearOn || (confDst && !hasBullOn)) && rOk && (hardSellTrig || !liveGrn) && !confAbsB) kLbl = sellGate(38, false);
-    else if (confAbsB || (supW && gOk && !liveRed && (confirmRvol >= 1.2 || skor > 35))) kLbl = "Destek İzle";
-    else kLbl = skor <= 35 ? "Nakitte Kal" : "Destek İzle";
-  } else if (zDisc) {
-    if ((hasBearOn || (confDst && !hasBullOn)) && rOk && (hardSellTrig || !liveGrn) && !confAbsB) kLbl = sellGate(40, false);
-    else if (hasBullOn && gOk && !liveRed) {
-      if (resW || rrBad) kLbl = "Direnç · Bekle";
-      else if (isOver) kLbl = "Uzamış · Bekle";
-      else if (mtfBear) kLbl = "Tepki · İzle";
-      else if ((abvF || abvS) && (confAcc || validBSwp) && mtfW >= 0 && mtfM >= -1 && skor >= 55 && bpI >= 50 && rrVal >= 1.5) kLbl = buyGate("Temkinli Al ⚠", false);
-      else kLbl = "Tepki · İzle";
-    } else if (skor <= 35 && !abvS) kLbl = "Nakitte Kal";
-    else if (supW || confAbsB) kLbl = "Destek İzle";
-  } else {
-    if ((hasBearOn || (confDst && !hasBullOn)) && rOk && (hardSellTrig || !liveGrn) && !confAbsB) kLbl = sellGate(44, false);
-    else if (hasBullOn && gOk && !liveRed) {
-      if (resW || rrBad) kLbl = "Direnç · Bekle";
-      else if (isOver) kLbl = (skor >= 70 && abvF && abvS) ? "Trend Güçlü · Tut" : "Uzamış · Bekle";
-      else if (mtfBear) kLbl = "Tepki · İzle";
-      else if (skor >= 72 && abvVw && abvF && abvS && mtfOk && bpI >= 52 && clrU5 && rrOkSt) kLbl = buyGate("Güçlü Alım", false);
-      else if (skor >= 58 && abvVw && abvF && abvS && mtfW >= 0 && mtfM >= -1 && bpI >= 50) kLbl = buyGate("Alım Başladı", false);
-      else if (midRallyOk) kLbl = buyGate("Temkinli Al ⚠", false);
-      else if (skor >= 68 && abvS) kLbl = "Trend Güçlü · Tut";
-      else kLbl = "Tepki · İzle";
-    } else if (skor >= 70 && abvS && mtfOk) kLbl = (liveRed || confRed) ? "Düzeltme · İzle" : "Trend Güçlü · Tut";
-    else if (skor <= 35 && !abvS) kLbl = "Nakitte Kal";
-    else if (supW || confAbsB) kLbl = "Destek İzle";
-  }
-
-  // Canli Seans Kurumsal Kalkanlari (TV Final & Python ile 1:1 Birebir)
-  const gapUpThr = isM ? Math.max(3.5, Math.min(7.5, atrPct)) : (isW ? Math.max(2.5, Math.min(5.5, atrPct)) : Math.max(1.5, Math.min(3.5, atrPct)));
-  const stopPxLvl = evalC * (1 - stopPct / 100);
-  const resPxLvl = nrResD < 1e9 ? evalC * (1 + nrResD / 100) : null;
-  const liveStopD = liveC > 0 ? ((liveC - stopPxLvl) / liveC) * 100 : stopPct;
-  const liveResD = (resPxLvl !== null && liveC > 0) ? ((resPxLvl - liveC) / liveC) * 100 : 1e10;
-  const liveRiskP = Math.max(Math.max(liveStopD, 0.25), atrPct * 0.75);
-  const liveRr = resPxLvl !== null ? (liveResD / liveRiskP) : 99;
-  const openFadePct = liveO > 0 ? ((liveO - liveC) / liveO) * 100 : 0;
-  const trapFadeThr = Math.max(1.0, atrPct * 0.45);
-  const liveBullTrp = isLastOpen && confirmC !== null && liveO > confirmC && liveC < liveO && clvNow <= 0.35 && openFadePct >= trapFadeThr;
-  const liveGapUp = isLastOpen && (liveChg >= gapUpThr || (liveChg >= 0.8 && resPxLvl !== null && liveRr < 1.5));
-  const liveResWall = isLastOpen && !liveGapUp && liveChg > 0 && resPxLvl !== null && liveResD <= wallThr;
-  const liveStopHit = isLastOpen && liveC < stopPxLvl;
-  const isBuyLbl = kLbl === "Güçlü Alım" || kLbl === "Alım Başladı" || kLbl === "Temkinli Al ⚠" || kLbl === "Dip Dönüş · Pilot" || kLbl === "Dip · Temkinli ⚠";
-  const isSellCash = kLbl === "Kâr Al ⚠" || kLbl === "Satış Başladı" || kLbl === "Güçlü Satış" || kLbl === "Nakitte Kal" || kLbl === "Bayat Veri ⚠";
-  if (liveStopHit && !isSellCash) kLbl = "Stop Altı · İzle ⚠";
-  else if (liveBullTrp && isBuyLbl) kLbl = "Düzeltme · İzle";
-  else if (liveGapUp && isBuyLbl) kLbl = "Gap Uzadı · Bekle";
-  else if (liveResWall && isBuyLbl) kLbl = "Direnç · Bekle";
-
-  // 1R / 0.5R / 0.35R Kademeli Pozisyon Agirligi (TV Final & Python 1:1)
-  const isCautBuy = kLbl === "Temkinli Al ⚠" || kLbl === "Dip Dönüş · Pilot" || kLbl === "Dip · Temkinli ⚠";
-  const riskMult = (vixHigh && isCautBuy) ? 0.35 : ((vixHigh || isCautBuy) ? 0.50 : 1.0);
-  const effRiskR = RISK_R_PCT * riskMult;
-  const pwVal = Math.min(25, rHalf((effRiskR / Math.max(stopPct, 0.5)) * 100, 1));
-  const pwStr = `Maks %${pwVal >= 10 ? rHalf(pwVal, 0) : pwVal.toFixed(1).replace(/\.0$/, "")}${(vixHigh || isCautBuy) ? "⚡" : ""}`;
-
-  const dS50 = smaF > 0 ? ((evalC - smaF) / smaF) * 100 : null, dS200 = smaS > 0 ? ((evalC - smaS) / smaS) * 100 : null;
-  const posT = pos52 >= 97 ? "Zirve" : pos52 <= 3 ? "Dip" : `%${rHalf(pos52, 0)}`;
-  const vwDir = vwapSlp > 0.12 ? "↗" : vwapSlp < -0.12 ? "↘" : "→";
-  const vwZg = zExt ? "Zrv" : zPrem ? "Prm" : zDip ? "Dip" : zDisc ? "İsk" : "Mrk";
-  const rrS = nrResD >= 1e9 ? "Açık" : rrVal >= 9.9 ? "9.9+R" : `${rHalf(rrVal, 1).toFixed(1)}R`;
-  const supDR = nrSupD < 1e9 ? rHalf(nrSupD, 1) : null, resDR = nrResD < 1e9 ? rHalf(nrResD, 1) : null, stpDR = rHalf(stopPct, 1);
-  const yapiB = vcpValid ? "VCP Hazır" : isOver ? "Uzamış ⚠" : zExt ? "Aşırı Prim" : zDip ? "Aşırı İsk." : "Normal";
-  const yapiT = isStale ? "Bayat Veri ⚠" : vixPanic ? `VIX ${rHalf(vixC, 0)} ⚠` : vixHigh ? `${yapiB} · VIX⚠` : yapiB;
-  const cat = classifyDec(kLbl);
-  const svpDir = wAbv > wBlw ? 1 : (wBlw > wAbv ? -1 : 0);
-
-  return {
-    k: kLbl, cat, sc: skor, op: true, syn: false, edt: evalDt, stl: isStale, on: onyT, oc: onyC, vl: volT, vc: volC,
-    bp: bpI, sp: 100 - bpI, sfk: smaNmF, ssk: smaNmS,
-    s50: fmtPct(dS50), s50p: dS50 !== null && dS50 >= 0,
-    s200: fmtPct(dS200), s200p: dS200 !== null && dS200 >= 0,
-    lq: dayTurnUsd ? fmtUsd(dayTurnUsd) + (isIlliq ? "⚠" : "") : "-", ilq: isIlliq,
-    yp: yapiT, vcp: vcpValid, vcpg: Boolean(vcpValid && abvVw && abvS), ern: false, vxh: vixHigh, vxp: vixPanic,
-    sv: `${nAbv}Ü/${nBlw}A · ${posT}`, svp: svpDir, kn: konT,
-    vw: `${vwapZr > 0 ? "+" : ""}${vwapZr.toFixed(1)}σ ${vwZg} ${vwDir}`, vz: vwapZr,
-    mtf: `1H${mtfIcon(mtfW)} 1A${mtfIcon(mtfM)}`, mw: mtfW, mm: mtfM,
-    rr: `${rrS} · %${rHalf(atrPct, 1).toFixed(1)}`, rrv: nrResD >= 1e9 ? 99 : rrVal, pw: pwStr,
-    sn: nrSupNm, spv: nrSupP, sd: supDR !== null ? (supDR === 0 ? "0.0%" : `-${supDR.toFixed(1)}%`) : "-",
-    sa: stopIsAtr, st: `-${stpDR.toFixed(1)}%`, stp: stopPxLvl,
-    rn: nrResNm, rpv: nrResP, rd: resDR !== null ? (resDR === 0 ? "0.0%" : `+${resDR.toFixed(1)}%`) : "-",
-    i0: isSelfBtc ? `BTC ${tfTag}: ${fmtPct(symBar)}` : `BTC ${tfTag}: ${fmtPct(btcInfo ? btcInfo.bCh : null)}`,
-    i0p: isSelfBtc ? (symBar !== null && symBar >= 0) : (btcInfo && btcInfo.bCh !== null && btcInfo.bCh > 0),
-    i1: isSelfBtc ? `BTC 12A: ${fmtPct(sym12m)}` : `BTC 12A: ${fmtPct(btcInfo ? btcInfo.mCh : null)}${btcInfo && btcInfo.mCh !== null ? " " + mtfIcon(effIdxReg) : ""}`,
-    i1r: isSelfBtc ? (sym12m >= 0 ? 1 : -1) : effIdxReg,
-    rs: isSelfBtc ? "BTC Ana Endeks" : (rsComp === null ? "RS: -" : (isRsLead ? `Lider ${fmtPct(rsComp)}` : isRsCool ? `Soğuyor ${fmtPct(rsComp)}` : isRsWeak ? `Zayıf ${fmtPct(rsComp)}` : `Paralel ${fmtPct(rsComp)}`)),
-    rsp: !isSelfBtc && isRsLead, rsc: !isSelfBtc && isRsCool, rsw: !isSelfBtc && isRsWeak,
-    swp: Boolean(validBSwp || validSSwp), swd: validBSwp ? "up" : validSSwp ? "dn" : "",
-    tb: (!SHIELD_BLOCKED.has(kLbl)) && ((cat === "buy" || cat === "hold") || (skor >= 62 && cat !== "sell" && cat !== "cash" && abvS && abvVw)),
-    tbr: (cat === "sell" || cat === "cash") || (skor <= 35 && !abvS),
-  };
-}
-
-function findBiggestWall(levels, refPrice) {
-  if (!Array.isArray(levels) || !levels.length || !refPrice) return null;
-  const step = Math.max(refPrice * 0.0025, 1e-12), buckets = new Map();
-  for (const [pStr, qStr] of levels) {
-    const p = parseFloat(pStr), q = parseFloat(qStr), usd = p * q;
-    if (!usd || !Number.isFinite(usd)) continue;
-    const key = Math.floor(p / step), prev = buckets.get(key) || { usd: 0, wSum: 0 };
-    prev.usd += usd; prev.wSum += p * usd; buckets.set(key, prev);
-  }
-  let best = null;
-  for (const b of buckets.values()) if (!best || b.usd > best.usd) best = b;
-  return best ? { p: best.wSum / best.usd, usd: best.usd } : null;
-}
-
-async function fetchOneCrypto(sym, name, sec, btcCtx, fundingMap) {
-  const pair = sym + "USDT";
-  const [kdRaw, kwRaw, kmRaw, obRaw] = await Promise.all([
-    bnFetch(`/api/v3/klines?symbol=${pair}&interval=1d&limit=420`),
-    bnFetch(`/api/v3/klines?symbol=${pair}&interval=1w&limit=100`),
-    bnFetch(`/api/v3/klines?symbol=${pair}&interval=1M&limit=48`),
-    bnFetch(`/api/v3/depth?symbol=${pair}&limit=100`),
-  ]);
-  const kd = parseKlines(kdRaw), kw = parseKlines(kwRaw), km = parseKlines(kmRaw);
-  if (!kd) return null;
-  const isBtc = sym === "BTC";
-  const mtfW = jsMtfCore(kw, 10, 40, 52), mtfM = jsMtfCore(km, 12, 36, 12);
-  const r1g = analyzeCryptoTf(kd, "1G", isBtc, mtfW, mtfM, btcCtx["1G"], null);
-  const r1h = analyzeCryptoTf(kw, "1H", isBtc, mtfW, mtfM, btcCtx["1H"], kd);
-  const r1a = analyzeCryptoTf(km, "1A", isBtc, mtfW, mtfM, btcCtx["1A"], kd);
-  if (!r1g) return null;
-
-  const tfs = [r1g, r1h, r1a].filter(Boolean);
-  const u3 = tfs.filter(x => x.tb).length, d3 = tfs.filter(x => x.tbr).length;
-  const c = kd.c, n = kd.n, px = c[n - 1];
-  const chg = (b) => (n > b && c[n - 1 - b] > 0) ? ((px - c[n - 1 - b]) / c[n - 1 - b]) * 100 : 0;
-  const dtObj = new Date(kd.t[Math.max(0, n - 2)]);
-  const dtStr = String(dtObj.getUTCDate()).padStart(2, "0") + "." + String(dtObj.getUTCMonth() + 1).padStart(2, "0");
-
-  let bidW = null, bidP = null, askW = null, askP = null;
-  if (obRaw && Array.isArray(obRaw.bids) && Array.isArray(obRaw.asks)) {
-    const bw = findBiggestWall(obRaw.bids, px), aw = findBiggestWall(obRaw.asks, px);
-    if (bw) { bidW = bw.usd; bidP = bw.p; }
-    if (aw) { askW = aw.usd; askP = aw.p; }
-  }
-  const frVal = fundingMap[pair] ?? fundingMap["1000" + pair] ?? null;
-  return {
-    s: sym, n: name, sec, m: "CRYPTO", cur: "$", tv: `BINANCE:${pair}`,
-    p: px, dt: dtStr, u3, d3, fr: frVal,
-    c1g: chg(1), c1h: chg(7), c1a: chg(30), c3a: chg(90), c6a: chg(180), c12a: chg(365),
-    bidW, bidP, askW, askP,
-    t: { "1G": r1g, "1H": r1h, "1A": r1a },
-  };
-}
-
-async function loadCryptoEngine(force = false) {
-  if (STATE.cryptoLoading || (STATE.cryptoLoaded && !force)) return;
-  if (STATE.cryptoFromServer && !force) return;
-  STATE.cryptoLoading = true;
+async function refreshCryptoLive(force = false) {
+  if (!STATE.crypto.length || STATE.cryptoLiveBusy) return;
+  if (!force && (Date.now() - STATE.cryptoLiveTs) < 25000) return;
+  STATE.cryptoLiveBusy = true;
   const banner = document.getElementById("cryptoStatus");
-  if (STATE.market === "CRYPTO" || STATE.market === "FAV") {
-    banner.style.display = "block";
-    banner.textContent = "Binance yedek bağlantı deneniyor (4sn kalkanlı)...";
-  }
   try {
-    const [bd, bw, bm, fRaw] = await Promise.all([
-      bnFetch("/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=420", 4000),
-      bnFetch("/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=100", 4000),
-      bnFetch("/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=48", 4000),
-      bnFetch("/fapi/v1/premiumIndex", 4000, "https://fapi.binance.com"),
-    ]);
-    const bdK = parseKlines(bd);
-    if (!bdK) {
-      if (STATE.market === "CRYPTO") {
-        banner.style.display = "block";
-        banner.textContent = "Telefon ağı Binance'a ulaşamadı. GitHub Actions çalıştığında 50 coin sunucudan anında gelir.";
+    const map = await bnGetTickers(3500);
+    if (map && map.size > 0) {
+      const btcTk = map.get("BTCUSDT");
+      const btcChg = btcTk ? parseFloat(btcTk.priceChangePercent) : NaN;
+      let hit = 0;
+      for (const a of STATE.crypto) {
+        const tk = map.get(a.s + "USDT");
+        if (tk) { applyLiveCryptoPrice(a, tk, btcChg); hit++; }
       }
-      return;
-    }
-    const fundingMap = {};
-    if (Array.isArray(fRaw)) {
-      for (const x of fRaw) {
-        const rate = parseFloat(x.lastFundingRate) * 100;
-        if (x.symbol && Number.isFinite(rate)) fundingMap[x.symbol] = Math.round(rate * 10000) / 10000;
-      }
-    }
-    const btcCtx = {
-      "1G": jsBtcMetrics(bdK, "1G"),
-      "1H": jsBtcMetrics(parseKlines(bw), "1H"),
-      "1A": jsBtcMetrics(parseKlines(bm), "1A"),
-    };
-    const out = [];
-    for (let i = 0; i < CRYPTO_LIST.length; i += 5) {
-      const slice = CRYPTO_LIST.slice(i, i + 5);
-      const res = await Promise.all(slice.map(([s, n, sc]) => fetchOneCrypto(s, n, sc, btcCtx, fundingMap)));
-      for (const item of res) if (item) out.push(item);
-      if (out.length > 0) STATE.crypto = out.slice();
-      if (STATE.market === "CRYPTO" || STATE.market === "FAV") {
-        banner.textContent = `Binance taranıyor: ${out.length} / ${CRYPTO_LIST.length} coin...`;
+      if (hit > 0) {
+        STATE.cryptoLiveTs = Date.now();
+        if (STATE.market === "CRYPTO") {
+          const hm = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          banner.style.display = "block";
+          banner.textContent = `● Binance Canlı Fiyat Aktif (${hit} coin · ${hm})`;
+        }
         renderAll();
       }
     }
-    if (out.length > 0) STATE.cryptoLoaded = true;
-    banner.style.display = "none";
-  } catch (_) {
-    if (!STATE.crypto.length && STATE.market === "CRYPTO") {
-      banner.style.display = "block";
-      banner.textContent = "Binance bağlantısı zaman aşımına uğradı. Yenile butonunu deneyin.";
-    }
   } finally {
-    STATE.cryptoLoading = false;
-    renderAll();
+    STATE.cryptoLiveBusy = false;
   }
 }
 // ============================================================================
-// VERI YUKLEME, FILTRELEME & ARAYUZ CIZIMI (KURUMSAL KALKANLAR ENTEGRE)
+// FILTRELEME, UST PANELLER & BIREBIR 9x4 KURUMSAL MASA KARTI
 // ============================================================================
 function allPool() { return STATE.assets.concat(STATE.crypto); }
 
@@ -1385,47 +686,44 @@ function getBaseList() {
   return pool.filter(a => a.m === STATE.market);
 }
 
-function matchFilter(a, tfObj, flt) {
+function matchFilter(a, t, flt) {
   if (flt === "all") return true;
   if (flt === "u3") return (a.u3 || 0) === 3;
-  if (!tfObj) return false;
-  if (flt === "vcp") return Boolean(tfObj.vcp);
-  if (flt === "swp") return Boolean(tfObj.swp);
-  return tfObj.cat === flt;
+  if (!t) return false;
+  if (flt === "vcp") return Boolean(t.vcp);
+  if (flt === "swp") return Boolean(t.swp);
+  return t.cat === flt;
 }
 
 function renderVixBanner() {
   const el = document.getElementById("vixBanner");
-  const vRawOk = Number.isFinite(STATE.vix), vPrvOk = Number.isFinite(STATE.vixPrev);
-  const v = (vRawOk && vPrvOk) ? Math.max(STATE.vix, STATE.vixPrev) : (vRawOk ? STATE.vix : (vPrvOk ? STATE.vixPrev : null));
+  const rOk = Number.isFinite(STATE.vix), pOk = Number.isFinite(STATE.vixPrev);
+  const v = (rOk && pOk) ? Math.max(STATE.vix, STATE.vixPrev) : (rOk ? STATE.vix : (pOk ? STATE.vixPrev : null));
   if (v === null || v < 25) { el.style.display = "none"; return; }
   el.style.display = "block";
   if (v >= 32) {
     el.className = "vix-banner pn";
-    el.textContent = `🚨 MAKRO VIX PANİK (${v.toFixed(1)}) · Yeni alımlar Temkinli modda · 1R Pozisyon Ağırlığı yarılandı`;
+    el.textContent = `🚨 MAKRO VIX PANİK (${v.toFixed(1)}) · Yeni alımlar Temkinli · Pozisyon ağırlığı yarılandı`;
   } else {
     el.className = "vix-banner hi";
-    el.textContent = `⚠ MAKRO VIX YÜKSEK (${v.toFixed(1)}) · Yüksek Volatilite Rejimi · 1R Pozisyon Ağırlığı yarılandı`;
+    el.textContent = `⚠ MAKRO VIX YÜKSEK (${v.toFixed(1)}) · Yüksek Volatilite · Pozisyon ağırlığı yarılandı`;
   }
 }
 
 function renderCompass() {
   const el = document.getElementById("compassBar");
   if (!STATE.compass.length) { el.innerHTML = ""; return; }
-  el.innerHTML = STATE.compass.map(c => {
-    const cls = c.c >= 0 ? "pos" : "neg";
-    return `<div class="cmp-item">
-      <div class="cmp-top"><span class="cmp-s">${c.s}</span><span class="cmp-c ${cls}">${fmtPct1(c.c)}</span></div>
-      <div class="cmp-p">${c.p.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-      <div class="cmp-sub">${c.sub}</div>
-    </div>`;
-  }).join("");
+  el.innerHTML = STATE.compass.map(c => `<div class="cmp-item">
+    <div class="cmp-top"><span class="cmp-s">${c.s}</span><span class="cmp-c ${c.c >= 0 ? "pos" : "neg"}">${fmtPct1(c.c)}</span></div>
+    <div class="cmp-p">${c.p.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+    <div class="cmp-sub">${c.sub}</div>
+  </div>`).join("");
 }
 
 function renderMarketTabs() {
-  const pool = allPool(), el = document.getElementById("marketTabs");
-  el.innerHTML = MARKETS.map(m => {
-    const cnt = m.id === "FAV" ? STATE.favs.size : m.id === "CRYPTO" ? (STATE.crypto.length || CRYPTO_LIST.length) : pool.filter(a => a.m === m.id).length;
+  const pool = allPool();
+  document.getElementById("marketTabs").innerHTML = MARKETS.map(m => {
+    const cnt = m.id === "FAV" ? STATE.favs.size : pool.filter(a => a.m === m.id).length;
     const act = !STATE.query && STATE.market === m.id ? "active" : "";
     return `<button class="mkt-btn ${act}" data-m="${m.id}">${m.label}<span class="cnt">${cnt}</span></button>`;
   }).join("");
@@ -1434,39 +732,35 @@ function renderMarketTabs() {
 function renderBreadth(baseList) {
   let buy = 0, vcp = 0, sell = 0, cash = 0, bull = 0, tot = 0;
   for (const a of baseList) {
-    const t = a.t[STATE.tf];
+    const t = a.t && a.t[STATE.tf];
     if (!t) continue;
     tot++;
     if (t.cat === "buy") buy++;
     if (t.vcp) vcp++;
     if (t.cat === "sell") sell++;
     if (t.cat === "cash") cash++;
-    if (!SHIELD_BLOCKED.has(t.k) && (t.cat === "buy" || t.cat === "hold" || (t.sc >= 58 && t.cat !== "sell" && t.cat !== "cash"))) bull++;
+    if (!SHIELD_BLOCKED.has(t.k) && !t.lb && (t.cat === "buy" || t.cat === "hold" || (t.sc >= 62 && t.cat !== "sell" && t.cat !== "cash"))) bull++;
   }
-  const bullPct = tot > 0 ? Math.round((bull / tot) * 100) : 0;
+  const bp = tot > 0 ? Math.round((bull / tot) * 100) : 0;
   const mObj = MARKETS.find(m => m.id === STATE.market);
-  const titlePrefix = STATE.query.trim() ? "Arama" : (mObj ? mObj.label : STATE.market);
-  document.getElementById("breadthTitle").textContent = `${titlePrefix} · ${STATE.tf} Piyasa Genişliği (${tot})`;
-  const pctEl = document.getElementById("breadthBullPct");
-  pctEl.textContent = `%${bullPct} Boğa`;
-  pctEl.className = "br-pct " + (bullPct >= 55 ? "pos" : bullPct <= 35 ? "neg" : "amb");
-  document.getElementById("breadthBarFill").style.width = `${bullPct}%`;
+  const pre = STATE.query.trim() ? "Arama" : (mObj ? mObj.label : STATE.market);
+  document.getElementById("breadthTitle").textContent = `${pre} · ${STATE.tf} Piyasa Genişliği (${tot})`;
+  const pEl = document.getElementById("breadthBullPct");
+  pEl.textContent = `%${bp} Boğa`;
+  pEl.className = "br-pct " + (bp >= 55 ? "pos" : bp <= 35 ? "neg" : "amb");
+  document.getElementById("breadthBarFill").style.width = `${bp}%`;
   document.getElementById("stBuy").textContent = `Saf Alım: ${buy}`;
   document.getElementById("stVcp").textContent = `VCP: ${vcp}`;
   document.getElementById("stSell").textContent = `Kâr/Sat: ${sell}`;
-  document.getElementById("stCash").textContent = `Nakit: ${cash}`;
+  document.getElementById("stCash").textContent = `Kilit/Nakit: ${cash}`;
 }
 
 function renderFilterChips(baseList) {
-  const el = document.getElementById("filterChips");
-  el.innerHTML = FILTERS.map(f => {
-    const cnt = baseList.filter(a => matchFilter(a, a.t[STATE.tf], f.id)).length;
-    const act = STATE.filter === f.id ? "active" : "";
-    return `<button class="fchip ${f.cls || ""} ${act}" data-f="${f.id}">${f.label}<span class="fc">${cnt}</span></button>`;
+  document.getElementById("filterChips").innerHTML = FILTERS.map(f => {
+    const cnt = baseList.filter(a => matchFilter(a, a.t && a.t[STATE.tf], f.id)).length;
+    return `<button class="fchip ${f.cls || ""} ${STATE.filter === f.id ? "active" : ""}" data-f="${f.id}">${f.label}<span class="fc">${cnt}</span></button>`;
   }).join("");
 }
-
-function idxRegCls(r) { return r >= 1 ? "bg-g" : r === 0 ? "bg-amb" : r === -1 ? "bg-r" : "bg-rhi"; }
 
 function renderStatusBadge(a, t) {
   if (!t) return "";
@@ -1482,47 +776,31 @@ function renderEarnBadge(a) {
   return `<span class="tag ${a.ed <= 7 ? "tag-ern" : ""}">📅 Blnç ${a.ed}g</span>`;
 }
 
+function renderBlockBadge(t) {
+  if (!t || !t.lb) return "";
+  return `<span class="tag tag-stl" style="font-weight:900">⛔ GİRME</span>`;
+}
+
 function renderListCard(a) {
-  const t = a.t[STATE.tf];
+  const t = a.t && a.t[STATE.tf];
   if (!t) return "";
   const isFav = STATE.favs.has(a.s), tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
-  const u3Badge = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : "";
-  const stBadge = renderStatusBadge(a, t), ernBadge = renderEarnBadge(a);
-  const dtBadge = (!t.stl && t.edt === a.dt) ? "" : `<span class="tag">${a.dt}</span>`;
-  const chgCls = a.c1g >= 0 ? "pos" : "neg";
-  const perKeys = [["1G", "c1g"], ["1H", "c1h"], ["1A", "c1a"], ["3A", "c3a"], ["6A", "c6a"], ["12A", "c12a"]];
-  const perHtml = perKeys.map(([lbl, k]) => {
+  const u3B = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : "";
+  const dtB = (!t.stl && t.edt === a.dt) ? "" : `<span class="tag">${a.dt}</span>`;
+  const c1g = Number.isFinite(a.c1g) ? a.c1g : 0;
+  const perHtml = [["1G","c1g"],["1H","c1h"],["1A","c1a"],["3A","c3a"],["6A","c6a"],["12A","c12a"]].map(([l, k]) => {
     const v = a[k] || 0, hi = (STATE.sort === k || (STATE.sort === "sc" && k === "c1g")) ? "hi" : "";
-    return `<div class="per-box ${hi}"><span class="per-k">${lbl}</span><span class="per-v ${v >= 0 ? "pos" : "neg"}">${fmtPct1(v)}</span></div>`;
+    return `<div class="per-box ${hi}"><span class="per-k">${l}</span><span class="per-v ${v >= 0 ? "pos" : "neg"}">${fmtPct1(v)}</span></div>`;
   }).join("");
 
-  const i0Cls = t.i0.endsWith("-") ? "bg-neu" : (t.i0p ? "bg-g" : "bg-r");
-  const i1Cls = t.i1.endsWith("-") ? "bg-neu" : idxRegCls(t.i1r);
-  const rsCls = t.rsp ? "bg-g" : t.rsc ? "bg-amb" : t.rsw ? "bg-r" : "bg-neu";
-  const yapCls = (t.stl || t.vxp) ? "neg" : t.ern ? "org" : (t.vcp ? (t.vcpg === false ? "amb" : "pos") : (t.yp.includes("Uzamış") ? "org" : t.yp.includes("Prim") ? "neg" : t.yp.includes("İsk") ? "pos" : (t.vxh ? "amb" : "")));
-  const rrCls = t.rrv >= 2.0 ? "pos" : t.rrv >= 1.5 ? "amb" : "neg";
-  const konTxt = (t.kn || "").replace(" Ortası", "").replace(" Ort.", "");
-
-  const hasSup = t.spv !== null && t.spv !== undefined;
-  const supLbl = hasSup ? `DESTEK · ${t.sn}` : "DESTEK · ATR STOP";
-  const supPct = hasSup ? t.sd : (t.st || "-");
-  const supPx = hasSup ? fmtPrice(t.spv, a.cur) : (t.stp != null ? fmtPrice(t.stp, a.cur) : "Yok");
-  const stpPrefix = t.sa ? "ATR Stp" : "Stop";
-  const supStopHtml = (hasSup && t.st) ? `<div class="sr-stop">${stpPrefix} ${t.st}${t.stp != null ? " · " + fmtPrice(t.stp, a.cur) : ""}</div>` : "";
-  const pwWarn = Boolean(t.vxh || (t.pw && t.pw.includes("⚡")));
-  const pwHtml = t.pw ? `<div class="mv-sub ${pwWarn ? "amb" : "sky"}">${t.pw}</div>` : "";
-
-  const obHtml = (a.m === "CRYPTO" && a.bidW && a.askW) ? `
-    <div class="ob-grid">
-      <div class="ob-box bid"><span>Alış Duvarı ${fmtUsd(a.bidW)}</span><span>${fmtPrice(a.bidP, "$")}</span></div>
-      <div class="ob-box ask"><span>Satış Duvarı ${fmtUsd(a.askW)}</span><span>${fmtPrice(a.askP, "$")}</span></div>
-    </div>` : "";
-  let frHtml = "";
-  if (a.m === "CRYPTO" && a.fr !== null && a.fr !== undefined && Number.isFinite(a.fr)) {
-    const frCls = a.fr >= 0.05 ? "hot" : a.fr <= -0.03 ? "sqz" : "";
-    const frLbl = a.fr >= 0.05 ? "⚠ Kaldıraç Aşırı Isındı" : a.fr <= -0.03 ? "Short Sıkışma Potansiyeli" : "Normal Kaldıraç";
-    frHtml = `<div class="fr-bar ${frCls}"><span>Futures Fonlama: ${a.fr >= 0 ? "+" : ""}${a.fr.toFixed(4)}%</span><span>${frLbl}</span></div>`;
-  }
+  const hasFl = t.bp !== null && t.bp !== undefined;
+  const alTxt = hasFl ? `%${t.bp}` : "-", satTxt = hasFl ? `%${t.sp}` : "-";
+  const alBg = hasFl ? (t.bp >= 55 ? "tv-g" : "tv-gs") : "tv-neu";
+  const satBg = hasFl ? (t.bp <= 45 ? "tv-r" : "tv-rs") : "tv-neu";
+  const onHtml = (t.on || "Onay Bekle").replace(" · ", "<br>");
+  const ypHtml = (t.yp || "Normal").replace(" · ", "<br>");
+  const resHtml = `${t.rn || "Açık Alan"}${t.rd ? `<span class="km-sub">${t.rd}</span>` : ""}${t.rpv != null ? `<span class="km-px">${fmtPrice(t.rpv, a.cur)}</span>` : ""}`;
+  const supHtml = `${t.sn || "-"}${(t.sd && t.sd !== "-") ? `<span class="km-sub">${t.sd}</span>` : ""}${t.spv != null ? `<span class="km-px">${fmtPrice(t.spv, a.cur)}</span>` : ""}`;
 
   return `<div class="card ${a.u3 === 3 ? "u3-glow" : ""}">
     <div class="c-head">
@@ -1532,8 +810,8 @@ function renderListCard(a) {
           <div class="c-title-row">
             <span class="c-sym">${a.s}</span>
             <span class="tag">${a.m}</span>
-            <span class="tag-sc ${scoreTagClass(t.sc)}">${t.sc}</span>
-            ${dtBadge}${stBadge}${ernBadge}${u3Badge}
+            <span class="tag-sc ${scoreTagCls(t.sc)}">${t.sc}</span>
+            ${renderBlockBadge(t)}${dtB}${renderStatusBadge(a, t)}${renderEarnBadge(a)}${u3B}
           </div>
           <div class="c-sub">${a.n} · ${a.sec}</div>
         </div>
@@ -1541,76 +819,81 @@ function renderListCard(a) {
       <div class="c-right">
         <div class="c-px-wrap">
           <div class="c-px">${fmtPrice(a.p, a.cur)}</div>
-          <div class="c-chg ${chgCls}">${a.c1g >= 0 ? "+" : ""}${a.c1g.toFixed(2)}%</div>
+          <div class="c-chg ${c1g >= 0 ? "pos" : "neg"}">${c1g >= 0 ? "+" : ""}${c1g.toFixed(2)}%</div>
         </div>
         <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
       </div>
     </div>
     <div class="per-grid">${perHtml}</div>
-    <div class="bs-bar">
-      <div class="bs-buy" style="width:${Math.max(15, Math.min(85, t.bp))}%">ALICI %${t.bp}</div>
-      <div class="bs-sell" style="width:${Math.max(15, Math.min(85, t.sp))}%">%${t.sp} SATICI</div>
-    </div>
-    <div class="dec-row">
-      <span class="dec-pill ${decClass(t.k)}">${t.k} · ${t.sc}</span>
-      <span class="ony-pill ${onyClass(t.oc)}">${t.on}</span>
-    </div>
-    <div class="idx-row">
-      <div class="idx-pill ${i0Cls}">${t.i0}</div>
-      <div class="idx-pill ${i1Cls}">${t.i1}</div>
-      <div class="idx-pill rs-pill ${rsCls}">${t.rs}</div>
-    </div>
-    <div class="m-grid4">
-      <div class="mbox"><div class="mk">${t.sfk || "SMA 50"}</div><div class="mv ${t.s50 === "-" ? "mut" : (t.s50p ? "pos" : "neg")}">${t.s50}</div></div>
-      <div class="mbox"><div class="mk">${t.ssk || "SMA 200"}</div><div class="mv ${t.s200 === "-" ? "mut" : (t.s200p ? "pos" : "neg")}">${t.s200}</div></div>
-      <div class="mbox"><div class="mk">LİKİDİTE</div><div class="mv ${t.lq === "-" ? "mut" : (t.ilq ? "neg" : "pos")}">${t.lq}</div></div>
-      <div class="mbox"><div class="mk">YAPI / RİSK</div><div class="mv ${yapCls}">${t.yp}</div></div>
-    </div>
-    <div class="m-grid3">
-      <div class="mbox"><div class="mk">SEVİYE · 52H</div><div class="mv ${svpColorClass(t.svp)}">${t.sv}</div></div>
-      <div class="mbox"><div class="mk">KONUM</div><div class="mv kon-mv">${konTxt}</div></div>
-      <div class="mbox"><div class="mk">52H VWAP</div><div class="mv ${vwapColorClass(t.vz)}">${t.vw}</div></div>
-    </div>
-    <div class="m-grid3">
-      <div class="mbox"><div class="mk">HACİM</div><div class="mv ${volColorClass(t.vc)}">${t.vl}</div></div>
-      <div class="mbox"><div class="mk">MTF</div><div class="mv ${mtfColorClass(t.mw, t.mm)}">${t.mtf}</div></div>
-      <div class="mbox"><div class="mk">R:R · 1R AĞIRLIK</div><div class="mv ${rrCls}">${t.rr}</div>${pwHtml}</div>
-    </div>
-    <div class="sr-grid">
-      <div class="sr-box sup">
-        <div class="sr-top"><span class="sr-lbl">${supLbl}</span><span class="sr-pct ${hasSup ? "pos" : "amb"}">${supPct}</span></div>
-        <div class="sr-px">${supPx}</div>
-        ${supStopHtml}
-      </div>
-      <div class="sr-box res">
-        <div class="sr-top"><span class="sr-lbl">DİRENÇ · ${t.rn}</span><span class="sr-pct neg">${t.rd}</span></div>
-        <div class="sr-px">${t.rpv != null ? fmtPrice(t.rpv, a.cur) : "Açık Alan"}</div>
-      </div>
-    </div>
-    ${obHtml}${frHtml}
+    <table class="km-tbl">
+      <tr>
+        <td class="km-top ${tvCls(t.i0c)}">${t.i0h || ""}<span class="km-sub">${t.i0v || "-"}</span></td>
+        <td class="km-top ${tvCls(t.i1c)}">${t.i1h || ""}<span class="km-sub">${t.i1v || "-"}</span></td>
+        <td colspan="2" class="km-top ${tvCls(t.rsc)}">${t.rs || "RS: -"}</td>
+      </tr>
+      <tr><td class="km-h">${t.sfk || "SMA 50"}</td><td class="km-h">${t.ssk || "SMA 200"}</td><td class="km-h">LİKİDİTE</td><td class="km-h">YAPI / RİSK</td></tr>
+      <tr>
+        <td class="km-v ${tvCls(t.s50c)}">${t.s50 || "-"}</td>
+        <td class="km-v ${tvCls(t.s200c)}">${t.s200 || "-"}</td>
+        <td class="km-v ${tvCls(t.lqc)}">${t.lq || "-"}</td>
+        <td class="km-v ${tvCls(t.ypc)}">${ypHtml}</td>
+      </tr>
+      <tr><td class="km-h">SEVİYE</td><td class="km-h">KONUM</td><td class="km-h">VWAP</td><td class="km-h">MTF</td></tr>
+      <tr>
+        <td class="km-v ${tvCls(t.svc)}">${t.sv || "-"}</td>
+        <td class="km-v ${tvCls(t.knc)}">${t.kn || "-"}</td>
+        <td class="km-v ${tvCls(t.vwc)}">${t.vw || "-"}</td>
+        <td class="km-v ${tvCls(t.mtfc)}">${t.mtf || "-"}</td>
+      </tr>
+      <tr><td class="km-h">${STATE.tf} ONAY</td><td class="km-h">HACİM</td><td class="km-h">${t.flk || "50G"} AL</td><td class="km-h">${t.flk || "50G"} SAT</td></tr>
+      <tr>
+        <td class="km-v ${onyBg(t.onc)}">${onHtml}</td>
+        <td class="km-v ${volBg(t.vlc)}">${t.vl || "-"}</td>
+        <td class="km-v ${alBg}">${alTxt}</td>
+        <td class="km-v ${satBg}">${satTxt}</td>
+      </tr>
+      <tr><td class="km-h">KARAR</td><td class="km-h">DİRENÇ</td><td class="km-h">DESTEK</td><td class="km-h">R:R · 1R</td></tr>
+      <tr>
+        <td class="km-v ${tvCls(t.kbg)}">${wrapKararHtml(t.k, t.sc, t.knote)}</td>
+        <td class="km-v tv-neu">${resHtml}</td>
+        <td class="km-v tv-neu">${supHtml}</td>
+        <td class="km-v ${tvCls(t.rrc)}">${t.rr || "-"}<span class="km-sub">${t.pw || "Poz -"}</span></td>
+      </tr>
+    </table>
   </div>`;
 }
+function txtClsFromCode(c) {
+  if (c === "g" || c === "gs" || c === "ghi") return "pos";
+  if (c === "r" || c === "rs" || c === "rhi") return "neg";
+  if (c === "org") return "org";
+  if (c === "tel") return "tel";
+  if (c === "dip" || c === "sky") return "sky";
+  if (c === "amb") return "amb";
+  return "mut";
+}
+
 function renderGroup3Card(a) {
   const isFav = STATE.favs.has(a.s), tvUrl = `tradingview://chart?symbol=${encodeURIComponent(a.tv || a.s)}`;
-  const u3Badge = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : `<span class="tag">${a.u3 || 0}/3 Boğa</span>`;
-  const stBadge = renderStatusBadge(a, a.t["1G"]), ernBadge = renderEarnBadge(a);
+  const u3B = a.u3 === 3 ? `<span class="tag-u3">3/3 UYUM</span>` : `<span class="tag">${a.u3 || 0}/3 Boğa</span>`;
+  const t1g = a.t && a.t["1G"];
+  const stB = renderStatusBadge(a, t1g), erB = renderEarnBadge(a), blB = renderBlockBadge(a.t && a.t[STATE.tf]);
+  const c1g = Number.isFinite(a.c1g) ? a.c1g : 0;
+
   const cols = ["1G", "1H", "1A"].map(tf => {
-    const t = a.t[tf];
+    const t = a.t && a.t[tf];
     if (!t) return `<div class="g3-col"><div class="g3-tf">${tf}</div><div class="g3-row">Veri yok</div></div>`;
-    const hasSup = t.spv != null;
-    const dstHtml = hasSup ? `Dst: <b class="pos">${t.sn} ${t.sd}</b>` : `Dst: <b class="mut">Yok</b>`;
-    const pwWarn = Boolean(t.vxh || (t.pw && t.pw.includes("⚡")));
-    const stpHtml = t.st
-      ? `${t.sa ? "ATR" : "Stp"}: <b class="amb">${t.st}</b>${t.pw ? ` · <b class="${pwWarn ? "amb" : "sky"}">${t.pw.replace("Maks ", "")}</b>` : ""}`
-      : (t.pw ? `<b class="${pwWarn ? "amb" : "sky"}">${t.pw}</b>` : "");
+    const dstHtml = (t.sn && t.sn !== "-") ? `Dst: <b class="pos">${t.sn} ${t.sd}</b>` : `Dst: <b class="mut">-</b>`;
+    const pozCls = t.pw === "Girme ⚠" ? "org" : (t.pw && t.pw.includes("⚡") ? "amb" : (t.pw && t.pw !== "Poz -" ? "sky" : "mut"));
+    const noteRow = t.knote ? `<div class="g3-row"><b class="amb">${t.knote}</b></div>` : "";
     return `<div class="g3-col">
       <div class="g3-tf">${tf} · ${t.sc}</div>
-      <div class="g3-dec ${decClass(t.k)}">${t.k}</div>
-      <div class="g3-row"><b>${t.on}</b></div>
-      <div class="g3-row"><b class="${volColorClass(t.vc)}">${t.vl}</b></div>
-      <div class="g3-row"><b class="${vwapColorClass(t.vz)}">${t.vw}</b></div>
+      <div class="g3-dec ${tvCls(t.kbg)}">${t.k}</div>
+      ${noteRow}
+      <div class="g3-row"><b>${t.on || "Onay Bekle"}</b></div>
+      <div class="g3-row"><b class="${txtClsFromCode(t.vlc)}">${t.vl || "-"}</b></div>
+      <div class="g3-row"><b class="${txtClsFromCode(t.vwc)}">${t.vw || "-"}</b></div>
       <div class="g3-row">${dstHtml}</div>
-      ${stpHtml ? `<div class="g3-row">${stpHtml}</div>` : ""}
+      <div class="g3-row"><b class="${pozCls}">${t.pw || "Poz -"}</b></div>
     </div>`;
   }).join("");
 
@@ -1622,7 +905,7 @@ function renderGroup3Card(a) {
           <div class="c-title-row">
             <span class="c-sym">${a.s}</span>
             <span class="tag">${a.m}</span>
-            ${stBadge}${ernBadge}${u3Badge}
+            ${blB}${stB}${erB}${u3B}
           </div>
           <div class="c-sub">${a.n} · ${a.sec}</div>
         </div>
@@ -1630,13 +913,40 @@ function renderGroup3Card(a) {
       <div class="c-right">
         <div class="c-px-wrap">
           <div class="c-px">${fmtPrice(a.p, a.cur)}</div>
-          <div class="c-chg ${a.c1g >= 0 ? "pos" : "neg"}">${a.c1g >= 0 ? "+" : ""}${a.c1g.toFixed(2)}%</div>
+          <div class="c-chg ${c1g >= 0 ? "pos" : "neg"}">${c1g >= 0 ? "+" : ""}${c1g.toFixed(2)}%</div>
         </div>
         <a class="tv-btn" href="${tvUrl}" target="_blank" rel="noopener noreferrer">TV ↗</a>
       </div>
     </div>
     <div class="g3-grid">${cols}</div>
   </div>`;
+}
+
+function renderFreshness(j) {
+  const el = document.getElementById("updTime");
+  const txt = j.updated_tr || j.updated_utc || "Güncel";
+  let ts = Number(j.updated_ts || 0);
+  if (!ts && j.updated_utc) {
+    const parsed = Date.parse(String(j.updated_utc).replace(" UTC", "Z").replace(" ", "T"));
+    if (Number.isFinite(parsed)) ts = parsed;
+  }
+  STATE.updatedTs = ts;
+  el.title = txt;
+  if (!ts) { el.textContent = txt; el.style.color = ""; el.style.fontWeight = ""; return; }
+  const ageMin = (Date.now() - ts) / 60000;
+  const day = new Date().getDay();
+  const lim = (day === 0 || day === 6) ? 240 : 45;
+  if (ageMin > lim) {
+    const h = Math.floor(ageMin / 60), m = Math.round(ageMin % 60);
+    const ago = h > 0 ? `${h}s ${m}dk` : `${Math.round(ageMin)}dk`;
+    el.textContent = `⚠ VERİ ESKİ (${ago})`;
+    el.style.color = ageMin > lim * 2 ? "#F87171" : "#FBBF24";
+    el.style.fontWeight = "800";
+  } else {
+    el.textContent = txt;
+    el.style.color = "";
+    el.style.fontWeight = "";
+  }
 }
 
 function updateSortButtons() {
@@ -1654,43 +964,33 @@ function renderAll() {
   renderBreadth(baseList);
   renderFilterChips(baseList);
   const mult = STATE.sortDir === "desc" ? -1 : 1;
-  let filtered = baseList.filter(a => matchFilter(a, a.t[STATE.tf], STATE.filter));
+  const filtered = baseList.filter(a => matchFilter(a, a.t && a.t[STATE.tf], STATE.filter));
+
   filtered.sort((x, y) => {
+    const tx = x.t && x.t[STATE.tf], ty = y.t && y.t[STATE.tf];
+    if (STATE.filter === "buy") {
+      const bx = (tx && tx.lb) ? 1 : 0, by = (ty && ty.lb) ? 1 : 0;
+      if (bx !== by) return bx - by;
+    }
     if (STATE.sort === "sc") {
-      const sx = x.t[STATE.tf] ? x.t[STATE.tf].sc : -1, sy = y.t[STATE.tf] ? y.t[STATE.tf].sc : -1;
+      const sx = tx ? tx.sc : -1, sy = ty ? ty.sc : -1;
       return sx !== sy ? (sx - sy) * mult : (y.u3 || 0) - (x.u3 || 0);
     }
     const vx = x[STATE.sort] ?? -999, vy = y[STATE.sort] ?? -999;
-    return vx === vy ? ((y.t[STATE.tf]?.sc || 0) - (x.t[STATE.tf]?.sc || 0)) : (vx - vy) * mult;
+    return vx === vy ? (((ty && ty.sc) || 0) - ((tx && tx.sc) || 0)) : (vx - vy) * mult;
   });
 
   const dirTxt = STATE.sortDir === "desc" ? "Yüksek ↓" : "Düşük ↑";
   const sortTxt = STATE.sort === "sc" ? `0-100 Kurumsal Skor (${dirTxt})` : `${SORT_LABELS[STATE.sort]} Getiri (${STATE.sortDir === "desc" ? "Yükselen ↓" : "Düşen ↑"})`;
   document.getElementById("listHeaderTitle").textContent = `${STATE.tf} Kurumsal Masa · ${sortTxt}`;
   document.getElementById("listCount").textContent = `${filtered.length} varlık`;
+
   const box = document.getElementById("cardsContainer");
   if (!filtered.length) {
-    box.innerHTML = `<div class="empty">${(STATE.market === "CRYPTO" || STATE.market === "FAV") && STATE.cryptoLoading ? "Binance verileri çekiliyor..." : "Bu filtreye uyan varlık bulunamadı."}</div>`;
+    box.innerHTML = `<div class="empty">Bu filtreye uyan varlık bulunamadı.</div>`;
     return;
   }
   box.innerHTML = filtered.map(a => STATE.view === "group3" ? renderGroup3Card(a) : renderListCard(a)).join("");
-}
-
-async function enrichCryptoFunding() {
-  const fRaw = await bnFetch("/fapi/v1/premiumIndex", 4500, "https://fapi.binance.com");
-  if (!Array.isArray(fRaw)) return;
-  const fm = {};
-  for (const x of fRaw) {
-    const rate = parseFloat(x.lastFundingRate) * 100;
-    if (x.symbol && Number.isFinite(rate)) fm[x.symbol] = Math.round(rate * 10000) / 10000;
-  }
-  let chg = false;
-  for (const a of STATE.crypto) {
-    const pair = a.s + "USDT";
-    const v = fm[pair] ?? fm["1000" + pair] ?? null;
-    if (v !== null && a.fr !== v) { a.fr = v; chg = true; }
-  }
-  if (chg) renderAll();
 }
 
 async function loadDataJson() {
@@ -1699,28 +999,23 @@ async function loadDataJson() {
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     STATE.assets = Array.isArray(j.assets) ? j.assets : [];
+    STATE.crypto = Array.isArray(j.crypto) ? j.crypto : [];
     STATE.compass = Array.isArray(j.compass) ? j.compass : [];
     const vixObj = STATE.compass.find(x => x.s === "VIX");
     STATE.vix = Number.isFinite(j.vix) ? j.vix : (vixObj ? vixObj.p : null);
     STATE.vixPrev = Number.isFinite(j.vix_prev) ? j.vix_prev : STATE.vix;
-    if (Array.isArray(j.crypto) && j.crypto.length > 0) {
-      STATE.crypto = j.crypto;
-      STATE.cryptoLoaded = true;
-      STATE.cryptoFromServer = true;
-      document.getElementById("cryptoStatus").style.display = "none";
-      if (STATE.crypto.some(x => x.fr === null || x.fr === undefined)) enrichCryptoFunding();
-    }
-    document.getElementById("updTime").textContent = j.updated_tr || j.updated_utc || "Güncel";
+    renderFreshness(j);
     renderCompass();
     renderVixBanner();
     renderAll();
+    if (STATE.crypto.length > 0) refreshCryptoLive(false);
   } catch (_) {
     document.getElementById("cardsContainer").innerHTML = `<div class="empty">data.json yüklenemedi. GitHub Actions verisini kontrol edin.</div>`;
   }
 }
 
 // ============================================================================
-// EVENT LISTENERS
+// ETKILESIM & OLAY DINLEYICILERI
 // ============================================================================
 document.getElementById("marketTabs").addEventListener("click", (e) => {
   const btn = e.target.closest(".mkt-btn");
@@ -1728,8 +1023,9 @@ document.getElementById("marketTabs").addEventListener("click", (e) => {
   STATE.market = btn.dataset.m; STATE.query = "";
   document.getElementById("searchInput").value = "";
   document.getElementById("clearSearch").style.display = "none";
-  if ((STATE.market === "CRYPTO" || (STATE.market === "FAV" && hasCryptoFav())) && !STATE.cryptoLoaded) loadCryptoEngine(false);
-  else document.getElementById("cryptoStatus").style.display = "none";
+  const banner = document.getElementById("cryptoStatus");
+  if (STATE.market !== "CRYPTO") banner.style.display = "none";
+  else refreshCryptoLive(false);
   renderAll();
 });
 document.getElementById("tfTabs").addEventListener("click", (e) => {
@@ -1771,7 +1067,6 @@ const searchInput = document.getElementById("searchInput"), clearBtn = document.
 searchInput.addEventListener("input", () => {
   STATE.query = searchInput.value;
   clearBtn.style.display = STATE.query ? "block" : "none";
-  if (STATE.query && !STATE.cryptoLoaded) loadCryptoEngine(false);
   renderAll();
 });
 clearBtn.addEventListener("click", () => {
@@ -1779,7 +1074,7 @@ clearBtn.addEventListener("click", () => {
 });
 document.getElementById("refreshBtn").addEventListener("click", async () => {
   await loadDataJson();
-  if ((STATE.market === "CRYPTO" || (STATE.market === "FAV" && hasCryptoFav())) && !STATE.cryptoLoaded) loadCryptoEngine(true);
+  refreshCryptoLive(true);
 });
 
 loadDataJson();
