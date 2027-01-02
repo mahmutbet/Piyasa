@@ -2,8 +2,8 @@ name: Piyasa Verisi Guncelle
 
 on:
   schedule:
-    # Asya (Sydney / Tokyo / Seul / Taipei) resmi kapanis muhru - 09:45 TSI (Yaz & Kis)
-    - cron: '45 6 * * 1-5'
+    # Asya (Sydney / Tokyo / Seul / Taipei) resmi kapanis muhru - 09:57 TSI (Yaz & Kis)
+    - cron: '57 6 * * 1-5'
     # Hafta ici 10:05 - 00:50 TSI arasi her 15 dk (HK/SG/Hindistan, BIST 18:20, Avrupa Yaz/Kis, ABD Yaz 23:20 / Kis 00:20)
     - cron: '5,20,35,50 7-21 * * 1-5'
     # ABD Kis Saati (EST) resmi 1G kapanis & hacim kesinlestirme muhurleri - 01:15 ve 01:45 TSI
